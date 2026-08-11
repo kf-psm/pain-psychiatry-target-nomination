@@ -1,0 +1,261 @@
+# denylist_gold_sources.txt
+#
+# 目的: gold set（held-out 正例セット, Direction B recall@k 評価, k=50/100）の
+#       根拠文献を、パイプラインの検索・取得層（evidence DB / curated corpus 構築）
+#       で遮断するための識別子リスト。混入すると recall@k が自明に上がる循環論法に
+#       なるため「触れない封印リスト」として扱う（gold set ノートの「循環論法の
+#       隔離（レッドライン）」を参照）。
+#
+# 出典: Project/研究費/Claude Science/held-out正例セット_pain-psychiatry.md
+#       （表1「支持文献」欄、全20標的の支持文献をデデュープ）
+# 生成日: 2026-08-11（academic-literature-searcher agent, PubMed/Europe PMC/
+#       CrossRef API照合済み。著者名・DOI・PMIDは全てAPI由来、捏造なし）
+#
+# 使い方: 1行1識別子。空行・# で始まる行はコメントとして無視すること。
+#       PMID（数字のみ）/ PMCID（PMC始まり）/ DOI（publisher版）/
+#       DOI（preprint版）を「同一論文の別バージョン」としてすべて列挙している。
+#       パイプライン側は各識別子を正規化（大文字小文字・prefix表記ゆれ、
+#       "https://doi.org/" 等のURL形式を含む）した上で本リストと突合し、
+#       一致したら取得元コーパスから除外すること。
+#
+# ============================================================
+# 【重要な既知の穴の修正】FKBP5 の根拠 Hestehave（bioRxiv 2024,
+# 10.1101/2024.11.01.621278）は 2025-10-30 付で PNAS に査読済み出版された
+# （DOI 10.1073/pnas.2517405122, PMID 41166420, PMCID PMC12595449）。
+# bioRxiv DOI のみを遮断すると出版版が素通りするため、今回プレプリント版・
+# 出版版の両方の全識別子を列挙した（項目10）。
+# ============================================================
+#
+# 【件数についての注記】gold set ノートの表1「支持文献」欄を全20標的分デデュープ
+# すると 17報 が確認された（依頼で想定された14報より多い）。差分の理由は
+# ノート内に明記がなく不明（後日の拡充の可能性）。実在しない14報への恣意的な
+# 間引きは行わず、ノートに実際に存在する全17報＋関連1報（項目10c、Hestehave
+# と同一著者グループ・同一標的FKBP5の姉妹プレプリントで、既に出版済）を
+# 機械的に網羅して収録した。
+#
+# 【除外したもの】ノート§3の「中核レビュー」節や「（参考）」欄にのみ登場し、
+# 表1のどの標的の直接支持文献としても引用されていない文献（Yin 2021/33544194,
+# Rizvi 2021/33951413, Kimura 2021/34076891, Zhang 2024/38916052,
+# Li M 2025 IJMS/39859152 等）は、gold ラベルの直接根拠ではないため今回は
+# 対象外とした。取り違え防止のため項目16の注記を参照。
+
+# ============================================================
+# 1. Walker AK, Kavelaars A, Heijnen CJ, Dantzer R.
+#    "Neuroinflammation and comorbidity of pain and depression."
+#    Pharmacol Rev 2014;66(1):80-101.
+#    支持対象: TNF(#1) / IL6(#2) / IL1B(#3) の統合根拠★
+# ============================================================
+24335193
+PMC3880465
+10.1124/pr.113.008144
+
+# ============================================================
+# 2. Campos ACP, Antunes GF, Matsumoto M, Pagano RL, Martinez RCR.
+#    "Neuroinflammation, Pain and Depression: An Overview of the Main Findings."
+#    Front Psychol 2020;11:1825.
+#    支持対象: TNF(#1) / IL6(#2) / BDNF(#5)
+# ============================================================
+32849076
+PMC7412934
+10.3389/fpsyg.2020.01825
+
+# ============================================================
+# 3. Fasick V, Spengler RN, Samankan S, Nader ND, Ignatowski TA.
+#    "The hippocampus and TNF: Common links between chronic pain and depression."
+#    Neurosci Biobehav Rev 2015;53:139-159.
+#    支持対象: TNF(#1)
+#    注: PubMed/Europe PMCともにPMCID空欄＝OA版なし（機関アクセスのみ確認済）
+# ============================================================
+25857253
+10.1016/j.neubiorev.2015.03.014
+
+# ============================================================
+# 4. Jin Y, Wu F, Jin M, Tang L, Chen Y, Xu Z, Wang W, Wu J.
+#    "Shared Mechanisms and Integrated Management of Post-Stroke Pain and
+#    Depression: A Comprehensive Review." Pain Ther 2026;15:19-39.
+#    支持対象: TNF(#1) / IL6(#2) / IL1B(#3) / NLRP3(#4)
+# ============================================================
+41247667
+PMC12804574
+10.1007/s40122-025-00795-7
+
+# ============================================================
+# 5. Zhao YT, Deng J, Liu HM, et al.
+#    "Adaptation of prelimbic cortex mediated by IL-6/STAT3/Acp5 pathway
+#    contributes to the comorbidity of neuropathic pain and depression in rats."
+#    J Neuroinflammation 2022;19:144.
+#    支持対象: IL6(#2) / ACP5(#19) / STAT3(#20)
+# ============================================================
+35690777
+PMC9188197
+10.1186/s12974-022-02503-0
+
+# ============================================================
+# 6. Shi ZM, Jing JJ, Xue ZJ, et al.
+#    "Stellate ganglion block ameliorated central post-stroke pain with
+#    comorbid anxiety and depression through inhibiting HIF-1α/NLRP3
+#    signaling following thalamic hemorrhagic stroke." J Neuroinflammation 2023.
+#    支持対象: NLRP3(#4)
+#    注: gold setノートはPMCIDのみ記載(PMC10031944)、PMIDは未記載だった。
+#    本タスクでPubMed照合しPMID 36944982を新規に確定・補完。
+# ============================================================
+36944982
+PMC10031944
+10.1186/s12974-023-02765-2
+
+# ============================================================
+# 7. Zhu C, Xu J, Lin Y, et al.
+#    "Loss of Microglia and Impaired Brain-Neurotrophic Factor Signaling
+#    Pathway in a Comorbid Model of Chronic Pain and Depression."
+#    Front Psychiatry 2018;9:442.
+#    支持対象: BDNF(#5) / NTRK2(#6)
+# ============================================================
+30356873
+PMC6190863
+10.3389/fpsyt.2018.00442
+
+# ============================================================
+# 8. Chen SC, Chen YH, Song Y, et al.
+#    "Upregulation of Phosphodiesterase 7A Contributes to Concurrent Pain and
+#    Depression via Inhibition of cAMP-PKA-CREB-BDNF Signaling and
+#    Neuroinflammation in the Hippocampus of Mice."
+#    Int J Neuropsychopharmacol 2024;27(10):pyae040.
+#    支持対象: BDNF(#5) / PDE7A(#18)
+# ============================================================
+39283715
+PMC11487153
+10.1093/ijnp/pyae040
+
+# ============================================================
+# 9. Liu J, Liu TT, Mou L, Zhang Y, Chen X, Wang Q, Deng BL, Liu J.
+#    "P2X7 receptor: a potential target for treating comorbid anxiety and
+#    depression." Purinergic Signal 2025;21:829-839.
+#    支持対象: P2RX7(#7)
+#    （オンライン先行公開は2024年、gold setノート表記は"Liu 2024"）
+# ============================================================
+38642324
+PMC12454246
+10.1007/s11302-024-10007-0
+
+# ============================================================
+# 10. FKBP5（FKBP51）根拠 — プレプリント版と査読済み出版版の両方を遮断
+#    支持対象: FKBP5(#8)
+#
+# [10a] プレプリント: Hestehave S, et al. bioRxiv 2024.
+#       v1本文タイトル: "Acute and early stress axis modulation in joint
+#       disease permanently reduces pain and emotional comorbidities"
+#
+# [10b] 出版版（2026-08-11、CrossRef/PubMed/Europe PMC照合で確定）:
+#       Hestehave S, Florea R, Singleton S, Fedorec AJH, Caxaria S,
+#       Morgan OB, Kopp KT, Brown LA, Heymann T, Sikandar S, Hausch F,
+#       Peirson SN, Géranton SM.
+#       "Analgesia through FKBP51 inhibition at disease onset confers
+#       lasting relief from sensory and emotional chronic pain symptoms."
+#       Proc Natl Acad Sci U S A 2025;122(44). Published online 2025-10-30.
+#       gold setノートのタイトル（CrossRef現行）と完全一致を確認。
+# ============================================================
+10.1101/2024.11.01.621278
+41166420
+PMC12595449
+10.1073/pnas.2517405122
+
+# ------------------------------------------------------------
+# [10c] 関連（表1の直接支持文献ではないが、gold setノート§4「取り違え注意」に
+#       明記される"姉妹プレプリント"＝同一著者グループ・同一標的FKBP5の
+#       補強証拠。既に出版済のため念のため収録）
+#
+#       Morgan OB, Singleton S, Florea R, Hestehave S, Sarter T, Wozniak E,
+#       Mein CA, Hausch F, Bell CG, Géranton SM.
+#       "Stress, epigenetic remodeling and FKBP51: Pathways to chronic pain
+#       vulnerability." Brain Behav Immun 2025;130:106119.
+#       プレプリント: bioRxiv 10.1101/2025.01.07.631709
+#       出版版（2026-08-11、CrossRef/PubMed照合で確定）:
+#       DOI 10.1016/j.bbi.2025.106119 / PMID 40976404
+#       PMCID: 未確認（Europe PMCでOAフラグfalse、PMCID空欄）
+# ------------------------------------------------------------
+10.1101/2025.01.07.631709
+40976404
+10.1016/j.bbi.2025.106119
+
+# ============================================================
+# 11. Cohen H, Buskila D, Neumann L, Ebstein RP.
+#    "Confirmation of an association between fibromyalgia and serotonin
+#    transporter promoter region (5-HTTLPR) polymorphism, and relationship to
+#    anxiety-related personality traits." Arthritis Rheum 2002;46(3):845-847.
+#    支持対象: SLC6A4(#9)
+#    注: PubMed/Europe PMCともにPMCID空欄＝OA版なし（2002年のためPMC未収載）
+# ============================================================
+11920428
+10.1002/art.10103
+
+# ============================================================
+# 12. Ma M, Zhang Y, Tao K, Lu Z.
+#    "Neurochemical crossroads: exploring the neurotransmitter network in
+#    chronic pain and depression comorbidity." Front Mol Neurosci
+#    2025;18:1675814.
+#    支持対象: SLC6A4(#9) / OPRM1(#10)
+# ============================================================
+41112684
+PMC12531203
+10.3389/fnmol.2025.1675814
+
+# ============================================================
+# 13. Leitl MD, Onvani S, Bowers MS, Cheng K, Rice KC, Carlezon WA Jr,
+#    Banks ML, Negus SS.
+#    "Pain-Related Depression of the Mesolimbic Dopamine System in Rats:
+#    Expression, Blockade by Analgesics, and Role of Endogenous κ-Opioids."
+#    Neuropsychopharmacology 2014.
+#    支持対象: OPRK1(#11)
+# ============================================================
+24008352
+PMC3895239
+10.1038/npp.2013.236
+
+# ============================================================
+# 14. Finan PH, Smith MT.
+#    "The comorbidity of insomnia, chronic pain, and depression: dopamine as a
+#    putative mechanism." Sleep Med Rev 2013.
+#    支持対象: DRD2(#12)
+# ============================================================
+22748562
+PMC3519938
+10.1016/j.smrv.2012.03.003
+
+# ============================================================
+# 15. Wu XB, Jing PB, Zhang ZJ, Cao DL, Gao MH, Jiang BC, Gao YJ.
+#    "Chemokine receptor CCR2 contributes to neuropathic pain and the
+#    associated depression via increasing NR2B-mediated currents in both D1
+#    and D2 dopamine receptor-containing medium spiny neurons in the nucleus
+#    accumbens shell." Neuropsychopharmacology 2018.
+#    支持対象: GRIN2B(#13) / CCR2(#14)
+# ============================================================
+29993042
+PMC6135748
+10.1038/s41386-018-0115-8
+
+# ============================================================
+# 16. Li Q, Liu S, Qin B, Liu X.
+#    "Research Progress on the Mechanism of Ketamine in Neuropathic Pain
+#    Comorbid Depression." (review) 2025.
+#    支持対象: GRIN2B(#13, ケタミンNMDAR文脈)
+#    ⚠️取り違え注意: gold setノート§3に別途記載のある
+#    "Li M, She K, Zhu P, et al." IJMS 2025;26(2):436（PMID 39859152,
+#    "Chronic Pain and Comorbid Emotional Disorders: Neural Circuitry and
+#    Neuroimmunity Pathways"）とは著者・内容とも別論文。本項目は表1で
+#    GRIN2Bの直接支持文献として引用されている PMID 40822041 の方であり、
+#    PMID 39859152 のIJMS論文はこのdeny-listには含めていない（表1の直接
+#    支持文献ではなく背景レビューとしての言及のため）。
+# ============================================================
+40822041
+PMC12350550
+10.2147/NDT.S534938
+
+# ============================================================
+# 17. Athnaiel O, Ong C, Knezevic NN.
+#    "The Role of Kynurenine and Its Metabolites in Comorbid Chronic Pain and
+#    Depression." Metabolites 2022;12(10):950.
+#    支持対象: KMO(#15) / IDO1(#16) / TDO2(#17)（1クラスタ、単一文献根拠）
+# ============================================================
+36295852
+PMC9611722
+10.3390/metabo12100950

@@ -1,21 +1,21 @@
-symbol,cluster,pain_evidence,psych_evidence,primary_pmid,note
-TNF,cytokine,strong,strong,24335193,Walker2014 both-sided
-IL6,cytokine,strong,strong,24335193,Walker2014 + Zhao2022 functional
-IL1B,cytokine,strong,strong,24335193,Walker2014 most systematic
-NLRP3,inflammasome,strong,strong,41247667,HIF-1a/NLRP3 post-stroke
-BDNF,neuroplasticity,strong,strong,32849076,Campos2020 + Zhu2018
-NTRK2,neuroplasticity,strong,strong,30356873,TrkB pairs with BDNF
-P2RX7,purinergic,strong,strong,38642324,glial neuroinflammation
-FKBP5,hpa_axis,strong,strong,,Hestehave2024 bioRxiv preprint 10.1101/2024.11.01.621278
-SLC6A4,monoamine,strong,weak,11920428,5-HTTLPR trait-level only (psych=weak)
-OPRM1,opioid,strong,strong,41112684,endogenous opioid dysfunction
-OPRK1,opioid,strong,strong,24008352,kappa-opioid mesolimbic DA
-DRD2,dopamine,strong,strong,22748562,mesolimbic DA common substrate
-GRIN2B,glutamate,strong,strong,29993042,NR2B currents in NAc
-CCR2,chemokine,strong,strong,29993042,CCR2 via NR2B
-KMO,kynurenine,strong,strong,36295852,SINGLE-SOURCE cluster
-IDO1,kynurenine,strong,strong,36295852,SINGLE-SOURCE cluster
-TDO2,kynurenine,strong,strong,36295852,SINGLE-SOURCE cluster
-PDE7A,camp_signaling,strong,strong,39283715,novel; cAMP-PKA-CREB-BDNF
-ACP5,downstream_effector,strong,strong,35690777,novel; prelimbic Acp5
-STAT3,downstream_effector,strong,strong,35690777,drives Acp5 transcription
+symbol,cluster,pain_evidence,psych_evidence,primary_pmid,note,recoverable_outside_denylist,recoverable_ref
+TNF,cytokine,strong,strong,24335193,Walker2014 both-sided,yes,41112598
+IL6,cytokine,strong,strong,24335193,Walker2014 + Zhao2022 functional,yes,41112598
+IL1B,cytokine,strong,strong,24335193,Walker2014 most systematic,yes,41112598
+NLRP3,inflammasome,strong,strong,41247667,HIF-1a/NLRP3 post-stroke,yes,38852510
+BDNF,neuroplasticity,strong,strong,32849076,Campos2020 + Zhu2018,yes,31601968
+NTRK2,neuroplasticity,strong,strong,30356873,TrkB pairs with BDNF,yes,29882089
+P2RX7,purinergic,strong,strong,38642324,glial neuroinflammation,yes,41547067
+FKBP5,hpa_axis,strong,strong,,Hestehave2024 bioRxiv preprint 10.1101/2024.11.01.621278,yes,34236339
+SLC6A4,monoamine,strong,weak,11920428,5-HTTLPR trait-level only (psych=weak),uncertain,34730627
+OPRM1,opioid,strong,strong,41112684,endogenous opioid dysfunction,yes,41460692
+OPRK1,opioid,strong,strong,24008352,kappa-opioid mesolimbic DA,yes,35265942
+DRD2,dopamine,strong,strong,22748562,mesolimbic DA common substrate,yes,31836522
+GRIN2B,glutamate,strong,strong,29993042,NR2B currents in NAc,yes,41777141
+CCR2,chemokine,strong,strong,29993042,CCR2 via NR2B,yes,24907405
+KMO,kynurenine,strong,strong,36295852,SINGLE-SOURCE cluster,yes,28709913
+IDO1,kynurenine,strong,strong,36295852,SINGLE-SOURCE cluster,yes,22751107
+TDO2,kynurenine,strong,strong,36295852,SINGLE-SOURCE cluster,uncertain,32842609
+PDE7A,camp_signaling,strong,strong,39283715,novel; cAMP-PKA-CREB-BDNF,no,
+ACP5,downstream_effector,strong,strong,35690777,novel; prelimbic Acp5,no,
+STAT3,downstream_effector,strong,strong,35690777,drives Acp5 transcription,yes,42393024

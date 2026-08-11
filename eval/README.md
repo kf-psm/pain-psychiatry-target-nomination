@@ -11,7 +11,9 @@ Direction B の成功指標（recall@k）を算出・検定する。**事前登�
 | `gold_set.csv` | held-out 正例 20標的 / 13クラスタ（**封印**） | ✅ |
 | `recall_at_k.py` | 指標・統計検定・provenance 記録 | ✅ |
 | `opentargets_baseline.py` | 比較対象（OT association score の幾何平均） | ✅ |
-| `validate_ranking.py` | パイプライン出力の契約チェック | — |
+| `validate_ranking.py` | パイプライン出力の契約チェック・ID名寄せ | ✅（v1.3 で凍結対象に追加。§8） |
+| `denylist_gold_sources.txt` | gold 根拠文献の遮断リスト（18文献/53識別子。§4-2-1） | ✅ |
+| `audit_gold_contamination.py` | 汚染監査（§4-7） | ✅ |
 
 ## 出力フォーマット契約（自手法のランキング）
 
@@ -35,6 +37,12 @@ TNF,0.91,ENSG00000232810,"expression;literature",run20260915_0413
 > `NR2B`→`GRIN2B`、`TrkB`→`NTRK2`、`TNF-alpha`→`TNF` 等は gold と一致せず、
 > **実際は当てているのに recall が下がる**（性能の過小評価をバグとして埋め込む）。
 > `validate_ranking.py` が既知の別名を検出して停止する。
+>
+> ⚠️ **v1.3 の改修 R11 で名寄せを一般表に置換する予定**：現行の `KNOWN_ALIASES` は
+> **gold 20標的の別名のみ**を収録しており、非 gold 遺伝子の表記ゆれが解決されない
+> （gold だけ確実に拾い競合は脱落させる非対称＝recall@k を系統的に押し上げる）。
+> HGNC の `alias_symbol`/`prev_symbol` から生成する `hgnc_alias_map.tsv` を全行に
+> 一律適用する形に置き換える（事前登録文書 §9-3）。
 
 ## 実行手順
 
@@ -69,14 +77,21 @@ recall@50   = 0.600 (12/20)  random=0.00250 p=1.77e-27 | OT=0.000 diff=+0.600 [+
 - `diff=[…]` … recall 差のブートストラップ95%CI
 - `McNemar p=` … 同一 gold 上の**対応のある**厳密検定（対 baseline）
 
-**成功基準**：ランダムと Open Targets の**両方**を上回り、両検定で有意（k=50, 100 の双方で）。
+**成功基準**：**4本の帰無仮説の同時棄却**（交差和集合検定 IUT）＝ 対ランダム（超幾何・**片側** exact）
+と 対 Open Targets（McNemar・**片側** exact）を、**k=50 と k=100 の双方**で α=0.05 で棄却すること。
+詳細は事前登録文書 §2-1／§2-2／§6-1 を参照（**両側検定は用いない**。参考値として併記のみ）。
+なお対ランダムは **sanity floor** であり、実質的な検定は McNemar 2 本である（§2-2）。
 
 ## 必ず併記するもの（恣意性の排除）
 
 | 併記項目 | 理由 |
 |---|---|
-| tie = pessimistic / optimistic 両方 | 同順位の扱いだけで baseline が 0.000↔0.300 と変動する実測あり |
-| クラスタ潰し（13クラスタ基準） | kynurenine 3酵素は単一文献由来。3重計上による過大評価を防ぐ |
+| **主解析は「全順序」**（同点は固定 salt 付き SHA-256 昇順で決定論的に解消）。tie = 両群 pessimistic（下界）/ 両群 optimistic（上界）は**感度分析**として併記 | 同順位の扱いだけで baseline が 0.000↔0.300 と変動する実測あり。**全順序と optimistic/pessimistic は排他**（事前登録文書 §2-1・§5-2-1・§9-2） |
+| クラスタ潰し（**全13クラスタ**をそれぞれ1件に潰す） | 単一文献由来クラスタの多重計上による過大評価を防ぐ |
+| **出典単位の潰し（`source_id` の14件基準）** | gold 20標的の相関の実体はクラスタではなく出典であるため（§9-4） |
+| **副次解析（`recoverable=yes` の16標的／`no` の2標的を除く18標的）** | 証拠アクセスの非対称への対処（§4-6-1） |
+| **共起頻度 baseline（知名度交絡の対照）** | recall@k が文献上の知名度で説明されうるかの対照（§5-3）。Abstract 併記義務あり |
+| **`n_nonzero_ours`・0点同点塊由来のヒット件数** | ノミネート集合の非ゼロ制約と recall の由来を明示するため（§7-3(a)・§11-3） |
 | SLC6A4 除外時 | 精神側根拠が特性レベルで弱い（`psych_evidence=weak`） |
 
 ## provenance
@@ -87,10 +102,12 @@ recall@50   = 0.600 (12/20)  random=0.00250 p=1.77e-27 | OT=0.000 diff=+0.600 [+
 現在の凍結対象ハッシュ:
 
 ```
-gold_set.csv             69acdffeb7a7b8608ddc40371766a1161cae814278fdf930e08b7fd4e79a0cfe
+gold_set.csv             a5407a8d63942a47da225cfa8b3e081823bf5b6ca63e692caa3c3399ead47ec2
 recall_at_k.py           00585a699fe039c70819736a792c44ab19a9c0ff76f6aab2ab77658e6894164f
 opentargets_baseline.py  46778952fc1f597c523937244a4364e512bd402646797bf3c92acbd2597a774a
 ```
 
-> `opentargets_baseline.py` は慢性疼痛 EFO 集合の確定（M1-3）で変更予定。
-> **変更後は必ずハッシュを再計算し、事前登録文書 §7 を更新する。**
+> ⚠️ 上記ハッシュは事前登録文書 **v1.3 時点**のものであり、`recall_at_k.py` /
+> `opentargets_baseline.py` / `validate_ranking.py` は **§8-1 の改修 R1〜R13 で変更予定**である。
+> **変更後は必ずハッシュを再計算し、事前登録文書 §8 と本 README の両方を更新する（改修 R7）。**
+> **正典は事前登録文書であり、本 README と食い違った場合は事前登録文書側が正である。**
