@@ -1,0 +1,28 @@
+# analysis outputs (regenerable; never commit results before pre-registration is filed)
+out/
+*.json.tmp
+
+# data (public but large; fetched by scripts)
+data/
+*.h5ad
+*.csv.gz
+*.tsv.gz
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# os / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# secrets — never commit API tokens or credentials
+.env
+*.key
+*.pem
+secrets.*

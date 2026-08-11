@@ -1,0 +1,7 @@
+# Evaluation harness dependencies (pinned to major versions for reproducibility).
+# The single-cell stack (scvi-tools/scanpy) is intentionally NOT listed here:
+# it is installed in a separate conda environment on the GPU workstation.
+numpy>=1.26,<3
+pandas>=2.0,<3
+scipy>=1.11,<2
+requests>=2.31,<3
