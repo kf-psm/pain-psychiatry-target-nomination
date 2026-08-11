@@ -377,9 +377,21 @@ def iter_files(root: Path, excluded_dirs: set[Path], exclude_paths: set[Path],
 
 
 def _match_globs(rel: str, globs: list[str]) -> bool:
-    """`a/b/**` 形式も効くように、パターンと `パターン/*` の両方で照合する。"""
+    """除外 glob の照合。
+
+    ★v1.5 修正（査読指摘）：fnmatch では `**/x` が **root 直下の `x` にマッチしない**
+    （`**/` が 1 階層以上を要求するため）。この挙動のせいで、事前登録した除外コマンド
+    `--exclude '**/gold_set.csv'` が `eval/gold_set.csv` は除外できても root 直下の
+    `gold_set.csv` を除外できず、**報告値「除外後ヒット件数」が置き場所によって変わる**
+    という不具合があった。事前登録した必須出力の値が登録外の要素で動くのは許されないため、
+    `**/x` を「任意階層（0 階層を含む）の x」として扱うよう明示的に補正する。
+    """
     for g in globs:
-        if fnmatch(rel, g) or fnmatch(rel, g.rstrip("/*") + "/*") or rel == g.rstrip("/*"):
+        base = g.rstrip("/*")
+        if fnmatch(rel, g) or fnmatch(rel, base + "/*") or rel == base:
+            return True
+        # `**/x` は root 直下の `x`（= 0 階層）にもマッチさせる
+        if g.startswith("**/") and fnmatch(rel, g[3:]):
             return True
     return False
 

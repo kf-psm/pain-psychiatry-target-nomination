@@ -7,19 +7,29 @@ recall_at_k.py — Direction B 成功指標（recall@k）の評価ハーネス
 │ SHA-256 とともに OSF に登録する。以降の変更は逸脱として記録する。│
 └──────────────────────────────────────────────────────────┘
 
-設計判断（すべて事前固定・結果を見てから変えない）:
+主解析の定義（§2-1・すべて事前固定・結果を見てから変えない）:
   1. 母集団(universe) : 全手法で共通。--universe で明示。未スコア遺伝子は -inf（最下位）
-  2. 同順位(tie)      : 既定 "pessimistic"（自群の最後尾にいると仮定）。自己に有利な
-                        並べ替えを不可能にするため。best/worst 両方を必ず併記する
-  3. 帰無仮説         : 超幾何分布による**厳密**検定（並べ替えシミュレーション不要）
-  4. 対 baseline 比較 : 同一 gold set 上の**対応のある**比較 → McNemar 厳密検定
-  5. クラスタ感度分析 : kynurenine(KMO/IDO1/TDO2) は単一文献由来。1標的に潰した
-                        場合の recall も必ず併記する（3重計上による過大評価の防止）
+  2. 順位付け         : **全順序**。同点は固定 salt 付き SHA-256 の昇順で決定論的に解消
+                        （§5-2-1 / 改修 R8）。salt は知名度と無相関にするための選択で、
+                        HGNC ID 昇順（命名年代＝知名度と相関しうる）から変更した
+  3. 帰無仮説         : 超幾何分布による**厳密**検定（対ランダム＝ sanity floor）
+  4. 対 baseline 比較 : 同一 gold 上の**対応のある** McNemar **片側**厳密検定（主解析）
+  5. 並置の必須出力   : **出典ブロック符号反転置換検定**（§6-5）。McNemar が仮定する
+                        discordant pair の独立性が成り立たない（同一文献由来の標的は
+                        相関する）ため。**判定には用いないが必ず報告する**
+  6. 感度分析         : tie 両 pessimistic / 両 optimistic（上下界）、クラスタ潰し(13)、
+                        出典潰し(14)、recoverable 部分集合、SLC6A4 除外
+
+置換検定に乱数を使わない理由（§6-5・v1.5 で確定）:
+  ブロック数 B は出典 14 / クラスタ 13 であり、符号反転パターンは高々 2^14 = 16,384 通り。
+  **全数列挙で厳密 p が計算できる**ため、モンテカルロ誤差を持ち込む理由がない。
+  乱数生成器・seed・抽出手続きの再現性問題も同時に消える。
 
 使い方:
   python recall_at_k.py \
       --ranking  out/pipeline_ranking.csv \
-      --baseline out/opentargets_baseline.csv \
+      --baseline opentargets=frozen/opentargets_baseline_26.06.csv \
+      --baseline cooccurrence=out/cooccurrence_baseline.csv \
       --gold     gold_set.csv \
       --universe out/universe_protein_coding.txt \
       --k 50 100 --out out/recall_report.json
@@ -28,6 +38,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import itertools
 import json
 from pathlib import Path
 
@@ -35,11 +46,15 @@ import numpy as np
 import pandas as pd
 from scipy.stats import binomtest, hypergeom
 
+# 事前固定（§5-2-1・登録後に変更しない）
+TIEBREAK_SALT = "claude-science-directionB-tiebreak-20260901"
+BOOTSTRAP_SEED = 20260901
+MAX_ENUMERATE_BLOCKS = 20          # 2^20 = 1,048,576 まで全数列挙する
+
 # ---------------------------------------------------------------- provenance
 
 
 def sha256_file(path: Path) -> str:
-    """事前登録した入力と実行時の入力が同一であることを証明するためのハッシュ。"""
     h = hashlib.sha256()
     with open(path, "rb") as f:
         for chunk in iter(lambda: f.read(1 << 16), b""):
@@ -47,167 +62,221 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
+def tiebreak_key(symbol: str) -> str:
+    """同点内の決定論的順序キー（§5-2-1）。知名度と無相関にするため salt 付きハッシュ。"""
+    return hashlib.sha256(f"{TIEBREAK_SALT}|{symbol}".encode()).hexdigest()
+
+
 # ---------------------------------------------------------------- ranking
 
 
-def worst_and_best_ranks(scores: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """同順位を考慮した最悪／最良の順位（1始まり）を返す。
-
-    worst = 自分と同点の全員より後ろに並んだ場合の順位（= #{>} + #{==}）
-    best  = 自分と同点の全員より前に並んだ場合の順位（= #{>} + 1）
-    """
-    neg_sorted = np.sort(-scores)                      # score 降順に対応
-    n_greater = np.searchsorted(neg_sorted, -scores, side="left")
-    n_ge = np.searchsorted(neg_sorted, -scores, side="right")
-    return n_ge, n_greater + 1
-
-
-def build_ranking(
-    ranking_csv: Path, universe: list[str] | None, id_col: str, score_col: str
-) -> pd.DataFrame:
-    """スコア表を母集団に合わせて整形。未スコア遺伝子は -inf（最下位）。"""
-    df = pd.read_csv(ranking_csv)
+def build_ranking(csv: Path, universe: list[str] | None,
+                  id_col: str, score_col: str) -> pd.DataFrame:
+    """スコア表を母集団に合わせ、全順序と上下界順位を付与する。"""
+    df = pd.read_csv(csv)
     if id_col not in df or score_col not in df:
-        raise ValueError(f"{ranking_csv}: '{id_col}' と '{score_col}' 列が必要")
-    df = df[[id_col, score_col]].dropna(subset=[id_col])
+        raise ValueError(f"{csv}: '{id_col}' と '{score_col}' 列が必要")
+    df = df[[id_col, score_col]].dropna(subset=[id_col]).copy()
     df[id_col] = df[id_col].astype(str).str.strip().str.upper()
 
-    dup = df[id_col].duplicated().sum()
-    if dup:
-        raise ValueError(f"{ranking_csv}: 重複ID {dup} 件。上流で名寄せすること")
+    ndup = int(df[id_col].duplicated().sum())
+    if ndup:
+        raise ValueError(f"{csv}: 重複ID {ndup} 件。上流で名寄せすること")
 
     if universe is not None:
         df = df[df[id_col].isin(universe)]
         missing = sorted(set(universe) - set(df[id_col]))
-        if missing:                                    # 未スコア = 最下位扱い
-            df = pd.concat(
-                [df, pd.DataFrame({id_col: missing, score_col: -np.inf})],
-                ignore_index=True,
-            )
-    worst, best = worst_and_best_ranks(df[score_col].to_numpy(dtype=float))
-    df["rank_worst"], df["rank_best"] = worst, best
-    return df.set_index(id_col)
+        if missing:                                   # 未スコア = 最下位（除外しない）
+            df = pd.concat([df, pd.DataFrame({id_col: missing, score_col: -np.inf})],
+                           ignore_index=True)
+
+    s = df[score_col].to_numpy(dtype=float)
+
+    # --- 上下界（感度分析用）: 同点集団の最後尾 / 先頭にいると仮定した順位 ---
+    neg_sorted = np.sort(-s)
+    n_greater = np.searchsorted(neg_sorted, -s, side="left")
+    n_ge = np.searchsorted(neg_sorted, -s, side="right")
+    df["rank_worst"] = n_ge                 # pessimistic
+    df["rank_best"] = n_greater + 1         # optimistic
+
+    # --- 主解析: 全順序（score 降順 → salt 付きハッシュ昇順）---
+    df["_tb"] = [tiebreak_key(x) for x in df[id_col]]
+    order = df.sort_values([score_col, "_tb"], ascending=[False, True]).index
+    df.loc[order, "rank_total"] = np.arange(1, len(df) + 1)
+    df["rank_total"] = df["rank_total"].astype(int)
+
+    df["_score"] = s
+    return df.drop(columns=["_tb"]).set_index(id_col)
+
+
+RANK_COL = {"total": "rank_total", "pessimistic": "rank_worst", "optimistic": "rank_best"}
 
 
 def hits_at_k(ranking: pd.DataFrame, gold: list[str], k: int, tie: str) -> np.ndarray:
-    """gold 各標的が上位k件に入ったかの真偽ベクトル（gold の順序を保つ）。"""
-    col = {"pessimistic": "rank_worst", "optimistic": "rank_best"}[tie]
-    ranks = ranking[col].reindex(gold)
+    ranks = ranking[RANK_COL[tie]].reindex(gold)
     if ranks.isna().any():
         bad = ranks[ranks.isna()].index.tolist()
         raise ValueError(f"gold が母集団に不在: {bad}。universe 定義を確認せよ")
-    return (ranks.to_numpy() <= k)
+    return ranks.to_numpy() <= k
+
+
+def zero_block_hits(ranking: pd.DataFrame, gold: list[str], k: int, tie: str) -> int:
+    """上位k件に入った gold のうち、スコア 0（または -inf）の同点塊由来の件数（§5-2-1）。"""
+    hit = hits_at_k(ranking, gold, k, tie)
+    sc = ranking["_score"].reindex(gold).to_numpy()
+    return int(np.sum(hit & (sc <= 0)))
 
 
 # ---------------------------------------------------------------- statistics
 
 
 def null_test(n_universe: int, n_gold: int, n_hit: int, k: int) -> dict:
-    """帰無仮説（ランダム順位）の厳密評価。
-
-    上位k件に含まれる gold 数 X ~ Hypergeometric(N, G, k)
-    → E[recall] = k/N（gold の大きさに依存しない）
-    """
-    expected_recall = k / n_universe
-    p = float(hypergeom.sf(n_hit - 1, n_universe, n_gold, k))  # P(X >= n_hit)
+    """ランダム順位（超幾何）に対する厳密検定。sanity floor であり主張の中心ではない。"""
     return {
-        "expected_recall_random": expected_recall,
+        "expected_recall_random": k / n_universe,
         "expected_hits_random": n_gold * k / n_universe,
-        "p_value_vs_random": p,
+        "p_value_vs_random_onesided": float(hypergeom.sf(n_hit - 1, n_universe, n_gold, k)),
     }
 
 
-def mcnemar_exact(hits_a: np.ndarray, hits_b: np.ndarray) -> dict:
-    """同一 gold 上の対応のある比較（A=自手法, B=baseline）。
+def mcnemar(hits_a: np.ndarray, hits_b: np.ndarray) -> dict:
+    """対応のある比較。主解析は**片側**（自手法が優る方向）。両側も参考併記。"""
+    b = int(np.sum(hits_a & ~hits_b))       # 自手法のみ的中
+    c = int(np.sum(~hits_a & hits_b))       # baseline のみ的中
+    n = b + c
+    if n == 0:
+        return {"only_ours": b, "only_baseline": c,
+                "p_onesided": 1.0, "p_twosided": 1.0, "n_discordant": 0}
+    return {
+        "only_ours": b, "only_baseline": c, "n_discordant": n,
+        "p_onesided": float(binomtest(b, n, 0.5, alternative="greater").pvalue),
+        "p_twosided": float(binomtest(b, n, 0.5).pvalue),
+    }
 
-    b = A のみ的中, c = B のみ的中。帰無仮説 b~Binom(b+c, 0.5) の厳密二項検定。
-    gold が 20 程度と小さいので χ² 近似ではなく厳密検定を使う。
+
+def block_permutation(hits_a: np.ndarray, hits_b: np.ndarray,
+                      blocks: list[str]) -> dict:
+    """出典ブロック符号反転置換検定（§6-5）— 全数列挙による**厳密** p。
+
+    McNemar は discordant pair の独立性を仮定するが、同一文献由来の gold 標的は
+    相関するためこの仮定は成り立たない。そこで **ブロック単位で自手法と baseline を
+    まるごと入れ替える**（ブロック内相関を保存する）符号反転置換を行う。
+
+    B ≤ 20 なら 2^B 通りを全数列挙して厳密 p を出す（乱数不要）。
+    寄与ゼロのブロック（両手法の的中が同一）は符号によらず統計量を変えないため、
+    有効ブロック B_eff のみを列挙すれば数学的に等価。
     """
-    b = int(np.sum(hits_a & ~hits_b))
-    c = int(np.sum(~hits_a & hits_b))
-    p = 1.0 if (b + c) == 0 else float(binomtest(b, b + c, 0.5).pvalue)
-    return {"only_ours": b, "only_baseline": c, "p_value_vs_baseline": p}
+    d = hits_a.astype(int) - hits_b.astype(int)
+    uniq = sorted(set(blocks))
+    contrib = np.array([d[[i for i, b in enumerate(blocks) if b == u]].sum()
+                        for u in uniq], dtype=float)
+    eff = contrib[contrib != 0]                        # 有効ブロック
+    B, B_eff = len(uniq), int(len(eff))
+    t_obs = float(contrib.sum())
+
+    if B_eff == 0:
+        return {"n_blocks": B, "B_eff": 0, "statistic": t_obs,
+                "p_onesided": 1.0, "min_attainable_p": 1.0, "method": "exact-enumeration"}
+    if B_eff > MAX_ENUMERATE_BLOCKS:
+        raise RuntimeError(f"B_eff={B_eff} は全数列挙の上限 {MAX_ENUMERATE_BLOCKS} を超える")
+
+    ge = 0
+    for signs in itertools.product((1.0, -1.0), repeat=B_eff):
+        if float(np.dot(eff, signs)) >= t_obs:
+            ge += 1
+    total = 2 ** B_eff
+    return {
+        "n_blocks": B, "B_eff": B_eff, "statistic": t_obs,
+        "p_onesided": ge / total,
+        # 達成可能な最小p。検出力不足と真の非有意を区別するために必須（§6-5）
+        "min_attainable_p": 1.0 / total,
+        "n_enumerated": total,
+        "method": "exact-enumeration",
+    }
 
 
-def bootstrap_diff_ci(
-    hits_a: np.ndarray, hits_b: np.ndarray, n_boot: int, seed: int, alpha: float = 0.05
-) -> dict:
-    """recall 差（自手法 − baseline）のブートストラップ信頼区間。gold を再標本化。"""
-    rng = np.random.default_rng(seed)
+def bootstrap_diff_ci(hits_a: np.ndarray, hits_b: np.ndarray,
+                      n_boot: int = 10000, alpha: float = 0.05) -> dict:
+    rng = np.random.default_rng(BOOTSTRAP_SEED)
     n = len(hits_a)
     idx = rng.integers(0, n, size=(n_boot, n))
     diffs = hits_a[idx].mean(axis=1) - hits_b[idx].mean(axis=1)
     lo, hi = np.quantile(diffs, [alpha / 2, 1 - alpha / 2])
     return {"diff_point": float(hits_a.mean() - hits_b.mean()),
-            "diff_ci_low": float(lo), "diff_ci_high": float(hi)}
+            "diff_ci_low": float(lo), "diff_ci_high": float(hi),
+            "bootstrap_seed": BOOTSTRAP_SEED, "n_boot": n_boot}
 
 
-def collapse_clusters(hits: np.ndarray, clusters: list[str]) -> np.ndarray:
-    """同一クラスタ（単一文献由来など）を1件に潰した的中ベクトル。
-
-    クラスタ内で1つでも上位kに入れば「そのクラスタは的中」とみなす。
-    kynurenine 3酵素の3重計上による過大評価を防ぐための感度分析。
-    """
-    out = []
-    for cl in sorted(set(clusters)):
-        mask = np.array([c == cl for c in clusters])
-        out.append(bool(hits[mask].any()))
-    return np.array(out)
+def collapse(hits: np.ndarray, groups: list[str]) -> np.ndarray:
+    """同一グループ（クラスタ/出典）内で1件でも当たればそのグループを的中とみなす。"""
+    return np.array([bool(hits[[i for i, g in enumerate(groups) if g == u]].any())
+                     for u in sorted(set(groups))])
 
 
 # ---------------------------------------------------------------- driver
 
 
-def evaluate(ranking, gold_ids, clusters, k, tie, n_universe, baseline=None,
-             n_boot=10000, seed=20260901) -> dict:
-    hits = hits_at_k(ranking, gold_ids, k, tie)
-    n_gold, n_hit = len(gold_ids), int(hits.sum())
-
+def evaluate_one(ranking, baselines, gold, meta, k, tie, n_universe) -> dict:
+    hits = hits_at_k(ranking, gold, k, tie)
+    n_gold, n_hit = len(gold), int(hits.sum())
     res = {
-        "k": k, "tie_handling": tie,
-        "n_gold": n_gold, "n_hit": n_hit,
+        "k": k, "tie_handling": tie, "n_gold": n_gold, "n_hit": n_hit,
         "recall_at_k": n_hit / n_gold,
         **null_test(n_universe, n_gold, n_hit, k),
-        "hits_by_target": dict(zip(gold_ids, hits.tolist())),
+        "n_zero_block_ours": zero_block_hits(ranking, gold, k, tie),
+        "hits_by_target": dict(zip(gold, hits.tolist())),
     }
-
-    # 感度分析: クラスタを1件に潰す
-    ch = collapse_clusters(hits, clusters)
-    res["sensitivity_cluster_collapsed"] = {
-        "n_cluster": len(ch), "n_hit": int(ch.sum()),
-        "recall_at_k": float(ch.mean()),
+    # 感度分析（判定には用いない・必須併記）
+    ch = collapse(hits, meta["cluster"])
+    sh = collapse(hits, meta["source_id"])
+    rec = np.array([r == "yes" for r in meta["recoverable"]])
+    keep = np.array([s != "SLC6A4" for s in gold])
+    res["sensitivity"] = {
+        "cluster_collapsed": {"n": int(len(ch)), "n_hit": int(ch.sum()),
+                              "recall": float(ch.mean())},
+        "source_collapsed": {"n": int(len(sh)), "n_hit": int(sh.sum()),
+                             "recall": float(sh.mean())},
+        "recoverable_yes_only": {"n": int(rec.sum()), "n_hit": int(hits[rec].sum()),
+                                 "recall": float(hits[rec].mean()) if rec.any() else None},
+        "exclude_SLC6A4": {"n": int(keep.sum()), "n_hit": int(hits[keep].sum()),
+                           "recall": float(hits[keep].mean())},
     }
-
-    if baseline is not None:
-        b_hits = hits_at_k(baseline, gold_ids, k, tie)
-        res["baseline"] = {
-            "recall_at_k": float(b_hits.mean()),
-            **mcnemar_exact(hits, b_hits),
-            **bootstrap_diff_ci(hits, b_hits, n_boot, seed),
+    # 各 baseline との比較（同一 JSON に出力）
+    res["baselines"] = {}
+    for name, br in baselines.items():
+        bh = hits_at_k(br, gold, k, tie)
+        res["baselines"][name] = {
+            "recall_at_k": float(bh.mean()),
+            "n_zero_block_baseline": zero_block_hits(br, gold, k, tie),
+            "mcnemar": mcnemar(hits, bh),
+            "permutation_by_source": block_permutation(hits, bh, meta["source_id"]),
+            "permutation_by_cluster": block_permutation(hits, bh, meta["cluster"]),
+            **bootstrap_diff_ci(hits, bh),
+            "beats_baseline_point": bool(hits.mean() > bh.mean()),
         }
-        res["beats_baseline"] = bool(hits.mean() > b_hits.mean())
-    res["beats_random"] = bool(res["recall_at_k"] > res["expected_recall_random"])
+    res["beats_random_point"] = bool(res["recall_at_k"] > res["expected_recall_random"])
     return res
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--ranking", type=Path, required=True, help="自手法: id,score のCSV")
-    ap.add_argument("--baseline", type=Path, help="Open Targets: id,score のCSV")
+    ap.add_argument("--ranking", type=Path, required=True)
+    ap.add_argument("--baseline", action="append", default=[], metavar="NAME=PATH",
+                    help="複数指定可。例 --baseline opentargets=frozen/ot.csv")
     ap.add_argument("--gold", type=Path, required=True)
-    ap.add_argument("--universe", type=Path, help="母集団ID一覧（1行1ID）")
+    ap.add_argument("--universe", type=Path)
     ap.add_argument("--k", type=int, nargs="+", default=[50, 100])
-    ap.add_argument("--tie", choices=["pessimistic", "optimistic"], default="pessimistic")
     ap.add_argument("--id-col", default="symbol")
     ap.add_argument("--score-col", default="score")
-    ap.add_argument("--seed", type=int, default=20260901)
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args()
 
-    gold_df = pd.read_csv(a.gold)
-    gold_ids = gold_df["symbol"].astype(str).str.strip().str.upper().tolist()
-    clusters = gold_df["cluster"].astype(str).tolist()
+    g = pd.read_csv(a.gold, dtype=str).fillna("")
+    gold = g["symbol"].str.strip().str.upper().tolist()
+    meta = {"cluster": g["cluster"].tolist(),
+            "source_id": g["source_id"].tolist(),
+            "recoverable": g["recoverable_outside_denylist"].tolist()}
 
     universe = None
     if a.universe:
@@ -215,8 +284,14 @@ def main() -> None:
                            a.universe.read_text().splitlines() if ln.strip()})
 
     ranking = build_ranking(a.ranking, universe, a.id_col, a.score_col)
-    baseline = (build_ranking(a.baseline, universe, a.id_col, a.score_col)
-                if a.baseline else None)
+    baselines, bl_paths = {}, {}
+    for spec in a.baseline:
+        name, _, path = spec.partition("=")
+        if not path:                                   # 旧形式（単一パス）も許容
+            name, path = "baseline", spec
+        baselines[name] = build_ranking(Path(path), universe, a.id_col, a.score_col)
+        bl_paths[name] = Path(path)
+
     n_universe = len(universe) if universe else len(ranking)
 
     report = {
@@ -224,38 +299,45 @@ def main() -> None:
             "gold_sha256": sha256_file(a.gold),
             "code_sha256": sha256_file(Path(__file__)),
             "ranking_sha256": sha256_file(a.ranking),
-            "baseline_sha256": sha256_file(a.baseline) if a.baseline else None,
+            "baseline_sha256": {n: sha256_file(p) for n, p in bl_paths.items()},
             "n_universe": n_universe,
-            "seed": a.seed,
+            "tiebreak_salt": TIEBREAK_SALT,
+            "bootstrap_seed": BOOTSTRAP_SEED,
+            "permutation": "exact enumeration over 2^B_eff sign flips (no RNG)",
         },
-        "results": [
-            evaluate(ranking, gold_ids, clusters, k, a.tie, n_universe,
-                     baseline, seed=a.seed)
-            for k in a.k
-        ],
+        # 主解析：全順序
+        "primary": [evaluate_one(ranking, baselines, gold, meta, k, "total", n_universe)
+                    for k in a.k],
+        # 感度分析：上下界（全順序を課さない場合の下界/上界）
+        "bounds_pessimistic": [evaluate_one(ranking, baselines, gold, meta, k,
+                                            "pessimistic", n_universe) for k in a.k],
+        "bounds_optimistic": [evaluate_one(ranking, baselines, gold, meta, k,
+                                           "optimistic", n_universe) for k in a.k],
     }
-    # tie 依存性の確認（結果の頑健性）: 反対の tie でも必ず出す
-    other = "optimistic" if a.tie == "pessimistic" else "pessimistic"
-    report["results_alt_tie"] = [
-        evaluate(ranking, gold_ids, clusters, k, other, n_universe, baseline, seed=a.seed)
-        for k in a.k
-    ]
+
+    # 改修 R8(ii): 主解析 recall が上下界の間に入ることを assert
+    for i, k in enumerate(a.k):
+        lo = report["bounds_pessimistic"][i]["recall_at_k"]
+        hi = report["bounds_optimistic"][i]["recall_at_k"]
+        pr = report["primary"][i]["recall_at_k"]
+        assert lo - 1e-12 <= pr <= hi + 1e-12, \
+            f"k={k}: 主解析 recall {pr} が上下界 [{lo}, {hi}] の外"
 
     a.out.parent.mkdir(parents=True, exist_ok=True)
     a.out.write_text(json.dumps(report, indent=2, ensure_ascii=False))
 
-    for r in report["results"]:
-        line = (f"recall@{r['k']:<4} = {r['recall_at_k']:.3f} "
-                f"({r['n_hit']}/{r['n_gold']})  "
-                f"random={r['expected_recall_random']:.5f} "
-                f"p={r['p_value_vs_random']:.3g}")
-        if "baseline" in r:
-            b = r["baseline"]
-            line += (f" | OT={b['recall_at_k']:.3f} "
-                     f"diff={b['diff_point']:+.3f} "
-                     f"[{b['diff_ci_low']:+.3f},{b['diff_ci_high']:+.3f}] "
-                     f"McNemar p={b['p_value_vs_baseline']:.3g}")
-        print(line)
+    for r in report["primary"]:
+        print(f"recall@{r['k']:<4} = {r['recall_at_k']:.3f} ({r['n_hit']}/{r['n_gold']})"
+              f"  random={r['expected_recall_random']:.5f}"
+              f" p={r['p_value_vs_random_onesided']:.3g}")
+        for name, b in r["baselines"].items():
+            m, ps = b["mcnemar"], b["permutation_by_source"]
+            print(f"   vs {name:<13} recall={b['recall_at_k']:.3f}"
+                  f" diff={b['diff_point']:+.3f}"
+                  f" [{b['diff_ci_low']:+.3f},{b['diff_ci_high']:+.3f}]"
+                  f" McNemar1s={m['p_onesided']:.4g}"
+                  f" perm(src)={ps['p_onesided']:.4g}"
+                  f" B_eff={ps['B_eff']} minp={ps['min_attainable_p']:.4g}")
     print(f"\n-> {a.out}")
 
 

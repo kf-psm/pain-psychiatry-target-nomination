@@ -1,5 +1,5 @@
 ---
-title: 事前登録 — 解析計画（Direction B / recall@k 評価）v1.5（内部ドラフト）
+title: 事前登録 — 解析計画（Direction B / recall@k 評価）v1.6（内部ドラフト）
 aliases:
   - Claude Science 事前登録
   - Direction B preregistration
@@ -10,7 +10,7 @@ tags:
   - 研究費/claude-science
   - project/pain-psychiatry-shared
   - preregistration
-status: 内部ドラフト v1.5（内部レビュー3巡＋OT baseline 凍結。peer review は受けていない）。OSF登録は確定値を含む v2 のみ
+status: 内部ドラフト v1.6（内部レビュー3巡＋OT baseline凍結＋残件4件実装。peer review は受けていない）。OSF登録は確定値を含む v2 のみ
 phase: M1事前登録
 related:
   - "[[Project/研究費/Claude Science/採択後タスク管理_9月以降.md]]"
@@ -958,9 +958,9 @@ callout）。そこで**相関を考慮した検定を事前登録し、主解�
 | 検定統計量 | `T = (自手法の的中数) − (baseline の的中数)`（gold 20 標的上、k ごと） |
 | **ブロック** | **出典（§4-4 で追加する `source_id`、14 グループ）を主とする**。あわせて**クラスタ（13 グループ）をブロックとした版も算出**し、両方を報告する |
 | 置換の方法 | **ブロック単位の符号反転**：各ブロックについて確率 1/2 で「自手法の的中ベクトルと baseline の的中ベクトルを入れ替える」。ブロック内の標的は**まとめて**入れ替える（ブロック内相関を保存する） |
-| **置換回数** | **100,000 回**（固定） |
-| **乱数 seed** | **20260901**（§9 項目7 と同一） |
-| p 値 | 片側。`p = (1 + #{T* ≥ T_obs}) / (1 + 置換回数)`（add-one 補正により p = 0 を出さない） |
+| **列挙方法** ★v1.6 で確定 | **全数列挙（乱数を使わない）**。ブロック数は出典 14 / クラスタ 13 であり符号反転パターンは高々 `2^14 = 16,384` 通りなので、**すべて列挙して厳密 p を算出する**。寄与ゼロのブロック（両手法の的中が同一）は符号によらず `T` を変えないため、**有効ブロック `B_eff` のみを列挙すれば数学的に等価**（実装はこちら）。上限は `B_eff ≤ 20`（超えた場合はエラーで停止し、逸脱として記録する） |
+| **乱数 seed** | **不要**（★v1.6：全数列挙に変更したため）。乱数生成器・抽出手続き・実行環境の差異による p 値の非再現性という問題が**構造的に消滅**する |
+| p 値 | 片側・**厳密**。`p = #{T* ≥ T_obs} / 2^{B_eff}`。全数列挙のため add-one 補正は不要（モンテカルロ誤差が存在しない） |
 | 適用する k | **k = 50 および 100**（主解析と同じ） |
 | **必須出力 `B_eff`** ★v1.4 | **有効ブロック数**（自手法と baseline で的中数が異なるブロック数）を k ごと・ブロック定義ごとにレポート JSON に出力する。**達成可能な最小 p 値は `2^{-B_eff}` で下から抑えられる**ため、検出力不足と非有意を区別するのに必須である（下記 danger callout） |
 | 実装 | `recall_at_k.py` に組み込み、§10-1(3) 段階 (i) の**同一実行・同一 JSON** で出力する（改修 R4 と同時） |
@@ -1019,6 +1019,7 @@ callout）。そこで**相関を考慮した検定を事前登録し、主解�
 | 統合式 | **重み付き線形和** `score = Σ_l w_l · s_l`。**既定 weight = 全層等重み（w_l = 1/L）**。別の数値を用いる場合は v2 登録時に**数値で**記載し、**あわせて「どの手続きで決めたか」を §7-1-1(3) の様式で申告する**★v1.3。**gold set を用いた weight のチューニングは禁止**（§4-2 / §10） |
 | 出力範囲 | **universe（§9-1）の全遺伝子にスコアを与える**。行を落とさないため、証拠が無い遺伝子は score = 0 とする。**ただしこれは「証拠のある候補が k 件以上ある」ことを意味しない**（§11-3・§7-3(a)）。`n_nonzero_ours` を必ず報告する ★v1.3 |
 | 出力形式 | `eval/README.md` の契約（`symbol`, `score`, 任意列）。`validate_ranking.py` の検査を通過しないランキングは評価に投入しない |
+| **出力パス（逐語で事前固定）** ★v1.6 | **主解析ランキング＝`out/pipeline_ranking.csv`／OT baseline＝`eval/frozen/opentargets_baseline_26.06.csv`（凍結済・§5-2-2）／共起頻度 baseline＝`out/cooccurrence_baseline.csv`／評価レポート＝`out/recall_report.json`**。**この名前以外で書き出さない。** 理由は §4-7-1 の除外設定がこのパスに一致しており、別名で書くと universe 全件 CSV が汚染監査の走査対象に残り、gold 20 標的が構造上必ずヒットして**報告値「除外後ヒット件数」が一意に定まらなくなる**ため（査読で実測により判明） |
 | 実行記録 | 実行日、使用モデル名とバージョン、エージェント実行の provenance ID、コーパススナップショット日を**凍結記録（§10-2）に記載** |
 
 > [!important] 層が期日までに完成しない場合の規則
@@ -1169,20 +1170,20 @@ callout）。そこで**相関を考慮した検定を事前登録し、主解�
 
 | ファイル | 役割 | SHA-256 | 凍結 |
 |---|---|---|:--:|
-| `eval/gold_set.csv` | 正例セット（封印） | `a5407a8d63942a47da225cfa8b3e081823bf5b6ca63e692caa3c3399ead47ec2` | 暫定（v1.2 で 2 列追加により更新。§4 参照） |
-| `eval/recall_at_k.py` | 指標・検定・provenance | `00585a699fe039c70819736a792c44ab19a9c0ff76f6aab2ab77658e6894164f` | **改修後に再計算** |
+| `eval/gold_set.csv` | 正例セット（封印） | `6caeaffea6c9c99c5fd58a4a82a4e5bbd682683867c2bd4a2057604ec4b16731` | **★v1.6：`source_id` 列追加（§4-4 の形式統一）により更新。標的の追加削除なし** |
+| `eval/recall_at_k.py` | 指標・検定・provenance（複数baseline / 全順序 / 厳密置換検定） | `54bf2168b968db04e581c823d57a84f85842d06e3f2fb7b17180d151ce04d71a` | **★v1.6 で改修・再計算済（R8・R17・§6-5）** |
 | `eval/opentargets_baseline.py` | baseline構築（リリース記録・疼痛ID決定規則の実装を追加） | `130d5bb2b0cf0437996a4eb7ece288818b9efd76825fce5f5f9e81d2c2ac83f5` | **★v1.5 で改修・再計算済** |
 | `eval/frozen/opentargets_baseline_26.06.csv` | **凍結済み OT baseline 実体**（dataVersion 26.06。§5-2-2） | `25651c3485bb8d74de4bac484593ee8865a6b0f60c5a45fe6e2c1efc4f71bd49` | **★v1.5 で凍結（2026-08-11）** |
 | `eval/frozen/opentargets_baseline_26.06_meta.json` | **凍結時のリリース情報・疼痛ID採否監査・統計**（§5-2-2） | `842858770e57f672d0634f48f2426d07d93787a7e94123afa1c6ace20ae6d5ff` | **★v1.5 で凍結（2026-08-11）** |
 | `eval/validate_ranking.py` | ID正規化・契約チェック | `3b7beb8223b669a9aedcc12cebdfe0d7dc8d23c46e5cda424ce44b345722a28c` | **新たに凍結対象へ追加** |
 | `eval/denylist_gold_sources.txt` | 根拠文献の遮断リスト（18文献 / 53識別子。§4-2-1） | `7f4751dcc6c65e2b6492894989b4556747b78a0410aa2cf8abce62c7569423f1` | **v1.2 で作成・登録** |
-| `eval/audit_gold_contamination.py` | 汚染監査（§4-7） | `4659e7c7a058daad5b47c849b22e6271e8845a020b4345cf55dcb9b7d67acafa` | **v1.2 で作成・登録** |
+| `eval/audit_gold_contamination.py` | 汚染監査（§4-7） | `b514de8422fba16abc70660a5ba1b7304d7aa50b8545ee7024044f0e03082016` | **★v1.6 で除外glob修正・再計算済** |
 | `eval/universe_protein_coding.txt` | 母集団（§9-1） | （未作成。v2 登録時に記載） | 予定 |
 | `eval/pubmed_cooccurrence_baseline.py` | 共起頻度 baseline（§5-3） | （未実装。v2 登録時に記載） | 予定 |
 | `eval/hgnc_alias_map.tsv` | **一般別名表**（§9-3・改修 R11。gold 特化表の非対称を除去） | （未作成。v2 登録時に記載） | 予定 ★v1.3 |
 | `eval/test_denylist_blocking.py` | **遮断機構の最小テスト**（§4-2-2 項目 4） | （未作成。v2 登録時に記載） | 予定 ★v1.3 |
 | （パイプライン側）遮断モジュール | **deny-list 遮断の実装**（§4-2-2 項目 1〜3） | （未実装。v2 登録時にファイル名とハッシュを記載） | 予定 ★v1.3 |
-| `eval/verify_manifest_vs_denylist.py` | **取得マニフェスト × deny-list の突合検証**（§4-2-3） | （未作成。v2 登録時に記載） | 予定 ★v1.4 |
+| `eval/verify_manifest_vs_denylist.py` | **取得マニフェスト × deny-list の突合検証（URL照合付き）**（§4-2-3） | `2a1f3be624854028d855cadbeed1bcef6eee0785408b424342ae7ec233ebac77` | **★v1.6 で作成・登録** |
 | `eval/build_hgnc_alias_map.py` | **一般別名表の生成スクリプト**（§9-3。表だけ凍結しても生成規則が再現できないため） | （未作成。v2 登録時に記載） | 予定 ★v1.4 |
 | `eval/test_smoke_full_universe.py` | **universe 全件スモークテスト**（§8-1-1。`validate_ranking.py` → `recall_at_k.py` の完走確認） | （未作成。v2 登録時に記載） | 予定 ★v1.4 |
 | `eval/log_ranking_version.py` | **開発期間中の全ランキング出力のログ記録**（§10-1-1） | （未作成。v2 登録時に記載） | 予定 ★v1.4 |
@@ -2199,3 +2200,19 @@ GitHub リポジトリ側（`C:/Users/fui58/repos/pain-psychiatry-target-nominat
   `n_nonzero > k` により 0 点塊繰り上げ問題は主解析で発生しないことが確定。
   凍結時に目視した内容（上位15行に gold 4 標的が含まれること）を §5-2-2 に申告。
   `opentargets_baseline.py` を改修（リリース記録・決定規則実装）しハッシュ再登録。
+- 2026-08-11 (v1.6): **v1.4 の査読残件4件を実装**。
+  ①`recall_at_k.py` が**複数 baseline を同一実行・同一 JSON で処理**（`--baseline name=path`
+  を反復指定）。各 baseline について recall@k・McNemar 片側厳密（両側併記）・ブートストラップ
+  CI・置換検定を出力し、共起頻度 baseline の統計が凍結コードから出せない乖離を解消（R17）。
+  あわせて **R8（全順序：固定 salt 付き SHA-256 昇順）を実装**し、上下界（両 pessimistic／
+  両 optimistic）を感度分析として併記、主解析 recall が上下界の内側にあることを assert。
+  ②`audit_gold_contamination.py` の除外 glob を修正（`**/x` が root 直下の `x` に
+  マッチしない fnmatch 挙動を補正）。あわせて **§7-1 に出力パスを逐語で事前固定**し、
+  「除外後ヒット件数」が出力ファイル名に依存して変わる問題を解消。
+  ③`eval/verify_manifest_vs_denylist.py` を新規作成。**識別子 null 群を `source_url` への
+  部分一致で照合**し、null 比率を必須出力に追加（識別子照合だけでは出版社ミラー URL 等の
+  取得経路が検証の外に置かれる問題を解消）。
+  ④**置換検定を全数列挙による厳密 p に変更**（§6-5）。B_eff ≤ 20 を全列挙するため
+  **乱数生成器・seed・実行環境に依存しない**。乱数由来の再現性問題が構造的に消滅。
+  実装は合成データで検証済（除外 glob は査読が実測した 8 ケースで全件合格、
+  URL 照合は識別子 null の汚染 2 件を検出）。§8 のハッシュを 4 ファイル分再計算。
