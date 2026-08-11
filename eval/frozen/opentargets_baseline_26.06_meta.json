@@ -1,0 +1,101 @@
+{
+  "release": {
+    "api_name": "Open Targets GraphQL & REST API Beta",
+    "api_version": "26.6.3",
+    "data_version": "26.06",
+    "retrieved_at_utc": "2026-08-11T03:22:43+00:00"
+  },
+  "mdd_id": "MONDO_0002009",
+  "pain_rule": {
+    "root": "HP_0012532",
+    "min_count": 10
+  },
+  "pain_ids_adopted": [
+    "HP_0012532",
+    "EFO_0010099",
+    "EFO_0010100",
+    "EFO_0022195",
+    "EFO_0022861",
+    "EFO_0022862",
+    "EFO_0022864"
+  ],
+  "pain_id_audit": [
+    {
+      "id": "HP_0012532",
+      "name": "Chronic pain",
+      "count": 342,
+      "adopted": true
+    },
+    {
+      "id": "EFO_0022195",
+      "name": "chronic musculoskeletal pain",
+      "count": 81,
+      "adopted": true
+    },
+    {
+      "id": "EFO_0010100",
+      "name": "multisite chronic pain",
+      "count": 61,
+      "adopted": true
+    },
+    {
+      "id": "EFO_0022861",
+      "name": "chronic back pain",
+      "count": 19,
+      "adopted": true
+    },
+    {
+      "id": "EFO_0022864",
+      "name": "chronic shoulder pain",
+      "count": 17,
+      "adopted": true
+    },
+    {
+      "id": "EFO_0022862",
+      "name": "chronic neck pain",
+      "count": 15,
+      "adopted": true
+    },
+    {
+      "id": "EFO_0010099",
+      "name": "chronic widespread pain",
+      "count": 14,
+      "adopted": true
+    },
+    {
+      "id": "EFO_0022960",
+      "name": "female chronic pelvic pain",
+      "count": 0,
+      "adopted": false
+    },
+    {
+      "id": "EFO_0022863",
+      "name": "chronic hip pain",
+      "count": 0,
+      "adopted": false
+    },
+    {
+      "id": "EFO_0022865",
+      "name": "chronic bone pain",
+      "count": 0,
+      "adopted": false
+    }
+  ],
+  "stats": {
+    "n_total": 6406,
+    "n_nonzero": 260,
+    "n_pain_side": 342,
+    "n_mdd_side": 6324,
+    "per_disease_target_counts": {
+      "MONDO_0002009": 6324,
+      "HP_0012532": 342,
+      "EFO_0010099": 14,
+      "EFO_0010100": 61,
+      "EFO_0022195": 81,
+      "EFO_0022861": 19,
+      "EFO_0022862": 15,
+      "EFO_0022864": 17
+    }
+  },
+  "csv_file": "opentargets_baseline_26.06.csv"
+}

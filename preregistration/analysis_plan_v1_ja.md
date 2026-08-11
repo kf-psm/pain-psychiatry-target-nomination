@@ -1,5 +1,5 @@
 ---
-title: 事前登録 — 解析計画（Direction B / recall@k 評価）v1.4（内部ドラフト）
+title: 事前登録 — 解析計画（Direction B / recall@k 評価）v1.5（内部ドラフト）
 aliases:
   - Claude Science 事前登録
   - Direction B preregistration
@@ -10,7 +10,7 @@ tags:
   - 研究費/claude-science
   - project/pain-psychiatry-shared
   - preregistration
-status: 内部ドラフト v1.4（内部レビュー反映 internal revision round 4／peer review は受けていない）。OSFに登録するのは確定値を含む v2 のみ
+status: 内部ドラフト v1.5（内部レビュー3巡＋OT baseline 凍結。peer review は受けていない）。OSF登録は確定値を含む v2 のみ
 phase: M1事前登録
 related:
   - "[[Project/研究費/Claude Science/採択後タスク管理_9月以降.md]]"
@@ -659,16 +659,53 @@ recall を直接動かす**。結果を見てから並べれば baseline を任�
 >   `n_zero_block_ours` / `n_zero_block_baseline`（各群の 0 点塊のサイズ）と
 >   `n_neg_inf_baseline`（−inf 扱いとなった遺伝子数）も必ず併記する**（改修 R9 の出力要件に追加）。
 
-> [!warning] 未確定（v2 登録前に閉じる）
-> **`n_nonzero`（MDD × 疼痛側の両方に非ゼロスコアを持つ標的の実数）は未実測である。**
-> §5-2 の疼痛側 7 ID への更新（改修 R6）後に測定し、**v2 に実数値を記載する**
-> （§14 チェックリスト）。`n_nonzero < 100` であった場合は、
-> **「recall@100 における baseline の上位 100 件のうち (100 − n_nonzero) 件は
-> 同点内順序規則で決まっている」旨を Results に明記する。**
-> **自手法側についても同様に `n_nonzero_ours`（score > 0 の遺伝子数）を必ず算出・報告する**
-> （§7-3(a) のノミネート集合定義に直結する）。
-> なお §5-2 の決定規則により疼痛側は 342 標的規模となるため、`n_nonzero < 50` は
-> 生じにくいと見込まれるが、**見込みで書かずに実測値で確定する**。
+> [!success] 実測により確定（★v1.5・2026-08-11）
+> **`n_nonzero` = 260**（MDD × 疼痛側の両方に非ゼロスコアを持つ標的の実数）。
+> 全 6,406 行中 260 行が合成スコア > 0。
+> - **`n_nonzero`(260) > k(50, 100) であるため、baseline 側の上位 k 件はすべて非ゼロ標的で
+>   構成される。** §5-2-1 が懸念した「0 点塊から k − n_nonzero 件を繰り上げる」事態は
+>   **主解析では発生しない**（`n_zero_block_baseline` 由来ヒットは 0 件と事前に確定）。
+> - **自手法側の `n_nonzero_ours`（score > 0 の遺伝子数）は依然として未確定**であり、
+>   §7-3(a) のノミネート集合定義に直結するため、凍結時に必ず算出・報告する。
+
+### 5-2-2. OT baseline の凍結（★v1.5・2026-08-11 実施）
+
+> [!danger] 実装上の制約：Platform API はリリースを指定できない
+> Open Targets Platform の GraphQL API は**最新リリースのみ**を提供し、`dataVersion` を
+> 指定して過去リリースを取得する手段が無い（`opentargets_baseline.py` の参照先は
+> live エンドポイント 1 本のみ）。OT は年数回リリースするため、**主解析ランキングの凍結日
+> （2026-11-14）に再取得すると、事前登録時と異なるリリースになる公算が高い**。
+> リリースが変わればスコア分布も 0 点塊のサイズも変わり、**主要検定 H0(2) の比較対象が
+> 別物にすり替わる**。
+
+**したがって、baseline は「11-14 に取得する」のではなく、以下のとおり本日凍結した。**
+
+| 項目 | 値 |
+|---|---|
+| リリース | **dataVersion 26.06 / apiVersion 26.6.3** |
+| 取得日時 | **2026-08-11T03:22:43Z** |
+| MDD | `MONDO_0002009`（6,324 標的） |
+| 疼痛側（決定規則の適用結果・7 ID） | `HP_0012532`(342) / `EFO_0022195`(81) / `EFO_0010100`(61) / `EFO_0022861`(19) / `EFO_0022864`(17) / `EFO_0022862`(15) / `EFO_0010099`(14) |
+| 決定規則で除外（count < 10） | `EFO_0022960`(0) / `EFO_0022863`(0) / `EFO_0022865`(0) |
+| 合成後 | 全 6,406 行 / **非ゼロ 260** |
+| 実体 | `eval/frozen/opentargets_baseline_26.06.csv`（SHA-256 は §8） |
+| 付随メタ | `eval/frozen/opentargets_baseline_26.06_meta.json`（リリース・採否監査・統計。SHA-256 は §8） |
+
+- **主解析ではこの凍結 CSV をそのまま用い、再取得しない。** §10-2 の凍結記録表における
+  OT baseline の行は「予定 2026-11-14」ではなく **「2026-08-11 に凍結済み（§8 のハッシュ）」** とする。
+- 疼痛側 ID 集合は、本文書の決定規則（`HP_0012532` とその全 descendants のうち
+  `associatedTargets.count >= 10`）を**スクリプト内に実装して機械的に導出**したものであり、
+  手動で ID を足し引きしていない（採否の全候補 10 件と各 count は meta.json に記録）。
+- **Results には必ずリリース番号（26.06）と取得日を記載する。**
+
+> [!warning] 凍結時に観察した内容の申告（§11-7 の事前アクセス申告に該当）
+> baseline 構築時、確認のため合成スコア上位 15 行を表示した。その中に gold 標的が
+> 含まれていること（`OPRM1` / `OPRK1` / `SLC6A4` / `GRIN2B`）を**目視した**。
+> - これは **baseline 側の順位に関する部分的情報**であり、自手法の性能（recall@k）に
+>   ついては何も観察していない。§11-7(a) は登録前の OT スコア取得を明示的に許容しており、
+>   `n_nonzero` の実測（§14 の必須項目）は全標的の合成スコア計算を必然的に伴う。
+> - **隠さずここに記録する**。以後、凍結 CSV と gold set を突き合わせる行為（＝baseline の
+>   recall@k の算出）は、§10-1 の停止規則が定める主解析実行まで**一切行わない**。
 
 ### 5-3. 共起頻度 baseline（知名度交絡の対照／記述的・判定には用いない）★新設
 
@@ -1134,7 +1171,9 @@ callout）。そこで**相関を考慮した検定を事前登録し、主解�
 |---|---|---|:--:|
 | `eval/gold_set.csv` | 正例セット（封印） | `a5407a8d63942a47da225cfa8b3e081823bf5b6ca63e692caa3c3399ead47ec2` | 暫定（v1.2 で 2 列追加により更新。§4 参照） |
 | `eval/recall_at_k.py` | 指標・検定・provenance | `00585a699fe039c70819736a792c44ab19a9c0ff76f6aab2ab77658e6894164f` | **改修後に再計算** |
-| `eval/opentargets_baseline.py` | baseline構築 | `46778952fc1f597c523937244a4364e512bd402646797bf3c92acbd2597a774a` | **改修後に再計算** |
+| `eval/opentargets_baseline.py` | baseline構築（リリース記録・疼痛ID決定規則の実装を追加） | `130d5bb2b0cf0437996a4eb7ece288818b9efd76825fce5f5f9e81d2c2ac83f5` | **★v1.5 で改修・再計算済** |
+| `eval/frozen/opentargets_baseline_26.06.csv` | **凍結済み OT baseline 実体**（dataVersion 26.06。§5-2-2） | `25651c3485bb8d74de4bac484593ee8865a6b0f60c5a45fe6e2c1efc4f71bd49` | **★v1.5 で凍結（2026-08-11）** |
+| `eval/frozen/opentargets_baseline_26.06_meta.json` | **凍結時のリリース情報・疼痛ID採否監査・統計**（§5-2-2） | `842858770e57f672d0634f48f2426d07d93787a7e94123afa1c6ace20ae6d5ff` | **★v1.5 で凍結（2026-08-11）** |
 | `eval/validate_ranking.py` | ID正規化・契約チェック | `3b7beb8223b669a9aedcc12cebdfe0d7dc8d23c46e5cda424ce44b345722a28c` | **新たに凍結対象へ追加** |
 | `eval/denylist_gold_sources.txt` | 根拠文献の遮断リスト（18文献 / 53識別子。§4-2-1） | `7f4751dcc6c65e2b6492894989b4556747b78a0410aa2cf8abce62c7569423f1` | **v1.2 で作成・登録** |
 | `eval/audit_gold_contamination.py` | 汚染監査（§4-7） | `4659e7c7a058daad5b47c849b22e6271e8845a020b4345cf55dcb9b7d67acafa` | **v1.2 で作成・登録** |
@@ -2152,3 +2191,11 @@ GitHub リポジトリ側（`C:/Users/fui58/repos/pain-psychiatry-target-nominat
   §7-3(d) で**ノミネート集合が protein-coding gene に限定される**ことを明記／
   §12 の逸脱表からプレースホルダ行を除去／版表記（title・frontmatter・見出し）を v1.3 に統一し、
   **v2 ではファイル名まで含めて統一する**ことを §14 に追加。
+- 2026-08-11 (v1.5): **Open Targets baseline を dataVersion 26.06 で凍結**（§5-2-2 新設）。
+  Platform API はリリース指定不可のため、11-14 の再取得では登録時と別リリースになり
+  主要検定 H0(2) の比較対象がすり替わる——という査読指摘（v1.4 残件①）を、
+  **登録前に凍結する**ことで解消。疼痛側 7 ID は決定規則をスクリプト実装して機械導出
+  （候補10件の採否監査を meta.json に記録）。**n_nonzero = 260 を実測**し、
+  `n_nonzero > k` により 0 点塊繰り上げ問題は主解析で発生しないことが確定。
+  凍結時に目視した内容（上位15行に gold 4 標的が含まれること）を §5-2-2 に申告。
+  `opentargets_baseline.py` を改修（リリース記録・決定規則実装）しハッシュ再登録。
