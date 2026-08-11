@@ -104,14 +104,14 @@ recall@50   = 0.600 (12/20)  random=0.00250 p=1.77e-27 | OT=0.000 diff=+0.600 [+
 現在の凍結対象ハッシュ:
 
 ```
-gold_set.csv                    6caeaffea6c9c99c5fd58a4a82a4e5bbd682683867c2bd4a2057604ec4b16731
+gold_set.csv                    06adf91b3e35c017fb9675ad80a7b3cd5745bdc440141c36d0e153711f15beb5
 recall_at_k.py                  54bf2168b968db04e581c823d57a84f85842d06e3f2fb7b17180d151ce04d71a
 opentargets_baseline.py         130d5bb2b0cf0437996a4eb7ece288818b9efd76825fce5f5f9e81d2c2ac83f5
 validate_ranking.py             3b7beb8223b669a9aedcc12cebdfe0d7dc8d23c46e5cda424ce44b345722a28c
 denylist_gold_sources.txt       7f4751dcc6c65e2b6492894989b4556747b78a0410aa2cf8abce62c7569423f1
-audit_gold_contamination.py     b514de8422fba16abc70660a5ba1b7304d7aa50b8545ee7024044f0e03082016
+audit_gold_contamination.py     f4cd97ea19796fd04fee17e4bcebdec1b6580be99ee62c516b1be477eabad52d
 verify_manifest_vs_denylist.py  2a1f3be624854028d855cadbeed1bcef6eee0785408b424342ae7ec233ebac77
-frozen/opentargets_baseline_26.06.csv  25651c3485bb8d74de4bac484593ee8865a6b0f60c5a45fe6e2c1efc4f71bd49
+frozen/opentargets_baseline_26.06.csv  8ce95928ca0ad2370f4b9aa274fe07971fcf0db38a18747552735bfc97044a40
 ```
 
 > ⚠️ 上記ハッシュは事前登録文書 **v1.3 時点**のものであり、`recall_at_k.py` /

@@ -1,5 +1,5 @@
 ---
-title: 事前登録 — 解析計画（Direction B / recall@k 評価）v1.6（内部ドラフト）
+title: 事前登録 — 解析計画（Direction B / recall@k 評価）v1.7（内部ドラフト）
 aliases:
   - Claude Science 事前登録
   - Direction B preregistration
@@ -10,7 +10,7 @@ tags:
   - 研究費/claude-science
   - project/pain-psychiatry-shared
   - preregistration
-status: 内部ドラフト v1.6（内部レビュー3巡＋OT baseline凍結＋残件4件実装。peer review は受けていない）。OSF登録は確定値を含む v2 のみ
+status: 内部ドラフト v1.7（改行コードLF固定・ハッシュ確定。peer review は受けていない）。OSF登録は確定値を含む v2 のみ
 phase: M1事前登録
 related:
   - "[[Project/研究費/Claude Science/採択後タスク管理_9月以降.md]]"
@@ -1170,14 +1170,14 @@ callout）。そこで**相関を考慮した検定を事前登録し、主解�
 
 | ファイル | 役割 | SHA-256 | 凍結 |
 |---|---|---|:--:|
-| `eval/gold_set.csv` | 正例セット（封印） | `6caeaffea6c9c99c5fd58a4a82a4e5bbd682683867c2bd4a2057604ec4b16731` | **★v1.6：`source_id` 列追加（§4-4 の形式統一）により更新。標的の追加削除なし** |
+| `eval/gold_set.csv` | 正例セット（封印） | `06adf91b3e35c017fb9675ad80a7b3cd5745bdc440141c36d0e153711f15beb5` | **★v1.6：`source_id` 列追加（§4-4 の形式統一）により更新。標的の追加削除なし** |
 | `eval/recall_at_k.py` | 指標・検定・provenance（複数baseline / 全順序 / 厳密置換検定） | `54bf2168b968db04e581c823d57a84f85842d06e3f2fb7b17180d151ce04d71a` | **★v1.6 で改修・再計算済（R8・R17・§6-5）** |
 | `eval/opentargets_baseline.py` | baseline構築（リリース記録・疼痛ID決定規則の実装を追加） | `130d5bb2b0cf0437996a4eb7ece288818b9efd76825fce5f5f9e81d2c2ac83f5` | **★v1.5 で改修・再計算済** |
-| `eval/frozen/opentargets_baseline_26.06.csv` | **凍結済み OT baseline 実体**（dataVersion 26.06。§5-2-2） | `25651c3485bb8d74de4bac484593ee8865a6b0f60c5a45fe6e2c1efc4f71bd49` | **★v1.5 で凍結（2026-08-11）** |
-| `eval/frozen/opentargets_baseline_26.06_meta.json` | **凍結時のリリース情報・疼痛ID採否監査・統計**（§5-2-2） | `842858770e57f672d0634f48f2426d07d93787a7e94123afa1c6ace20ae6d5ff` | **★v1.5 で凍結（2026-08-11）** |
+| `eval/frozen/opentargets_baseline_26.06.csv` | **凍結済み OT baseline 実体**（dataVersion 26.06。§5-2-2） | `8ce95928ca0ad2370f4b9aa274fe07971fcf0db38a18747552735bfc97044a40` | **★v1.5 で凍結（2026-08-11）** |
+| `eval/frozen/opentargets_baseline_26.06_meta.json` | **凍結時のリリース情報・疼痛ID採否監査・統計**（§5-2-2） | `723f697792645013f89aa70c1886aba0df42e7573153b7fbc22764a79cbaae71` | **★v1.5 で凍結（2026-08-11）** |
 | `eval/validate_ranking.py` | ID正規化・契約チェック | `3b7beb8223b669a9aedcc12cebdfe0d7dc8d23c46e5cda424ce44b345722a28c` | **新たに凍結対象へ追加** |
 | `eval/denylist_gold_sources.txt` | 根拠文献の遮断リスト（18文献 / 53識別子。§4-2-1） | `7f4751dcc6c65e2b6492894989b4556747b78a0410aa2cf8abce62c7569423f1` | **v1.2 で作成・登録** |
-| `eval/audit_gold_contamination.py` | 汚染監査（§4-7） | `b514de8422fba16abc70660a5ba1b7304d7aa50b8545ee7024044f0e03082016` | **★v1.6 で除外glob修正・再計算済** |
+| `eval/audit_gold_contamination.py` | 汚染監査（§4-7） | `f4cd97ea19796fd04fee17e4bcebdec1b6580be99ee62c516b1be477eabad52d` | **★v1.6 で除外glob修正・再計算済** |
 | `eval/universe_protein_coding.txt` | 母集団（§9-1） | （未作成。v2 登録時に記載） | 予定 |
 | `eval/pubmed_cooccurrence_baseline.py` | 共起頻度 baseline（§5-3） | （未実装。v2 登録時に記載） | 予定 |
 | `eval/hgnc_alias_map.tsv` | **一般別名表**（§9-3・改修 R11。gold 特化表の非対称を除去） | （未作成。v2 登録時に記載） | 予定 ★v1.3 |
@@ -1193,6 +1193,20 @@ callout）。そこで**相関を考慮した検定を事前登録し、主解�
 上表のハッシュは **2026-08-11 に vault 側（`Project/研究費/Claude Science/eval/`）と
 GitHub リポジトリ側（`C:/Users/fui58/repos/pain-psychiatry-target-nomination/eval/`）の
 両方で実測し、両者がビット同一であることを確認済み**（v1.2 で追加した 3 ファイルについて）。
+
+> [!danger] 改行コードは **LF に固定**する（★v1.7・ハッシュ照合の前提）
+> 登録ハッシュは「登録時と実行時の一致」で事後改変がないことを示すための値である。ところが
+> **Git for Windows の既定（`core.autocrlf=true`）はチェックアウト時に LF→CRLF 変換を行う**ため、
+> 同じコミットでもプラットフォームによってファイルの SHA-256 が変わり、照合が
+> **改変とは無関係な理由で失敗する**。
+> - 実際、v1.6 時点で登録していた 4 ファイル（`gold_set.csv`／`audit_gold_contamination.py`／
+>   凍結 baseline の CSV と meta.json）は **CRLF で保存されており**、登録ハッシュも CRLF 版だった。
+>   pandas の `to_csv` と `Path.write_text` が Windows 上で CRLF を書くためである。
+> - **v1.7 で全ファイルを LF に正規化し、上表のハッシュを LF 版に更新した。**
+>   内容は不変（gold 20 標的 / 出典 14 / クラスタ 13、baseline 6,406 行 / 非ゼロ 260 を再読込で確認）。
+>   **改行コードのみの正規化であり、データの追加・削除・改変はしていない。**
+> - リポジトリに `.gitattributes`（`* text=auto eol=lf`）を追加し、以後の checkout で
+>   CRLF に戻らないようにした。**clone 直後にハッシュ照合できることをテスト clone で確認済み。**
 
 実行時、これらのファイルと入力ランキングの SHA-256 がレポート JSON に自動記録される
 （`provenance` ブロック）。**登録時ハッシュと実行時ハッシュの一致をもって、
@@ -2216,3 +2230,8 @@ GitHub リポジトリ側（`C:/Users/fui58/repos/pain-psychiatry-target-nominat
   **乱数生成器・seed・実行環境に依存しない**。乱数由来の再現性問題が構造的に消滅。
   実装は合成データで検証済（除外 glob は査読が実測した 8 ケースで全件合格、
   URL 照合は識別子 null の汚染 2 件を検出）。§8 のハッシュを 4 ファイル分再計算。
+- 2026-08-11 (v1.7): **改行コードを LF に固定し、登録ハッシュを確定値へ更新**。
+  `core.autocrlf=true` により clone 先で LF→CRLF 変換が起こり、**改変が無くてもハッシュ照合が
+  失敗する**ことがテスト clone で判明（登録済み 4 ファイルが CRLF 保存だった：pandas `to_csv` と
+  `Path.write_text` の Windows 既定に起因）。全ファイルを LF に正規化し §8 のハッシュを更新、
+  リポジトリに `.gitattributes`（`* text=auto eol=lf`）を追加。内容は不変であることを再読込で確認。
