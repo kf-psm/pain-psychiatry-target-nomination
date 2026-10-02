@@ -55,18 +55,19 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
+# ★v1.9：正規化は denylist_filter に一本化した（事前登録 §4-2-2 項目 2 は
+# 「deny-list 側と候補側の双方に**同一関数**を適用する」ことを要求している）。
+# 旧実装はここに独自の normalize を持ち、しかも 5 規則のうち 3 つ
+# （bioRxiv 版番号の除去・PMC 接頭辞の吸収・dx.doi.org の剥離）が欠落していた。
+# 2 つの実装が並存すると、片方だけ通り抜ける穴になる。
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from denylist_filter import normalize as _nf_normalize        # noqa: E402
+from denylist_filter import detect_and_normalize              # noqa: E402,F401
+
+
 def normalize(kind: str, value: str) -> str:
-    """§4-2-2 項目 2 と同一の正規化。表記ゆれを吸収して照合漏れを防ぐ。"""
-    v = value.strip().strip(".,;")
-    if kind == "doi":
-        v = v.lower()
-        for pre in ("https://doi.org/", "http://doi.org/", "doi:"):
-            if v.startswith(pre):
-                v = v[len(pre):]
-        return v.rstrip("/")
-    if kind == "pmcid":
-        return v.upper()
-    return v.lstrip("0") or v            # PMID: 先頭ゼロを除去
+    """denylist_filter.normalize への委譲（引数順は後方互換のため維持）。"""
+    return _nf_normalize(value, kind)
 
 
 def load_denylist(path: Path) -> dict[str, set[str]]:

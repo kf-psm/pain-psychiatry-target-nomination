@@ -1183,7 +1183,7 @@ callout）。そこで**相関を考慮した検定を事前登録し、主解�
 | `eval/hgnc_alias_map.tsv` | **一般別名表**（§9-3・改修 R11。**41,434 件**。gold 特化表の非対称を除去） | `66925c6a46a663770c16b3b7b9a7dcbb2b339650538f28dda5c53bab9962e6f5` | **★v1.8 作成・登録（2026-10-02）** |
 | `eval/test_denylist_blocking.py` | **遮断機構の最小テスト**（§4-2-2 項目 4） | （未作成。v2 登録時に記載） | 予定 ★v1.3 |
 | （パイプライン側）遮断モジュール | **deny-list 遮断の実装**（§4-2-2 項目 1〜3） | （未実装。v2 登録時にファイル名とハッシュを記載） | 予定 ★v1.3 |
-| `eval/verify_manifest_vs_denylist.py` | **取得マニフェスト × deny-list の突合検証（URL照合付き）**（§4-2-3） | `2a1f3be624854028d855cadbeed1bcef6eee0785408b424342ae7ec233ebac77` | **★v1.6 で作成・登録** |
+| `eval/verify_manifest_vs_denylist.py` | **取得マニフェスト × deny-list の突合検証（URL照合付き）**（§4-2-3） | `e3a757a1dbb536b15ab590c3ff080057a4f29bce08c25958fc428a9f5b7736d5` | **★v1.6 で作成・登録** |
 | `eval/build_hgnc_alias_map.py` | **母集団・一般別名表の生成スクリプト**（§9-3。両者を同一 HGNC スナップショットから導出） | `481da96714ffc1d58d50f951d975dd6f31c2814f54e82aa3462c9c9e5ae3a436` | **★v1.8 作成・登録（2026-10-02）** |
 | `eval/universe_alias_provenance.json` | **HGNC 取得来歴**（URL・取得日時・source SHA-256・衝突規則 R1〜R4・除外統計） | `508a97f9d4d629c0210c49dd0293b433dabee2d5cc2c31c7d7df86251c86f367` | **★v1.8 作成・登録（2026-10-02）** |
 | `eval/test_smoke_full_universe.py` | **universe 全件スモークテスト**（§8-1-1。**9/9 PASS を 2026-10-02 に実証**） | `502aa785a39cc53c3b9b9fa44dc941063557594291ac6496d18247b0c05e2d5d` | **★v1.8 作成・登録（2026-10-02）** |

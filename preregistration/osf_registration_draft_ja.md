@@ -1610,7 +1610,7 @@ gold ファイル自体／**【§2-3 の選択 A の場合に限る】**取得�
 | `eval/validate_ranking.py` | ID 正規化・契約チェック | `553036e773b489f9b30f953e3a376966ee69a8d03a2987da56391fa06027a51a` |
 | `eval/denylist_gold_sources.txt` | 根拠文献の遮断リスト（18 文献 / 53 識別子） | `7f4751dcc6c65e2b6492894989b4556747b78a0410aa2cf8abce62c7569423f1` |
 | `eval/audit_gold_contamination.py` | 汚染監査 | `f4cd97ea19796fd04fee17e4bcebdec1b6580be99ee62c516b1be477eabad52d` |
-| `eval/verify_manifest_vs_denylist.py` | 取得マニフェスト × deny-list の突合検証。**【§2-3 の選択 B の場合】取得マニフェストが未実装のため、本研究では実行しない**（出力を生む対象が存在しない凍結コードである旨を注記して残す） | `2a1f3be624854028d855cadbeed1bcef6eee0785408b424342ae7ec233ebac77` |
+| `eval/verify_manifest_vs_denylist.py` | 取得マニフェスト × deny-list の突合検証。**【§2-3 の選択 B の場合】取得マニフェストが未実装のため、本研究では実行しない**（出力を生む対象が存在しない凍結コードである旨を注記して残す） | `e3a757a1dbb536b15ab590c3ff080057a4f29bce08c25958fc428a9f5b7736d5` |
 | `eval/frozen/opentargets_baseline_26.06.csv` | **凍結済 OT baseline 実体**（6,406 行 / 非ゼロ 260） | `8ce95928ca0ad2370f4b9aa274fe07971fcf0db38a18747552735bfc97044a40` |
 | `eval/frozen/opentargets_baseline_26.06_meta.json` | 凍結時のリリース情報・疼痛 ID 採否監査・統計 | `723f697792645013f89aa70c1886aba0df42e7573153b7fbc22764a79cbaae71` |
 
@@ -1651,7 +1651,8 @@ AST 抽出して検索語を組み立てる以上、**#14／R11 による例外�
 | `eval/hgnc_alias_map.tsv` ＋ `eval/build_hgnc_alias_map.py` | #14 | **無条件**（§0 で阻止要件に格上げ） |
 | `eval/test_smoke_full_universe.py` | #16 | **無条件**（阻止要件・R14） |
 | `eval/pubmed_cooccurrence_baseline.py` | #7 | 🔴 **類型 II の条件規則（§F-2-1）。この行は清書時に削除せず、条件文として登録文面に残す。** 登録時点で実装済であれば登録時にハッシュを追加する。登録時点で未実装の場合は、**凍結日 2026-11-14 までに実装・実行できたときに凍結記録へハッシュを記載**し、**できなかったときは §6-4-1 の保守分岐が発動して本ファイルは存在しない**（ハッシュは生じない） |
-| `eval/test_denylist_blocking.py` ／ **パイプライン側の deny-list 遮断モジュール** | #5 | **§2-3 で選択 A の場合のみ。** B なら**両方とも削除する**（§2-3 の伝播リスト） |
+| `eval/test_denylist_blocking.py` | #5 | **★2026-10-02：#5=A で確定し作成・7/7 PASS。** SHA-256 `b9473040e04b73b9a71e5949a36b330dcc81266a272fccfb2a2c4c350ed0920d` |
+| `eval/denylist_filter.py`（遮断モジュール本体） | #5 | **★2026-10-02 作成。** 項目1〜3・5 を実装。SHA-256 `c357153cc0b531a78dad6035167fdc1eda31f4323b9db34c13599cb2d8f643f3`。**WS 側は本モジュールを取得層に組み込むのみ** |
 | `eval/log_ranking_version.py` ／ `eval/mask_gold_in_dev.py` | #15 | **§4-2-1 で選択 A の場合のみ。** B なら**両方とも削除する**（§4-2-1 の伝播リスト） |
 
 > [!note] `out/cooccurrence_query_pmids.txt` は本リストに**入れていない。**
