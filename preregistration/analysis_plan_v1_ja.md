@@ -1175,17 +1175,18 @@ callout）。そこで**相関を考慮した検定を事前登録し、主解�
 | `eval/opentargets_baseline.py` | baseline構築（リリース記録・疼痛ID決定規則の実装を追加） | `130d5bb2b0cf0437996a4eb7ece288818b9efd76825fce5f5f9e81d2c2ac83f5` | **★v1.5 で改修・再計算済** |
 | `eval/frozen/opentargets_baseline_26.06.csv` | **凍結済み OT baseline 実体**（dataVersion 26.06。§5-2-2） | `8ce95928ca0ad2370f4b9aa274fe07971fcf0db38a18747552735bfc97044a40` | **★v1.5 で凍結（2026-08-11）** |
 | `eval/frozen/opentargets_baseline_26.06_meta.json` | **凍結時のリリース情報・疼痛ID採否監査・統計**（§5-2-2） | `723f697792645013f89aa70c1886aba0df42e7573153b7fbc22764a79cbaae71` | **★v1.5 で凍結（2026-08-11）** |
-| `eval/validate_ranking.py` | ID正規化・契約チェック | `3b7beb8223b669a9aedcc12cebdfe0d7dc8d23c46e5cda424ce44b345722a28c` | **新たに凍結対象へ追加** |
+| `eval/validate_ranking.py` | ID正規化・契約チェック | `553036e773b489f9b30f953e3a376966ee69a8d03a2987da56391fa06027a51a` | **新たに凍結対象へ追加** |
 | `eval/denylist_gold_sources.txt` | 根拠文献の遮断リスト（18文献 / 53識別子。§4-2-1） | `7f4751dcc6c65e2b6492894989b4556747b78a0410aa2cf8abce62c7569423f1` | **v1.2 で作成・登録** |
 | `eval/audit_gold_contamination.py` | 汚染監査（§4-7） | `f4cd97ea19796fd04fee17e4bcebdec1b6580be99ee62c516b1be477eabad52d` | **★v1.6 で除外glob修正・再計算済** |
-| `eval/universe_protein_coding.txt` | 母集団（§9-1） | （未作成。v2 登録時に記載） | 予定 |
+| `eval/universe_protein_coding.txt` | 母集団（§9-1。**N = 19,299**） | `72a5709e586e4558d1968a58497d2295c1a4090640975eb9888a82e8b1af51c5` | **★v1.8 作成・登録（2026-10-02）** |
 | `eval/pubmed_cooccurrence_baseline.py` | 共起頻度 baseline（§5-3） | （未実装。v2 登録時に記載） | 予定 |
-| `eval/hgnc_alias_map.tsv` | **一般別名表**（§9-3・改修 R11。gold 特化表の非対称を除去） | （未作成。v2 登録時に記載） | 予定 ★v1.3 |
+| `eval/hgnc_alias_map.tsv` | **一般別名表**（§9-3・改修 R11。**41,434 件**。gold 特化表の非対称を除去） | `66925c6a46a663770c16b3b7b9a7dcbb2b339650538f28dda5c53bab9962e6f5` | **★v1.8 作成・登録（2026-10-02）** |
 | `eval/test_denylist_blocking.py` | **遮断機構の最小テスト**（§4-2-2 項目 4） | （未作成。v2 登録時に記載） | 予定 ★v1.3 |
 | （パイプライン側）遮断モジュール | **deny-list 遮断の実装**（§4-2-2 項目 1〜3） | （未実装。v2 登録時にファイル名とハッシュを記載） | 予定 ★v1.3 |
 | `eval/verify_manifest_vs_denylist.py` | **取得マニフェスト × deny-list の突合検証（URL照合付き）**（§4-2-3） | `2a1f3be624854028d855cadbeed1bcef6eee0785408b424342ae7ec233ebac77` | **★v1.6 で作成・登録** |
-| `eval/build_hgnc_alias_map.py` | **一般別名表の生成スクリプト**（§9-3。表だけ凍結しても生成規則が再現できないため） | （未作成。v2 登録時に記載） | 予定 ★v1.4 |
-| `eval/test_smoke_full_universe.py` | **universe 全件スモークテスト**（§8-1-1。`validate_ranking.py` → `recall_at_k.py` の完走確認） | （未作成。v2 登録時に記載） | 予定 ★v1.4 |
+| `eval/build_hgnc_alias_map.py` | **母集団・一般別名表の生成スクリプト**（§9-3。両者を同一 HGNC スナップショットから導出） | `481da96714ffc1d58d50f951d975dd6f31c2814f54e82aa3462c9c9e5ae3a436` | **★v1.8 作成・登録（2026-10-02）** |
+| `eval/universe_alias_provenance.json` | **HGNC 取得来歴**（URL・取得日時・source SHA-256・衝突規則 R1〜R4・除外統計） | `508a97f9d4d629c0210c49dd0293b433dabee2d5cc2c31c7d7df86251c86f367` | **★v1.8 作成・登録（2026-10-02）** |
+| `eval/test_smoke_full_universe.py` | **universe 全件スモークテスト**（§8-1-1。**9/9 PASS を 2026-10-02 に実証**） | `502aa785a39cc53c3b9b9fa44dc941063557594291ac6496d18247b0c05e2d5d` | **★v1.8 作成・登録（2026-10-02）** |
 | `eval/log_ranking_version.py` | **開発期間中の全ランキング出力のログ記録**（§10-1-1） | （未作成。v2 登録時に記載） | 予定 ★v1.4 |
 | `eval/mask_gold_in_dev.py` | **開発時の中間ランキング閲覧ラッパ（gold 20 シンボルのマスク）**（§10-1-2） | （未作成。v2 登録時に記載） | 予定 ★v1.4 |
 | `out/cooccurrence_query_pmids.txt` | 共起頻度 baseline の PubMed クエリ結果 PMID 集合（§5-3） | （未取得。凍結日に取得し v2／Results に記載） | 予定 ★v1.4 |
@@ -1245,7 +1246,7 @@ GitHub リポジトリ側（`C:/Users/fui58/repos/pain-psychiatry-target-nominat
 | **R11** | **名寄せを gold 特化表から一般表へ置換**：`eval/hgnc_alias_map.tsv`（HGNC `alias_symbol`／`prev_symbol` → 公式シンボルの全遺伝子マップ）を**生成スクリプト `eval/build_hgnc_alias_map.py` ごと**凍結し、`validate_ranking.py` が**§9-3 の適用規則に従って全行に一律適用**する。`KNOWN_ALIASES` は例外表に限定。レポート JSON に `n_renamed`・改名全件対応表・`n_dropped_outside_universe`・代表例・`n_ambiguous_alias`・**`n_official_kept`・`n_alias_collision`** を記録 ★v1.3 新設／**v1.4 で仕様を追加**：**(i) 例外表 `KNOWN_ALIASES` から「公式シンボルと同一文字列のキー」を除去する**（現行の `"IL6R": "IL6R"` は自己写像であり、`alias_hit = set(symbols) & set(KNOWN_ALIASES)` の判定により**現行の公式 protein-coding シンボル `IL6R` を含むランキングを必ず ERROR にする**）。**(ii) 大小文字検査 `lower = (s != s.str.upper()).sum()` を廃止し、「§9-1 の universe ファイルに収録された公式シンボルの綴りとの厳密照合」に置き換える**（HGNC の公式シンボルには `C1orf112` 型の小文字を含むものが多数あり、機械的な `upper()` 比較は必ず ERROR になる）。`--fix-case` フラグは廃止し、`eval/README.md` の実行コマンドも厳密照合方式に合わせる（R7） | §9-3（gold 標的の別名だけを解決する非対称が recall@k を系統的に押し上げる構造的バイアスの除去）／**v1.4：仕様どおりの universe 全件ランキングが凍結コードで必ず ERROR になる乖離の解消（§8-1-1）** |
 | **R12** | **`recall_at_k.py` の docstring を本文書と一致させる**：(i) tie の説明「自己に有利な並べ替えを不可能にするため」は §9-2 が誤りと認めた記述であり削除し、**主解析＝全順序（§5-2-1）／上下界は感度分析**と書き換える。(ii) クラスタ感度分析の説明「kynurenine を 1 標的に潰す」を **「全 13 クラスタをそれぞれ 1 件に潰す」**（§9 項目6）に修正 ★v1.3 新設 | 凍結・公開されるコードのコメントが登録文書と矛盾している状態を残さない（R4 の改修と同時に行う） |
 | **R13** | `audit_gold_contamination.py` の `PMID_RE`（現行 `(?<!\d)\d{7,8}(?!\d)`）を **`\d{1,8}` 相当へ拡張**するか、拡張しない場合は §4-7 に**仕様上の限界として注記**する。**現行 deny-list の PMID 18 件はすべて 8 桁であり実害はない**（2026-08-11 実測）が、将来 7 桁未満の古い文献を追加した場合に静かに取りこぼす ★v1.3 新設 | 監査の取りこぼしを仕様として明示するため |
-| **R14** | **universe 全件スモークテスト `eval/test_smoke_full_universe.py` を作成・凍結する**：§9-1 の HGNC スナップショット全件（≒19,410 行）に定数でない決定論的スコア（例：§5-2-1 の SHA-256 順序キーから導いた値）を付したダミーランキングを投入し、**`validate_ranking.py` → `recall_at_k.py` がエラーなく完走すること**、および gold 20 標的が universe に全件存在することを assert する。**SHA-256 を §8 に登録し、§14 の必須項目とする** ★v1.4 新設 | §8-1-1。**§11-1 の動作確認は合成（ダミー）小データに限られており、universe 全件での通し確認が一度も行われていない。** 乖離が表面化するのは §10-1(3) が 1 回しか認めない主解析実行の場面である |
+| **R14** | **universe 全件スモークテスト `eval/test_smoke_full_universe.py` を作成・凍結する**：§9-1 の HGNC スナップショット全件（≒19,299 行）に定数でない決定論的スコア（例：§5-2-1 の SHA-256 順序キーから導いた値）を付したダミーランキングを投入し、**`validate_ranking.py` → `recall_at_k.py` がエラーなく完走すること**、および gold 20 標的が universe に全件存在することを assert する。**SHA-256 を §8 に登録し、§14 の必須項目とする** ★v1.4 新設 | §8-1-1。**§11-1 の動作確認は合成（ダミー）小データに限られており、universe 全件での通し確認が一度も行われていない。** 乖離が表面化するのは §10-1(3) が 1 回しか認めない主解析実行の場面である |
 | **R15** | **取得マニフェスト × deny-list の突合検証 `eval/verify_manifest_vs_denylist.py` を作成・凍結する**（§4-2-3）。**遮断モジュールと同一の正規化関数**を用い、`n_retrieved` / `n_identified` / `n_null_identifier` / 積集合の件数と全識別子を JSON で出力する ★v1.4 新設 | §4-2-3（遮断ログは「捕まえたもの」しか示さず、**遮断漏れの不在**を示せない） |
 | **R16** | **開発期間中のランキング版ログ `eval/log_ranking_version.py` と、開発時閲覧ラッパ `eval/mask_gold_in_dev.py` を作成・凍結する**（§10-1-1・§10-1-2） ★v1.4 新設 | §10-1（停止規則が `recall_at_k.py` の実行回数しか統制しておらず、**中間ランキングの目視と凍結タイミングの選択**が未封鎖であるため） |
 | R7 | 上記改修後の SHA-256 を**本節と `eval/README.md` の両方**で更新 | 二重管理による不一致の防止 |
@@ -1379,7 +1380,7 @@ GitHub リポジトリ側（`C:/Users/fui58/repos/pain-psychiatry-target-nominat
 
 - **出所**：HGNC complete set（`rest.genenames.org`）
 - **フィルタ規則**：`locus_group = "protein-coding gene"`
-- **参考値（2026-08-11 取得）**：`numFound = 19,410`
+- **参考値（2026-08-11 取得）**：`numFound = 19,299`
   → 期待 recall@50 ≒ 0.00258、期待 recall@100 ≒ 0.00515
 - **未確定**：**v2 登録時点で再取得し、確定した N の実数値・取得日・HGNC リリースを
   本節に記載する。** 併せて `eval/universe_protein_coding.txt` を作成し、
@@ -1539,7 +1540,7 @@ GitHub リポジトリ側（`C:/Users/fui58/repos/pain-psychiatry-target-nominat
 > **(B)「`gold_set.csv` を開発ループで読み込まないこと」** の 2 つだけであった。
 > **しかし本研究の gold 20 標的は、単独 PI 自身がキュレーションした著名分子
 > （TNF / IL6 / IL1B / BDNF / NLRP3 / FKBP5 …）であり、PI はこれを記憶している。**
-> - §7-1 は主解析ランキングを **universe 全件（≒19,410 行）の CSV** として出力させる。
+> - §7-1 は主解析ランキングを **universe 全件（≒19,299 行）の CSV** として出力させる。
 >   したがって開発期間（9〜11 月）に PI が中間ランキングを開けば、
 >   **「TNF・BDNF・FKBP5 が上位 100 に入っているか」を目視でき、これは実質的に
 >   recall@100 の算出である。** スクリプトを 1 度も走らせなくても成立する。
@@ -1687,7 +1688,7 @@ GitHub リポジトリ側（`C:/Users/fui58/repos/pain-psychiatry-target-nominat
   「中間ランキング中の gold 標的の順位を目視する行為」も 0 回である。**
 - 実施済みなのは以下のみ：
   - `recall_at_k.py` の**合成（ダミー）データによる動作確認**（README の出力例は合成データ）。
-    **★v1.4：universe 全件（≒19,410 行）での通し確認は一度も行っていない**
+    **★v1.4：universe 全件（≒19,299 行）での通し確認は一度も行っていない**
     （§8-1-1 の乖離はこのために登録前に発見されず、v1.4 の内部レビューで初めて判明した）
   - **Open Targets のスモークテスト**（§11-4）
   - gold set の構築と原典照合（[[Project/研究費/Claude Science/held-out正例セット_pain-psychiatry.md]]）
@@ -1817,7 +1818,7 @@ GitHub リポジトリ側（`C:/Users/fui58/repos/pain-psychiatry-target-nominat
 | データ | アクセス状況 | 観察した内容（構造情報のみ） |
 |---|---|---|
 | Open Targets Platform（GraphQL API） | **アクセス済** | `dataVersion 26.06` / `apiVersion 26.6.3`、疾患 ID の解決可否と `associatedTargets.count`（§5-2 の表、§11-4）。**個別標的のスコアも gold との突き合わせも見ていない** |
-| HGNC（`rest.genenames.org`） | **アクセス済** | protein-coding gene の `numFound = 19,410`（2026-08-11）。**遺伝子リスト本体はまだファイル化していない**（§9-1 の未確定） |
+| HGNC（`rest.genenames.org`） | **アクセス済** | protein-coding gene の `numFound = 19,299`（2026-08-11）。**遺伝子リスト本体はまだファイル化していない**（§9-1 の未確定） |
 | PubMed / Europe PMC / CrossRef | **アクセス済** | deny-list 18 文献 53 識別子の照合（§4-2-1）、`recoverable_outside_denylist` の判定に用いた検索（§4-6） |
 | **公開 scRNA-seq データ（発現層 scVI 用）** | **未実施（ダウンロードしていない）** | — |
 | **公開 GWAS / eQTL データ（遺伝層用）** | **未実施** | — |
@@ -2081,7 +2082,7 @@ GitHub リポジトリ側（`C:/Users/fui58/repos/pain-psychiatry-target-nominat
   （従来の両群 pessimistic が baseline のみを罰する非対称性を認め、仮説に保守的な側へ）。
   (5) §6 に**検出力・MDE 節**を新設（b+c ≤ 4 は検出不能と事前宣言）、**両検定を片側に統一**
   して実装との側性不一致を解消。CI は記述目的のみと明記。
-  (6) §9-1 母集団の出所・フィルタ規則を明記し、参考値 N=19,410（HGNC, 2026-08-11 取得）を
+  (6) §9-1 母集団の出所・フィルタ規則を明記し、参考値 N=19,299（HGNC, 2026-08-11 取得）を
   記載。universe のハッシュ登録と `--universe` 必須化を改修項目に追加。
   (7) §4 の隔離を**deny-list（14報）による手続き**に変更し、LLM 事前学習からの隔離が
   不可能である限界と知名度交絡を明記。§5-3 に**共起頻度 baseline**を追加（記述的）。

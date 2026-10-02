@@ -1,0 +1,116 @@
+{
+  "source_url": "https://storage.googleapis.com/public-download-files/hgnc/tsv/tsv/hgnc_complete_set.txt",
+  "source_sha256": "91d0ad20c34f26fb12c8cce3f80a65a6fc694f3a508040b19f6bfa29ae0d889e",
+  "source_rows": 45140,
+  "retrieved_at_utc": "2026-10-02T01:54:16+00:00",
+  "universe_definition": {
+    "status": "Approved",
+    "locus_group": "protein-coding gene"
+  },
+  "collision_rules": {
+    "R1": "alias が Approved な公式シンボルなら写像しない",
+    "R2": "1 alias が 2 以上の公式シンボルに対応するなら除外",
+    "R3": "大文字に正規化して照合",
+    "R4": "出力は alias の辞書順昇順（バイト再現性）"
+  },
+  "stats": {
+    "n_alias_raw": 43369,
+    "excluded_is_approved_symbol": 557,
+    "excluded_ambiguous": 1378,
+    "excluded_ambiguous_examples": [
+      {
+        "alias": "2F1",
+        "targets": [
+          "KLRG1",
+          "SLC25A5"
+        ]
+      },
+      {
+        "alias": "60B8AG",
+        "targets": [
+          "S100A8",
+          "S100A9"
+        ]
+      },
+      {
+        "alias": "9G8",
+        "targets": [
+          "SLU7",
+          "SRSF7"
+        ]
+      },
+      {
+        "alias": "A1",
+        "targets": [
+          "ATP6V0A1",
+          "RFC1",
+          "RFC2",
+          "RFC4"
+        ]
+      },
+      {
+        "alias": "A2",
+        "targets": [
+          "ATP6V0A2",
+          "CFAP410",
+          "GPHA2",
+          "SGCA"
+        ]
+      },
+      {
+        "alias": "A3GALNT",
+        "targets": [
+          "ABO",
+          "GBGT1"
+        ]
+      },
+      {
+        "alias": "A4",
+        "targets": [
+          "ATP6V0A4",
+          "PLP2",
+          "SGCG"
+        ]
+      },
+      {
+        "alias": "AAC1",
+        "targets": [
+          "NAT1",
+          "SLC25A4"
+        ]
+      },
+      {
+        "alias": "ABC1",
+        "targets": [
+          "ABCA1",
+          "HEATR6"
+        ]
+      },
+      {
+        "alias": "ABL",
+        "targets": [
+          "ABL1",
+          "MTTP"
+        ]
+      }
+    ],
+    "n_universe": 19299,
+    "n_alias_mapped": 41434
+  },
+  "outputs": {
+    "universe_protein_coding.txt": {
+      "n": 19299,
+      "sha256": "72a5709e586e4558d1968a58497d2295c1a4090640975eb9888a82e8b1af51c5"
+    },
+    "hgnc_alias_map.tsv": {
+      "n": 41434,
+      "sha256": "66925c6a46a663770c16b3b7b9a7dcbb2b339650538f28dda5c53bab9962e6f5"
+    }
+  },
+  "builder_sha256": "481da96714ffc1d58d50f951d975dd6f31c2814f54e82aa3462c9c9e5ae3a436",
+  "gold_check": {
+    "n_gold": 20,
+    "n_missing": 0,
+    "missing": []
+  }
+}
