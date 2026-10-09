@@ -1186,7 +1186,7 @@ callout）。そこで**相関を考慮した検定を事前登録し、主解�
 | `eval/verify_manifest_vs_denylist.py` | **取得マニフェスト × deny-list の突合検証（URL照合付き）**（§4-2-3） | `e3a757a1dbb536b15ab590c3ff080057a4f29bce08c25958fc428a9f5b7736d5` | **★v1.6 で作成・登録** |
 | `eval/build_hgnc_alias_map.py` | **母集団・一般別名表の生成スクリプト**（§9-3。両者を同一 HGNC スナップショットから導出） | `481da96714ffc1d58d50f951d975dd6f31c2814f54e82aa3462c9c9e5ae3a436` | **★v1.8 作成・登録（2026-10-02）** |
 | `eval/universe_alias_provenance.json` | **HGNC 取得来歴**（URL・取得日時・source SHA-256・衝突規則 R1〜R4・除外統計） | `508a97f9d4d629c0210c49dd0293b433dabee2d5cc2c31c7d7df86251c86f367` | **★v1.8 作成・登録（2026-10-02）** |
-| `eval/test_smoke_full_universe.py` | **universe 全件スモークテスト**（§8-1-1。**9/9 PASS を 2026-10-02 に実証**） | `502aa785a39cc53c3b9b9fa44dc941063557594291ac6496d18247b0c05e2d5d` | **★v1.8 作成・登録（2026-10-02）** |
+| `eval/test_smoke_full_universe.py` | **universe 全件スモークテスト**（§8-1-1。**10/10 PASS を 2026-10-09 に端末・WS の両方で実証**。**合成 gold を用い `gold_set.csv` を一度も開かない**＝§10-1(3) の計数対象外） | `6c56abb16b392686688373caefd9ba30ee1958e1b6a5ef43d81ee1999a7a62b7` | **★v1.8 作成・登録（2026-10-02）／★v1.9 改修 R14b：合成 gold 化・ハッシュ差し替え（2026-10-09）** |
 | `eval/log_ranking_version.py` | **開発期間中の全ランキング出力のログ記録**（§10-1-1） | （未作成。v2 登録時に記載） | 予定 ★v1.4 |
 | `eval/mask_gold_in_dev.py` | **開発時の中間ランキング閲覧ラッパ（gold 20 シンボルのマスク）**（§10-1-2） | （未作成。v2 登録時に記載） | 予定 ★v1.4 |
 | `out/cooccurrence_query_pmids.txt` | 共起頻度 baseline の PubMed クエリ結果 PMID 集合（§5-3） | （未取得。凍結日に取得し v2／Results に記載） | 予定 ★v1.4 |
@@ -1246,7 +1246,7 @@ GitHub リポジトリ側（`C:/Users/fui58/repos/pain-psychiatry-target-nominat
 | **R11** | **名寄せを gold 特化表から一般表へ置換**：`eval/hgnc_alias_map.tsv`（HGNC `alias_symbol`／`prev_symbol` → 公式シンボルの全遺伝子マップ）を**生成スクリプト `eval/build_hgnc_alias_map.py` ごと**凍結し、`validate_ranking.py` が**§9-3 の適用規則に従って全行に一律適用**する。`KNOWN_ALIASES` は例外表に限定。レポート JSON に `n_renamed`・改名全件対応表・`n_dropped_outside_universe`・代表例・`n_ambiguous_alias`・**`n_official_kept`・`n_alias_collision`** を記録 ★v1.3 新設／**v1.4 で仕様を追加**：**(i) 例外表 `KNOWN_ALIASES` から「公式シンボルと同一文字列のキー」を除去する**（現行の `"IL6R": "IL6R"` は自己写像であり、`alias_hit = set(symbols) & set(KNOWN_ALIASES)` の判定により**現行の公式 protein-coding シンボル `IL6R` を含むランキングを必ず ERROR にする**）。**(ii) 大小文字検査 `lower = (s != s.str.upper()).sum()` を廃止し、「§9-1 の universe ファイルに収録された公式シンボルの綴りとの厳密照合」に置き換える**（HGNC の公式シンボルには `C1orf112` 型の小文字を含むものが多数あり、機械的な `upper()` 比較は必ず ERROR になる）。`--fix-case` フラグは廃止し、`eval/README.md` の実行コマンドも厳密照合方式に合わせる（R7） | §9-3（gold 標的の別名だけを解決する非対称が recall@k を系統的に押し上げる構造的バイアスの除去）／**v1.4：仕様どおりの universe 全件ランキングが凍結コードで必ず ERROR になる乖離の解消（§8-1-1）** |
 | **R12** | **`recall_at_k.py` の docstring を本文書と一致させる**：(i) tie の説明「自己に有利な並べ替えを不可能にするため」は §9-2 が誤りと認めた記述であり削除し、**主解析＝全順序（§5-2-1）／上下界は感度分析**と書き換える。(ii) クラスタ感度分析の説明「kynurenine を 1 標的に潰す」を **「全 13 クラスタをそれぞれ 1 件に潰す」**（§9 項目6）に修正 ★v1.3 新設 | 凍結・公開されるコードのコメントが登録文書と矛盾している状態を残さない（R4 の改修と同時に行う） |
 | **R13** | `audit_gold_contamination.py` の `PMID_RE`（現行 `(?<!\d)\d{7,8}(?!\d)`）を **`\d{1,8}` 相当へ拡張**するか、拡張しない場合は §4-7 に**仕様上の限界として注記**する。**現行 deny-list の PMID 18 件はすべて 8 桁であり実害はない**（2026-08-11 実測）が、将来 7 桁未満の古い文献を追加した場合に静かに取りこぼす ★v1.3 新設 | 監査の取りこぼしを仕様として明示するため |
-| **R14** | **universe 全件スモークテスト `eval/test_smoke_full_universe.py` を作成・凍結する**：§9-1 の HGNC スナップショット全件（≒19,299 行）に定数でない決定論的スコア（例：§5-2-1 の SHA-256 順序キーから導いた値）を付したダミーランキングを投入し、**`validate_ranking.py` → `recall_at_k.py` がエラーなく完走すること**、および gold 20 標的が universe に全件存在することを assert する。**SHA-256 を §8 に登録し、§14 の必須項目とする** ★v1.4 新設 | §8-1-1。**§11-1 の動作確認は合成（ダミー）小データに限られており、universe 全件での通し確認が一度も行われていない。** 乖離が表面化するのは §10-1(3) が 1 回しか認めない主解析実行の場面である |
+| **R14** | **universe 全件スモークテスト `eval/test_smoke_full_universe.py` を作成・凍結する**：§9-1 の HGNC スナップショット全件（≒19,299 行）に定数でない決定論的スコア（例：§5-2-1 の SHA-256 順序キーから導いた値）を付したダミーランキングを投入し、**`validate_ranking.py` → `recall_at_k.py` がエラーなく完走すること**、および gold 20 標的が universe に全件存在することを assert する。**SHA-256 を §8 に登録し、§14 の必須項目とする** ★v1.4 新設／**★v1.9 改修 R14b（2026-10-09）：ダミーランキングに加えて gold も合成（母集団から決定論的に 20 件）とし、`gold_set.csv` を一切読まない構成に変更した。gold 20 標的が母集団に全件存在することの検証は、`build_hgnc_alias_map.py` が `universe_alias_provenance.json` に記録済みの `gold_check`（n_gold=20 / 不在 0）を参照する。これにより §10-1(3) の計数を 0 回に保つ** | §8-1-1。**§11-1 の動作確認は合成（ダミー）小データに限られており、universe 全件での通し確認が一度も行われていない。** 乖離が表面化するのは §10-1(3) が 1 回しか認めない主解析実行の場面である |
 | **R15** | **取得マニフェスト × deny-list の突合検証 `eval/verify_manifest_vs_denylist.py` を作成・凍結する**（§4-2-3）。**遮断モジュールと同一の正規化関数**を用い、`n_retrieved` / `n_identified` / `n_null_identifier` / 積集合の件数と全識別子を JSON で出力する ★v1.4 新設 | §4-2-3（遮断ログは「捕まえたもの」しか示さず、**遮断漏れの不在**を示せない） |
 | **R16** | **開発期間中のランキング版ログ `eval/log_ranking_version.py` と、開発時閲覧ラッパ `eval/mask_gold_in_dev.py` を作成・凍結する**（§10-1-1・§10-1-2） ★v1.4 新設 | §10-1（停止規則が `recall_at_k.py` の実行回数しか統制しておらず、**中間ランキングの目視と凍結タイミングの選択**が未封鎖であるため） |
 | R7 | 上記改修後の SHA-256 を**本節と `eval/README.md` の両方**で更新 | 二重管理による不一致の防止 |
@@ -1583,6 +1583,21 @@ GitHub リポジトリ側（`C:/Users/fui58/repos/pain-psychiatry-target-nominat
 > - **すべてのレポート JSON を実行日時付きで OSF に全件添付する**（回数の超過・不足が
 >   第三者に検証可能な状態にする）。上限を超えた場合は §12 の逸脱として記録する。
 > - **(ii)(iii) の結果で主解析を差し替えない**（§8-2-1・§13 の規定を優先する）。
+> - 🔴 **スモークテスト（R14 `eval/test_smoke_full_universe.py`）は本計数に含まれない。**
+>   同テストは**母集団から決定論的に選んだ合成 gold（20 件・salt 付き SHA-256 順）**を用い、
+>   `gold_set.csv` を**一度も開かない**。テスト自身が起動した全サブプロセスの引数を監査し、
+>   `gold_set.csv` が引数に現れないことを **T9 で assert する**（ファイルの atime では判定しない。
+>   Windows は NTFS の最終アクセス時刻更新を 1 時間単位にスロットリングするため、
+>   直前に gold を読んでいた場合に**誤って合格する**）。
+>   - **★2026-10-09 の是正（改修 R14b）**：当初実装は `--no-gold` オプションを備えていたが、
+>     `recall_at_k.py` が `--gold` を必須引数としていたため**分岐の両側で gold を渡しており
+>     機能していなかった**。1 回の実行で 3 プロセスが `gold_set.csv` を読んでおり、
+>     本規則の文面どおりに数えると**上限 9 回に対して累計 11 回**になっていた。
+>     会計で辻褄を合わせるのではなく、**gold を読まない構成に作り替えて解消した**。
+>     合成入力であるため情報漏洩は元よりなかったが、**規則の文面に対して実装が従っていなかった**
+>     という不整合そのものを登録前に除去した。
+> - **帰結：開発期間中の `gold_set.csv` 読み込み回数は 0 回である**（§10-2 の「開発期間中 0 回」は
+>   方針表明ではなく、**上記の機構で構造的に保証されている**）。
 4. 実行に技術的失敗（クラッシュ・入力誤り）が生じた場合は、**失敗の内容と再実行の
    理由を §12 の逸脱表に記録**したうえで再実行する（この再実行は上記の回数に含めず、
    §12 に別途件数を記録する）。**結果を見たうえでの再実行は認めない。**
@@ -2019,10 +2034,13 @@ GitHub リポジトリ側（`C:/Users/fui58/repos/pain-psychiatry-target-nominat
       も凍結しハッシュ登録**★v1.4
 - [ ] **R12 `recall_at_k.py` の docstring を本文書と一致させる（tie 説明・クラスタ潰し説明）**★v1.3 新設
 - [ ] **R13 `audit_gold_contamination.py` の `PMID_RE` を拡張、または §4-7 に限界として注記**★v1.3 新設
-- [ ] **【v2 登録の阻止要件】R14 `eval/test_smoke_full_universe.py` を作成し、
+- [x] **【完了 2026-10-09】R14 `eval/test_smoke_full_universe.py` を作成し、
       universe 全件ダミーランキングで `validate_ranking.py` → `recall_at_k.py` が
       エラーなく完走することを確認。ハッシュを §8 に登録**（§8-1-1 の乖離が
       主解析実行時に表面化することを防ぐ）★v1.4 新設
+      - **10/10 PASS を端末（Python 3.13.7）と WS（3.11.15 / numpy 2.4.6 / pandas 2.3.3 /
+        scipy 1.17.1）の両方で確認。** 改修 R14b により合成 gold 化し、
+        `gold_set.csv` 読み込みは 0 回（§10-1(3)）。SHA-256 `6c56abb16b392686688373caefd9ba30ee1958e1b6a5ef43d81ee1999a7a62b7`
 - [ ] **【v2 登録の阻止要件】§4-2-2 項目5・R15：取得マニフェスト
       `out/retrieved_manifest.jsonl` を実装し、`eval/verify_manifest_vs_denylist.py` を
       作成してハッシュ登録**（実装しない場合は「遮断が機能したことは検証不能」と

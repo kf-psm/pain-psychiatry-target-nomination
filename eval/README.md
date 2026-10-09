@@ -16,6 +16,32 @@ Direction B の成功指標（recall@k）を算出・検定する。**事前登�
 | `audit_gold_contamination.py` | 汚染監査（§4-7） | ✅ |
 | `verify_manifest_vs_denylist.py` | 取得マニフェスト×deny-list 突合（URL照合付き。§4-2-3） | ✅ |
 | `frozen/opentargets_baseline_26.06.csv` | **凍結済 OT baseline**（6,406行 / 非ゼロ260。§5-2-2） | ✅ |
+| `frozen/opentargets_baseline_26.06_meta.json` | 上記の取得条件（dataVersion 26.06 / apiVersion 26.6.3 / 疼痛側 EFO 7件の導出） | ✅ |
+| `universe_protein_coding.txt` | **母集団 N=19,299**（HGNC complete set の Approved × protein-coding） | ✅ |
+| `hgnc_alias_map.tsv` | **一般の別名表 41,434件**（gold 標的のみを収録する非対称表を置換。§9-3） | ✅ |
+| `build_hgnc_alias_map.py` | 上記2ファイルの生成スクリプト（衝突規則 R1〜R4） | ✅ |
+| `universe_alias_provenance.json` | 母集団・別名表の来歴と `gold_check`（gold 20標的の母集団在籍・不在0） | ✅ |
+| `denylist_filter.py` | **deny-list 遮断モジュール本体**（取得層に組み込む。§4-2-1） | ✅ |
+| `test_denylist_blocking.py` | 遮断機構の単体テスト（**7/7 PASS**） | ✅ |
+| `test_smoke_full_universe.py` | **universe 全件スモークテスト**（**10/10 PASS**）。凍結コードで登録した解析が母集団全件で完走することの実証 | ✅ |
+
+> [!important] `test_smoke_full_universe.py` は `gold_set.csv` を**読まない**
+> 事前登録は「`gold_set.csv` を読み込むプロセスの起動回数」に上限を課し、
+> **開発期間中は 0 回**と定めている。スモークテストが gold から必要としているのは
+> 「recall@k のコードパスが完走すること」だけで、**本物の gold である必要はない**。
+> そこで**母集団から決定論的に選んだ合成 gold（20件・salt 付き SHA-256 順）**を用いる。
+> テスト自身が起動した全サブプロセスの引数を監査し、`gold_set.csv` が引数に
+> 現れないことを **T9 で assert する**。
+>
+> ⚠️ ファイルの atime では判定していない。Windows は NTFS の最終アクセス時刻更新を
+> 1 時間単位にスロットリングするため、直前に gold を読んでいた場合に**誤って合格する**。
+>
+> **経緯**：当初実装は `--no-gold` オプションを備えていたが、`recall_at_k.py` が `--gold` を
+> 必須引数としていたため**分岐の両側で gold を渡しており機能していなかった**
+> （1 回の実行で 3 プロセスが gold を読んでいた）。入力は全て合成でありスコアは
+> シンボルの SHA-256 由来＝実パイプラインと無関係だったため情報漏洩は無かったが、
+> **規則の文面に実装が従っていない**状態だったため、2026-10-09 に
+> 「実行ログで会計を合わせる」のではなく**gold を読まない構成に作り替えて**解消した。
 
 ## 出力フォーマット契約（自手法のランキング）
 
