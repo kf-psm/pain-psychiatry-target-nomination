@@ -144,3 +144,27 @@ frozen/opentargets_baseline_26.06.csv  8ce95928ca0ad2370f4b9aa274fe07971fcf0db38
 > `opentargets_baseline.py` / `validate_ranking.py` は **§8-1 の改修 R1〜R13 で変更予定**である。
 > **変更後は必ずハッシュを再計算し、事前登録文書 §8 と本 README の両方を更新する（改修 R7）。**
 > **正典は事前登録文書であり、本 README と食い違った場合は事前登録文書側が正である。**
+
+## パイプライン側の取得ゲート（`pipeline/`）
+
+遮断は**取得ツールの内部ではなく証拠コーパスの境界**に置いている。
+`pipeline/retrieval_gate.py` が証拠コーパスへの唯一の入口であり、通過レコードに
+証印 `_gate` を付す。スコアリングは `out/corpus_records.jsonl` のみを読み、
+`assert_gated()` で証印を検査する（証印の無いレコードが 1 件でもあれば停止）。
+
+> [!important] なぜ Claude Science の取得層を書き換えないのか
+> `~/.claude-science/runtime/<version>/skills/` は**アップグレードで削除・置換される**
+> （2026-10-09 実測：8 月に導入した 0.1.41 のディレクトリは既に存在せず
+> `0.1.60-release` の 1 世代のみ）。`orgs/<uuid>/skills/` も同期で上書きされる。
+> `literature-review/kernel.py` へのパッチやバージョン固定の import は、
+> **次の更新で黙って失効する**。阻止要件にこの構成は使えない。
+
+| ファイル | 役割 | 検証 |
+|---|---|---|
+| `pipeline/retrieval_gate.py` | 証拠コーパスへの唯一の入口。fail closed（deny-list が読めない／0 件なら例外） | — |
+| `pipeline/test_retrieval_gate.py` | 単体テスト（ネットワーク不要） | **13/13 PASS** |
+| `pipeline/SKILL.md` | Claude Science に読ませる取得規約 | — |
+
+**限界**：エージェントが deny-list の文献を `web_search` や MCP 経由で**読むこと自体**は
+防げない。保証されるのは「**コーパスに入らない＝スコアに入らない**」ことまでである。
+混入の検知は `audit_gold_contamination.py` が担う（予防・保証・検知の3層）。

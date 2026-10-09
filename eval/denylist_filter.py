@@ -54,7 +54,7 @@ from typing import Any, Iterable
 NORMALIZATION_RULES = (
     "R1 大文字小文字の統一（DOI は小文字化 / PMCID は大文字化）",
     "R2 PMC 接頭辞の有無を吸収（PMCID 文脈で PMC12595449 ≡ 12595449）",
-    "R3 URL 形式の剥離（https://doi.org/ , http://dx.doi.org/ , doi: を除去）",
+    "R3 URL 形式の剥離（https://doi.org/ , http://dx.doi.org/ , doi: を除去。除去後に残る先頭空白も落とす）",
     "R4 bioRxiv・medRxiv の版番号を除去（…621278v2 → …621278）",
     "R5 前後空白・末尾ピリオド等の除去",
 )
@@ -80,7 +80,15 @@ def normalize(value: str, kind: str) -> str:
         low = v.lower()                                           # R1
         for pre in _DOI_PREFIXES:                                 # R3
             if low.startswith(pre):
-                low = low[len(pre):]
+                # 🔴 prefix 除去後の先頭空白を必ず落とす（2026-10-09 追加）。
+                # "DOI: 10.1124/pr.113.008144" は "doi:" を剥がすと先頭に空白が
+                # 残り、deny-list のキー "10.1124/..." と**一致しなくなる**。
+                # 候補側の照合は detect_and_normalize（正規表現で識別子だけを抜く）
+                # を通るため現行の遮断は破れていなかったが、本関数の docstring は
+                # 「deny-list 側と候補側の双方で必ずこの関数を使う」と宣言している。
+                # 宣言どおりに直接呼んだ将来の経路が**静かに素通りする穴**になるため、
+                # 登録前に塞ぐ。照合が厳しくなる方向のみの変更で、既存の一致は不変。
+                low = low[len(pre):].lstrip()
                 break
         low = low.rstrip("/")
         low = _RE_VERSION.sub("", low)                            # R4

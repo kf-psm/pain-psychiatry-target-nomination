@@ -107,7 +107,7 @@ related:
 | 2 | **統合スコアの層 weight の数値と、その由来の申告** | §7-1-1(2)(3) | **未確定**（既定＝等重み `1/L`。L は層数が未確定のため未定）。**【v2 登録の阻止要件】**→ §6-3-1 に `w_l` を数値で列挙し由来を申告する | Variables / Analysis Plan |
 | 3 | **母集団 N の実数値・HGNC リリース・取得日**、`eval/universe_protein_coding.txt` | §9-1 | **未作成**（参考値 N=19,299／2026-08-11 取得のみ）。**【v2 登録の阻止要件】**（§0 前文で格上げ）。N は §3-2 H0(1) の期待値 `k/N` を直接決め、**#16（R14）は本ファイルの存在を前提とする** | Variables / Analysis Plan / Other |
 | 4 | **gold set の最終 SHA-256** | §4-1・§8 | 現行 `06adf91b…`（2026-08-31 に再実測して一致を確認）。**v2 登録直前に再計算して確定値とする** | Variables / Other |
-| 5 | **deny-list 遮断機構の実装**（検索段・全文取得段・遮断ログ・最小テスト・取得マニフェスト） | §4-2-2・§4-2-3 | **未実装。⚠️ 阻止要件とするか否かが PI 判断事項**（内部 §14＝阻止要件／内部 §4-2-3＝fallback 可。**不整合 4**）。(B) を選ぶ場合は §2-3 の伝播リストを全件適用する | Design Plan / Other（**Description の選択肢 A/B に直結**） |
+| 5 | **deny-list 遮断機構の実装**（検索段・全文取得段・遮断ログ・最小テスト・取得マニフェスト） | §4-2-2・§4-2-3・**§4-2-4** | **★解消。2026-10-02 に選択 A で確定し、2026-10-09 に実装完了**（`eval/denylist_filter.py` ＋ `pipeline/retrieval_gate.py`。**7/7 PASS ／ 13/13 PASS**）。遮断は取得ツール内部ではなく**証拠コーパスの境界**に置いた（Claude Science の `runtime/<version>/skills/` はアップグレードで削除されるため）。**§2-3 は清書時に A の文面のみを残す** | Design Plan / Other（**Description は選択肢 A を採用**） |
 | 6 | **抽出基準（extraction criteria）の事前登録** | §7-1 関連 | **未実施。** 受け皿は **§4-8** に新設した（(A) 逐語確定して §4-8 と §6-3-1 文献層の (c) 欄に書く／(B) 「事前登録しない」と限界を登録本文に明記する）。阻止要件ではないが、**(B) を選ぶ場合は §4-8 の限界文の記載が義務**である | Design Plan / Variables |
 | 7 | **共起頻度 baseline の実装**（`eval/pubmed_cooccurrence_baseline.py`・`gene2pubmed` 取得日／SHA-256／行数） | §5-3 | **未実装・未取得。** 阻止要件ではない。**⚠️ 本項は登録時に (A)/(B) を選ぶ性質の項目ではない**——§6-4-1 は**凍結日 2026-11-14 時点の実装状態のみで機械的に決まる条件規則（類型 II、§F-2-1）**であり、**凍結日時点で未実装であれば保守分岐が自動発動**して主張は「Open Targets を上回る」に機械的に限定される。**§6-4-1 の条件文は登録文面にそのまま残す（清書時に削除しない）** | Variables / Analysis Plan |
 | 8 | **実行環境の lockfile**（conda env / requirements の固定とハッシュ） | §8 関連 | **未確定**（内部ドラフトに明示規定なし） | Other |
@@ -348,9 +348,15 @@ protein-coding 遺伝子の母集団上で「上位 K 件の既知臨床標的�
 本文書は公開事前登録である。**査読を受けておらず、Registered Report ではない。**
 ```
 
-### 2-3. 遮断機構の状態（**登録前に A / B のどちらかを選び、上記本文の末尾に追加する**）
+### 2-3. 遮断機構の状態（**★2026-10-02 に選択 A で確定、2026-10-09 に実装完了**）
 
-> [!danger] 未確定項目 #5 に対応する。**選ばずに登録してはいけない。**
+> [!success] **確定：選択 A（遮断機構・取得マニフェストを実装して登録する）。**
+> 実装は `eval/denylist_filter.py`（遮断本体）＋ `pipeline/retrieval_gate.py`
+> （証拠コーパスへの唯一の入口）。テストは **7/7 PASS ／ 13/13 PASS**（いずれもネットワーク不要）。
+> **清書時は下記 A の文面のみを残し、B の分岐と伝播リストは削除する**（類型 I・§F-2-1）。
+> 設計の根拠と限界は内部ドラフト **§4-2-4** に記載した。
+
+> [!danger] 未確定項目 #5 に対応する（**以下は確定前の記録として残す**）。**選ばずに登録してはいけない。**
 > **⚠️ この選択は §2-3 のローカルな分岐ではない。** 選択結果は登録文面全体に伝播させる。
 > **選択 B を採ると、実装を前提に書かれた記述が履行不能な約束として登録本文に残る。**
 > 内部ドラフト §4-2-3 は「『取得マニフェストを実装した』と書いて実装しないことは、
@@ -379,7 +385,11 @@ it did retrieve in out/retrieved_manifest.jsonl. The verification we will report
 intersection of the retrieved-identifier set with the deny-list; it will be reported even
 if it is empty, and any non-empty intersection will be reported in full as a deviation
 without rebuilding the ranking. We verify this only to the extent that it is mechanically
-detectable, and we do not claim completeness.
+detectable, and we do not claim completeness. Blocking sits on the corpus boundary rather
+than inside the retrieval tools: the scoring code reads only the gated corpus and aborts if
+any record lacks the gate's stamp, so material obtained outside the gate cannot enter the
+score. We do not claim that it cannot be read -- detection of that case rests on the
+contamination audit, which we report whatever it finds.
 ```
 
 和文 Description の末尾に併記する追記文（**英文と同時に追記する**）：
@@ -390,6 +400,10 @@ deny-list による遮断を行い、実際に取得した文献を out/retrieve
 報告する検証値は「取得した識別子集合と deny-list の積集合」であり、0 件でも記載する。
 積集合が空でなかった場合は全件を逸脱として報告し、ランキングを作り直さない。
 この検証は機械的に検出可能な範囲に限られ、網羅性は主張しない。
+遮断は取得ツールの内部ではなく証拠コーパスの境界に置く。スコアリングはゲートを通った
+コーパスのみを読み、ゲートの証印が無いレコードが 1 件でもあれば停止する。したがって
+ゲート外で取得した文献はスコアに入りえない。ただし読むこと自体を防げるとは主張せず、
+その場合の検知は汚染監査に委ね、結果は内容にかかわらず報告する。
 ```
 
 **【選択 B：未実装のまま登録する場合】** 以下を追記する（**内部ドラフト §4-2-3 の逃げ道封鎖規定に従う逐語文**）。
@@ -1657,8 +1671,11 @@ AST 抽出して検索語を組み立てる以上、**#14／R11 による例外�
 | `eval/hgnc_alias_map.tsv` ＋ `eval/build_hgnc_alias_map.py` | #14 | **無条件**（§0 で阻止要件に格上げ） |
 | `eval/test_smoke_full_universe.py` | #16 | **★2026-10-09 作成・10/10 PASS（端末・WS）。** SHA-256 `6c56abb16b392686688373caefd9ba30ee1958e1b6a5ef43d81ee1999a7a62b7`。**合成 gold を用い `gold_set.csv` を読まない**（§7-6 の計数対象外） |
 | `eval/pubmed_cooccurrence_baseline.py` | #7 | 🔴 **類型 II の条件規則（§F-2-1）。この行は清書時に削除せず、条件文として登録文面に残す。** 登録時点で実装済であれば登録時にハッシュを追加する。登録時点で未実装の場合は、**凍結日 2026-11-14 までに実装・実行できたときに凍結記録へハッシュを記載**し、**できなかったときは §6-4-1 の保守分岐が発動して本ファイルは存在しない**（ハッシュは生じない） |
-| `eval/test_denylist_blocking.py` | #5 | **★2026-10-02：#5=A で確定し作成・7/7 PASS。** SHA-256 `b9473040e04b73b9a71e5949a36b330dcc81266a272fccfb2a2c4c350ed0920d` |
-| `eval/denylist_filter.py`（遮断モジュール本体） | #5 | **★2026-10-02 作成。** 項目1〜3・5 を実装。SHA-256 `c357153cc0b531a78dad6035167fdc1eda31f4323b9db34c13599cb2d8f643f3`。**WS 側は本モジュールを取得層に組み込むのみ** |
+| `eval/test_denylist_blocking.py` | #5 | **★2026-10-02：#5=A で確定し作成・7/7 PASS**（2026-10-09 の `denylist_filter.py` 修正後も 7/7 を再確認）。SHA-256 `b9473040e04b73b9a71e5949a36b330dcc81266a272fccfb2a2c4c350ed0920d` |
+| `eval/denylist_filter.py`（遮断モジュール本体） | #5 | **★2026-10-02 作成／2026-10-09 修正。** 項目1〜3・5 を実装。SHA-256 `39061becd90d0ddc6b10a1bc6b410c13a7ea07a67ce6f578f721ee8bd86d028e`（`normalize()` が prefix 除去後の先頭空白を残す穴を登録前に塞いだ。照合が厳しくなる方向のみの変更） |
+| `pipeline/retrieval_gate.py`（証拠コーパスへの唯一の入口） | #5 | **★2026-10-09 作成。** 通過レコードへの証印・`assert_gated()`・fail closed。SHA-256 `63c863b3df3b0d8132f47dd80180d01974fd7cc27ddc7ed0c0acb67bc89c2f13` |
+| `pipeline/test_retrieval_gate.py` | #5 | **★2026-10-09 作成・13/13 PASS**（ネットワーク不要）。SHA-256 `fbdea566492245a12247aba44df6dbb771de3e6dd0af5b0ef3a2b56eaf3724c9` |
+| `pipeline/SKILL.md`（Claude Science に読ませる取得規約） | #5 | **★2026-10-09 作成。** 登録直前にハッシュを確定して記載する |
 | `eval/log_ranking_version.py` ／ `eval/mask_gold_in_dev.py` | #15 | **§4-2-1 で選択 A の場合のみ。** B なら**両方とも削除する**（§4-2-1 の伝播リスト） |
 
 > [!note] `out/cooccurrence_query_pmids.txt` は本リストに**入れていない。**
