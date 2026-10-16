@@ -1,6 +1,6 @@
 ---
 name: pain-psychiatry-retrieval-gate
-description: Mandatory retrieval rules for the pain-psychiatry target-nomination project. Use for EVERY literature search, full-text fetch, or evidence-corpus write in this project. The project is pre-registered on OSF with a held-out gold set, so the papers that establish the gold targets must never enter the evidence corpus. All retrieved material passes through pipeline/retrieval_gate.py, which blocks a frozen deny-list and stamps what it lets through.
+description: "Mandatory retrieval rules for the pain-psychiatry target-nomination project. Use for EVERY literature search, full-text fetch, or evidence-corpus write in this project. The project is pre-registered on OSF with a held-out gold set, so the papers that establish the gold targets must never enter the evidence corpus. All retrieved material passes through pipeline/retrieval_gate.py, which blocks a frozen deny-list and stamps what it lets through."
 license: Apache-2.0
 ---
 
