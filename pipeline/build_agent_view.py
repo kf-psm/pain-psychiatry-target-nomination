@@ -18,7 +18,6 @@ build_agent_view.py — Claude Science に見せる「エージェント用フ�
   pipeline/SKILL.md                 Claude Science に読ませる取得規約
   eval/denylist_filter.py           遮断の本体（正規化の唯一の実装）
   eval/denylist_gold_sources.txt    ★**識別子の行だけ**（注記をすべて削る）
-  out/                              ゲートの出力先（ここだけ書き込み可）
   AGENT_VIEW.json                   作成元コミット・各ファイルの SHA-256・検証結果
 
 検証（1 つでも満たさなければ例外で止まり、フォルダを残さない）:
@@ -31,6 +30,11 @@ build_agent_view.py — Claude Science に見せる「エージェント用フ�
 ⚠️ このスクリプトは `eval/gold_set.csv` を**開かない**（開くと事前登録の
    停止規則〔gold を読むプロセスの起動回数〕の計数対象になるため）。
    正解名が含まれないことは「許可リストに入れたファイルだけを置く」ことで保証する。
+
+出力先はこのフォルダの中に作らない。Claude Science では**このフォルダを Read-only で許可**し、
+出力は別の専用フォルダ（例 /home/fujimoto/claude-science-agent-out）を Read & write で許可して `--out-dir` で指定させる。
+⚠️ ファイルの読み取り専用属性は持ち主が戻せる（エージェントは持ち主と同じ利用者で動く）ので防壁ではない。
+   防壁は、サンドボックスがこのフォルダを読み取り専用でつなぐこと（2026-10-21 訂正）。
 
 使い方（WS 上で）:
   python pipeline/build_agent_view.py --dest /home/fujimoto/claude-science-agent-view
@@ -141,19 +145,17 @@ def build(dest: Path, force: bool = False) -> dict:
         if present != ALLOWED:
             raise SystemExit(f"検証3 失敗：許可リスト外 {sorted(present - ALLOWED)} / 欠落 {sorted(ALLOWED - present)}")
 
-        (tmp / "out").mkdir()
         tmp.rename(dest)
     except BaseException:
         shutil.rmtree(tmp, ignore_errors=True)
         raise
 
-    # 読み取り専用にする（out/ だけ書き込み可）。エージェントが検問所を書き換えられないように
+    # 属性も読み取り専用にしておく（誤操作の予防。防壁ではない——防壁は Claude Science の Read-only の許可）
     for root, dirs, files in os.walk(dest):
         for f in files:
             os.chmod(os.path.join(root, f), stat.S_IRUSR | stat.S_IRGRP | stat.S_IROTH)
     for root, dirs, files in os.walk(dest, topdown=False):
-        mode = 0o775 if Path(root) == dest / "out" else 0o555
-        os.chmod(root, mode)
+        os.chmod(root, 0o555)
     return manifest
 
 

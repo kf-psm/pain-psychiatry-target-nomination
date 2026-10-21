@@ -1779,7 +1779,7 @@ AST 抽出して検索語を組み立てる以上、**#14／R11 による例外�
 | `pipeline/retrieval_gate.py`（証拠コーパスへの唯一の入口） | #5 | **★2026-10-09 作成。** 通過レコードへの証印・`assert_gated()`・fail closed。SHA-256 `fae5388352ca8ab2b3489af681215b6747de136f3b6f1dbcdd8e8fef32bb3b0d`（2026-10-21 更新：使用例の正解標的名を除去） |
 | `pipeline/test_retrieval_gate.py` | #5 | **★2026-10-09 作成・13/13 PASS**（ネットワーク不要）。SHA-256 `024a4b349d4516c7b4d0a7bd899654755208583153e4493a8fad3bf9ef1e21f0`（同上） |
 | `pipeline/SKILL.md`（Claude Science に読ませる取得規約） | #5 | **★2026-10-21 確定。** SHA-256 `4fd1f0ae881680e3a5105e6e0edfe7c7241b3e294de2d0d35e4b97534e26d0b2` |
-| `pipeline/build_agent_view.py`（エージェント用フォルダの作成） | #5 | **★2026-10-21 作成。** SHA-256 `e7402101080f304845efa7fe2f1af63db2e69391199e12fab1e8ef74cd49b9c2`。Claude Science には repo ではなくこのフォルダだけを見せる |
+| `pipeline/build_agent_view.py`（エージェント用フォルダの作成） | #5 | **★2026-10-21 作成。** SHA-256 `8936152bde91a0a23370355d65ee7e13fde72c3e22ac666a962d760c7416a854`。Claude Science には repo ではなくこのフォルダだけを見せる |
 | `pipeline/layer_common.py` | #1 | **★2026-10-21 作成。** SHA-256 `f9c860bb852c316a55e7d178e3c424d15ab8fca85d43944f0c995a4aac889493` |
 | `pipeline/layer_L2_pathway.py` | #1 | **★2026-10-21 作成。** SHA-256 `f1ee469571762ef4da483125d7db08a96169fba22c3dab5fefb5d6169fd58e0a` |
 | `pipeline/layer_L3_expression.R` | #1 | **★2026-10-21 作成。** SHA-256 `13e84750115999b5fc66ac212205cddd65d891830c6e6943f342dabad5fbbd79` |
