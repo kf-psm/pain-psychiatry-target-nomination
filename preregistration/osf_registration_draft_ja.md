@@ -355,6 +355,7 @@ protein-coding 遺伝子の母集団上で「上位 K 件の既知臨床標的�
 > （証拠コーパスへの唯一の入口）。テストは **7/7 PASS ／ 13/13 PASS**（いずれもネットワーク不要）。
 > **清書時は下記 A の文面のみを残し、B の分岐と伝播リストは削除する**（類型 I・§F-2-1）。
 > 設計の根拠と限界は内部ドラフト **§4-2-4** に記載した。
+> **★2026-10-21**：Claude Science には repo ではなく、**正解標的を名指しするファイルを 1 つも含まない専用フォルダ**（`pipeline/build_agent_view.py` が作成。遮断リストは識別子の行だけ）**だけを見せる**。経緯と限界は内部 §4-2-4。
 
 > [!danger] 未確定項目 #5 に対応する（**以下は確定前の記録として残す**）。**選ばずに登録してはいけない。**
 > **⚠️ この選択は §2-3 のローカルな分岐ではない。** 選択結果は登録文面全体に伝播させる。
@@ -1771,9 +1772,10 @@ AST 抽出して検索語を組み立てる以上、**#14／R11 による例外�
 | `eval/pubmed_cooccurrence_baseline.py` | #7 | 🔴 **類型 II の条件規則（§F-2-1）。この行は清書時に削除せず、条件文として登録文面に残す。** 登録時点で実装済であれば登録時にハッシュを追加する。登録時点で未実装の場合は、**凍結日 2026-11-14 までに実装・実行できたときに凍結記録へハッシュを記載**し、**できなかったときは §6-4-1 の保守分岐が発動して本ファイルは存在しない**（ハッシュは生じない） |
 | `eval/test_denylist_blocking.py` | #5 | **★2026-10-02：#5=A で確定し作成・7/7 PASS**（2026-10-09 の `denylist_filter.py` 修正後も 7/7 を再確認）。SHA-256 `b9473040e04b73b9a71e5949a36b330dcc81266a272fccfb2a2c4c350ed0920d` |
 | `eval/denylist_filter.py`（遮断モジュール本体） | #5 | **★2026-10-02 作成／2026-10-09 修正。** 項目1〜3・5 を実装。SHA-256 `39061becd90d0ddc6b10a1bc6b410c13a7ea07a67ce6f578f721ee8bd86d028e`（`normalize()` が prefix 除去後の先頭空白を残す穴を登録前に塞いだ。照合が厳しくなる方向のみの変更） |
-| `pipeline/retrieval_gate.py`（証拠コーパスへの唯一の入口） | #5 | **★2026-10-09 作成。** 通過レコードへの証印・`assert_gated()`・fail closed。SHA-256 `63c863b3df3b0d8132f47dd80180d01974fd7cc27ddc7ed0c0acb67bc89c2f13` |
-| `pipeline/test_retrieval_gate.py` | #5 | **★2026-10-09 作成・13/13 PASS**（ネットワーク不要）。SHA-256 `fbdea566492245a12247aba44df6dbb771de3e6dd0af5b0ef3a2b56eaf3724c9` |
-| `pipeline/SKILL.md`（Claude Science に読ませる取得規約） | #5 | **★2026-10-09 作成。** 登録直前にハッシュを確定して記載する |
+| `pipeline/retrieval_gate.py`（証拠コーパスへの唯一の入口） | #5 | **★2026-10-09 作成。** 通過レコードへの証印・`assert_gated()`・fail closed。SHA-256 `fae5388352ca8ab2b3489af681215b6747de136f3b6f1dbcdd8e8fef32bb3b0d`（2026-10-21 更新：使用例の正解標的名を除去） |
+| `pipeline/test_retrieval_gate.py` | #5 | **★2026-10-09 作成・13/13 PASS**（ネットワーク不要）。SHA-256 `024a4b349d4516c7b4d0a7bd899654755208583153e4493a8fad3bf9ef1e21f0`（同上） |
+| `pipeline/SKILL.md`（Claude Science に読ませる取得規約） | #5 | **★2026-10-21 確定。** SHA-256 `4fd1f0ae881680e3a5105e6e0edfe7c7241b3e294de2d0d35e4b97534e26d0b2` |
+| `pipeline/build_agent_view.py`（エージェント用フォルダの作成） | #5 | **★2026-10-21 作成。** SHA-256 `69e93ba36ec19b8438baaa1495df241a0689627fcdbf10535aeeae6f382cf775`。Claude Science には repo ではなくこのフォルダだけを見せる |
 | `eval/log_ranking_version.py` ／ `eval/mask_gold_in_dev.py` | #15 | **§4-2-1 で選択 A の場合のみ。** B なら**両方とも削除する**（§4-2-1 の伝播リスト） |
 
 > [!note] `out/cooccurrence_query_pmids.txt` は本リストに**入れていない。**
