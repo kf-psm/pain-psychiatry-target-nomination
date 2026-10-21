@@ -42,8 +42,9 @@ from pathlib import Path
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from layer_common import (TIE_DECIMALS, UNIVERSE_DEFAULT, load_hgnc, load_universe, rank_percentile,  # noqa: E402
-                          sha256, write_json, write_layer)
+from fractions import Fraction  # noqa: E402
+from layer_common import (UNIVERSE_DEFAULT, load_hgnc, load_universe, rank_percentile_exact,  # noqa: E402
+                          sha256, to_float, write_json, write_layer)
 
 # ---- 事前登録で固定した値（OSF §6-3-1 L2 の 1）。変えるときは登録文の改訂＝逸脱 ----
 MAGMA_VERSION = "v1.10"
@@ -175,9 +176,13 @@ def score_stage(a) -> dict:
     df["n_partners"] = df["symbol"].map(lambda g: len(nbr.get(g, ()))).astype(int)
     df["anchor_pain"] = df["symbol"].isin(A_pain).astype(int)
     df["anchor_mdd"] = df["symbol"].isin(A_mdd).astype(int)
-    df["r_p"] = rank_percentile(df["shared_pathways"])
-    df["r_i"] = rank_percentile(df["interaction_min"])
-    df["raw_score"] = (0.5 * df["r_p"] + 0.5 * df["r_i"]).round(TIE_DECIMALS)   # 数学的な同点を誤差で崩さない
+    rp = rank_percentile_exact(df["shared_pathways"])
+    ri = rank_percentile_exact(df["interaction_min"])
+    half = Fraction(1, 2)
+    # 分数のまま足し、最後に 1 度だけ小数に直す（数学的な同点を誤差で崩さない。layer_common の注記）
+    df["r_p"] = to_float(rp)
+    df["r_i"] = to_float(ri)
+    df["raw_score"] = to_float(pd.Series([half * a + half * b for a, b in zip(rp, ri)], index=df.index))
 
     out = Path(a.out)
     write_layer(df[["symbol", "raw_score", "shared_pathways", "interaction_min", "n_partners",

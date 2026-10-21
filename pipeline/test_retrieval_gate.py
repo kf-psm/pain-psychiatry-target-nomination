@@ -154,11 +154,61 @@ def main() -> None:
 
         # ---- T11 summary が監査に必要な数を全部出す ----
         s = gate.summary()
-        need = ("n_denylist_identifiers", "n_corpus_lines", "corpus_path", "gate")
-        rec("T11 summary が deny-list 件数・コーパス行数・ゲート版を出す",
+        need = ("n_denylist_identifiers", "n_corpus_lines", "corpus_path", "gate",
+                "n_blocked_cumulative", "n_retrieved_cumulative")
+        rec("T11 summary が deny-list 件数・コーパス行数・ゲート版・累計件数を出す",
             all(k in s for k in need) and s["n_denylist_identifiers"] == 53
-            and s["n_corpus_lines"] == 2,
-            f"deny-list={s.get('n_denylist_identifiers')} コーパス={s.get('n_corpus_lines')} 行")
+            and s["n_corpus_lines"] == 2 and s["n_blocked_cumulative"] == 4
+            and s["n_retrieved_cumulative"] == 1 and "n_blocked" not in s,
+            f"deny-list={s.get('n_denylist_identifiers')} コーパス={s.get('n_corpus_lines')} 行 "
+            f"遮断累計={s.get('n_blocked_cumulative')}（期待 4）取得累計={s.get('n_retrieved_cumulative')}（期待 1）")
+
+        # ---- T12 別の実行（新しいプロセス相当）でも累計が引き継がれる ----
+        # 試走（2026-10-21）では summary の n_blocked が CLI 実行ごとに 0 から数え直され、
+        # エージェントが「遮断 0 件」を累計と取り違えかけた。1.1 はログの行数から数える。
+        gate2 = RetrievalGate(DEFAULT_DENYLIST, out_dir=out)
+        s2 = gate2.summary()
+        rec("T12 新しい実行でも累計（ログの行数）が引き継がれ、この実行分は 0 と区別される",
+            s2["n_blocked_cumulative"] == 4 and s2["n_retrieved_cumulative"] == 1
+            and s2["n_blocked_this_process"] == 0 and s2["n_recorded_this_process"] == 0,
+            f"累計 遮断 {s2['n_blocked_cumulative']}・取得 {s2['n_retrieved_cumulative']} ／ "
+            f"この実行 遮断 {s2['n_blocked_this_process']}・取得 {s2['n_recorded_this_process']}")
+
+        # ---- T13 全文取得段：記録が持つ別の識別子でも遮断される（1.1） ----
+        # PMCID だけを identifier に渡し、遮断対象の DOI は記録の中にだけある場合
+        rec_blocked = {"pmid": "99999992", "pmcid": "PMC0000001", "doi": doi,
+                       "title": "記録の DOI だけが遮断リストにある（遮断されるべき）"}
+        rec_ok = {"pmid": "99999993", "pmcid": "PMC0000002", "doi": "10.9999/not-in-denylist-2",
+                  "title": "無関係（通過すべき）"}
+        url_t = "https://www.ebi.ac.uk/europepmc/webservices/rest/{}/fullTextXML"
+        b13 = gate2.ingest_fulltext("PMC0000001", url_t.format("PMC0000001"),
+                                    caller="test.fetch", record=rec_blocked)
+        a13 = gate2.ingest_fulltext("PMC0000002", url_t.format("PMC0000002"),
+                                    caller="test.fetch", record=rec_ok)
+        s3 = gate2.summary()
+        corpus3 = load_corpus(out / "corpus_records.jsonl")
+        ft = [r for r in corpus3 if r["_gate"]["stage"] == "fulltext"]
+        rec("T13 全文取得段：identifier が無関係でも、記録の DOI が遮断リストにあれば遮断する",
+            b13 is False and a13 is True and s3["n_blocked_cumulative"] == 5
+            and s3["n_retrieved_cumulative"] == 2 and len(ft) == 1
+            and ft[0]["pmid"] == "99999993",
+            f"blocked={b13} allowed={a13} 遮断累計={s3['n_blocked_cumulative']}（期待 5） "
+            f"取得累計={s3['n_retrieved_cumulative']}（期待 2） 全文段のコーパス {len(ft)} 件")
+
+        # ---- T13b add_to_corpus=False：照合はするがコーパスへは書かない ----
+        # 検索段でコーパスに入った記録を後から全文取得するとき（build_L1_corpus.py fetch）に使う
+        n_before = len(load_corpus(out / "corpus_records.jsonl"))
+        b13b = gate2.ingest_fulltext("PMC0000001", url_t.format("PMC0000001"), caller="test.fetch",
+                                     record=rec_blocked, add_to_corpus=False)
+        a13b = gate2.ingest_fulltext("PMC0000002", url_t.format("PMC0000002"), caller="test.fetch",
+                                     record=rec_ok, add_to_corpus=False)
+        s4 = gate2.summary()
+        n_after = len(load_corpus(out / "corpus_records.jsonl"))
+        rec("T13b add_to_corpus=False でも記録の識別子で遮断し、通過分はコーパスに二重に入らない",
+            b13b is False and a13b is True and n_after == n_before
+            and s4["n_blocked_cumulative"] == 6 and s4["n_retrieved_cumulative"] == 3,
+            f"blocked={b13b} allowed={a13b} コーパス {n_before}→{n_after} 行 "
+            f"遮断累計={s4['n_blocked_cumulative']}（期待 6） 取得累計={s4['n_retrieved_cumulative']}（期待 3）")
 
     n_fail = sum(1 for _, ok, _ in results if not ok)
     print("\n" + "=" * 66)

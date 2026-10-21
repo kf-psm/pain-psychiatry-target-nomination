@@ -28,6 +28,8 @@ retrieval_gate.py — 証拠コーパスへの唯一の入口（事前登録 §4
   ✅ deny-list の 53 識別子は検索段・全文取得段の両方で遮断される
   ✅ 通過した全レコードに `_gate` 証印が付き、`assert_gated()` で事後検証できる
   ✅ 遮断は `out/denylist_blocks.jsonl`、取得は `out/retrieved_manifest.jsonl` に全件残る
+  ✅ 全文取得段で記録（record）を渡すと、その記録の全識別子（PMID・PMCID・DOI）で照合する（1.1）
+  ✅ `summary` の `*_cumulative` はログの行数から数えた累計（1.1。`*_this_process` は 1 回の実行分）
   ✅ deny-list が読めない・識別子が 0 件なら **即座に例外**（fail closed。
      「遮断リストが空のまま全通し」という最悪の静かな失敗を起こさない）
   ❌ エージェントが本ゲートを通さずに文献を**読むこと自体**は防げない
@@ -62,7 +64,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable
 
-GATE_VERSION = "retrieval_gate/1.0"
+GATE_VERSION = "retrieval_gate/1.1"
+# 1.1（2026-10-21）：① summary に**ログファイルから数えた累計**を出す（1.0 の n_blocked / n_recorded は
+#   1 回の実行の中だけの数で、試走のエージェントが累計と取り違えかけた）
+#   ② 全文取得段で、record を渡されたら**その記録が持つ全識別子**（PMID・PMCID・DOI）も照合する
+#   （1.0 は渡された identifier 1 つと URL しか照合せず、PMCID で通すと同じ論文の DOI が遮断リストに
+#   あっても通過しえた）。1.0 の証印を持つ既存レコードも assert_gated は受け付ける（接頭辞で判定）。
 
 # repo ルート = このファイルの 1 つ上。eval/ を import 可能にする
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -149,32 +156,64 @@ class RetrievalGate:
         return stamped
 
     def ingest_fulltext(self, identifier: str | None, url: str = "",
-                        caller: str = "", record: Any = None) -> bool:
+                        caller: str = "", record: Any = None,
+                        add_to_corpus: bool = True) -> bool:
         """全文取得段。通過したら取得マニフェストへ記録し True を返す。
 
         **取得の直前に呼ぶ**こと（検索段を経由しない直接取得・リダイレクト先での
         取り違えを拾うため。事前登録 §4-2-2 項目1(ii)）。
+
+        record を渡すと、その記録が持つ全識別子でも照合する（1.1）。
+        add_to_corpus=False なら照合だけに使い、コーパスへは書かない
+        （検索段で既にコーパスに入っている記録を全文取得するとき。二重に入れない）。
         """
         if not self.flt.allow_fulltext(identifier, url, caller=caller):
             return False
-        self.flt.record_retrieval(identifier, url, stage="fulltext", caller=caller)
         if record is not None:
+            # 記録が持つ全識別子で照合する（1.1）。identifier と別の識別子だけが遮断リストに
+            # 載っている場合を塞ぐ。遮断ログの書式は検索段と同じ（stage は fulltext）
+            hit = self.flt._match(self.flt._candidates(record))
+            if hit:
+                self.flt._log_block(*hit, stage="fulltext", caller=caller,
+                                    query_or_url=url or (identifier or ""))
+                return False
+        self.flt.record_retrieval(identifier, url, stage="fulltext", caller=caller)
+        if record is not None and add_to_corpus:
             self._append_corpus(self._stamp(record, caller, "fulltext"))
             self.n_ingested += 1
         return True
 
     def summary(self) -> dict[str, Any]:
+        """監査用の件数。**累計はログファイルの行数から数える**（1.1）。
+
+        `*_this_process` は、この Python プロセスの中で数えた数（CLI なら 1 回の実行分）であり、
+        累計ではない。報告には `*_cumulative` を使う。
+        """
         s = dict(self.flt.summary())
+        s["n_blocked_this_process"] = s.pop("n_blocked")
+        s["n_recorded_this_process"] = s.pop("n_recorded")
         s.update({
             "gate": GATE_VERSION,
             "denylist_path": str(self.flt.denylist_path),
             "n_denylist_identifiers": len(self.flt.blocked),
             "corpus_path": str(self.corpus_path),
-            "n_ingested_this_session": self.n_ingested,
-            "n_corpus_lines": (sum(1 for _ in open(self.corpus_path, "rb"))
-                               if self.corpus_path.exists() else 0),
+            "n_ingested_this_process": self.n_ingested,
+            "n_corpus_lines": _count_lines(self.corpus_path),
+            "n_blocked_cumulative": _count_lines(self.flt.blocks_path),
+            "n_retrieved_cumulative": _count_lines(self.flt.manifest_path),
+            "note": "*_cumulative = lines in the log files (all runs so far); "
+                    "*_this_process = this run only. Report the cumulative counts.",
         })
         return s
+
+
+def _count_lines(path: Path) -> int:
+    """空行を除いた行数（ログ・コーパスは 1 行 1 レコード）。"""
+    p = Path(path)
+    if not p.exists():
+        return 0
+    with open(p, "rb") as f:
+        return sum(1 for ln in f if ln.strip())
 
 
 # -------------------------------------------------------- コーパス側の検証
@@ -238,7 +277,7 @@ def main(argv: list[str] | None = None) -> int:
     s2.add_argument("--url", default="")
     s2.add_argument("--caller", required=True)
 
-    s3 = sub.add_parser("summary", help="遮断件数・取得件数・コーパス行数を表示")
+    s3 = sub.add_parser("summary", help="遮断・取得・コーパスの件数を表示（*_cumulative が累計）")
     s4 = sub.add_parser("verify-corpus", help="コーパス全件がゲートを通っているか検証")
 
     a = ap.parse_args(argv)

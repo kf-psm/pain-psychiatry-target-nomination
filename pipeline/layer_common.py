@@ -2,7 +2,8 @@
 """
 layer_common.py — 層スクリプトの共通部品（事前登録 OSF §6-3-1）
 
-  - rank_percentile()  層内正規化（§6-3-1(2)）。L2 の内部合成と、統合スコアの両方が使う
+  - rank_percentile_exact() 層内正規化（§6-3-1(2)）を**分数のまま**返す。L2 の内部合成と統合スコアが使う
+  - rank_percentile()  同じ値を小数（倍精度）にしたもの（表示・報告用）
   - load_universe()    母集団（eval/universe_protein_coding.txt・19,299 遺伝子）
   - load_hgnc()        HGNC complete set から Entrez ID / UniProt accession → 公式記号の対応表
   - write_layer()      層出力の契約（母集団の全遺伝子を 1 行ずつ・記号順・LF・数値の書式固定）
@@ -16,6 +17,7 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+from fractions import Fraction
 from pathlib import Path
 
 import pandas as pd
@@ -24,28 +26,42 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 UNIVERSE_DEFAULT = REPO_ROOT / "eval" / "universe_protein_coding.txt"
 
 
-def rank_percentile(raw: pd.Series) -> pd.Series:
-    """§6-3-1(2) の層内正規化。
+def rank_percentile_exact(raw: pd.Series) -> pd.Series:
+    """§6-3-1(2) の層内正規化を**分数（Fraction）のまま**返す。
 
     raw > 0 の遺伝子だけに昇順の順位（同点は平均順位）を付けて n（raw > 0 の件数）で割る。
     最上位 = 1、最下位の非ゼロ = 1/n。raw が 0 以下・欠測の遺伝子は 0 のまま。
+    平均順位は必ず整数か「整数 + 1/2」なので、値は `k / (2n)`（k は整数）の分数として誤差なく表せる。
 
-    説明用の仮の数値：raw = (10, 10, 50, 200000, 0) → (0.375, 0.375, 0.75, 1.0, 0)
+    説明用の仮の数値：raw = (10, 10, 50, 200000, 0) → (3/8, 3/8, 3/4, 1, 0)
     """
     raw = pd.to_numeric(raw, errors="coerce")
-    out = pd.Series(0.0, index=raw.index)
+    out = pd.Series([Fraction(0)] * len(raw), index=raw.index, dtype=object)
     pos = raw.notna() & (raw > 0)
     n = int(pos.sum())
     if n:
-        out[pos] = raw[pos].rank(method="average", ascending=True) / n
-    return out.round(TIE_DECIMALS)
+        twice = raw[pos].rank(method="average", ascending=True) * 2      # 半整数 × 2 = 整数（倍精度で厳密）
+        out[pos] = [Fraction(int(round(v)), 2 * n) for v in twice]
+    return out
 
 
-# 小数の計算誤差で「数学的には同じ点」が崩れないよう、点数は小数点以下 12 桁で丸める。
-# 例：1/6 + 1/4 と 5/12 はどちらも 0.41666… だが、浮動小数点では 5/12 のほうが 6e-17 大きくなり、
-# 丸めないと同点の決め方（事前登録：固定 salt の SHA-256 順）が働かずに誤差で順位が決まる（2026-10-21 合成テストで検出）。
-# 真に異なる点どうしの差は 1/(2·19,299²) ≈ 1.3e-9 より大きいので、12 桁の丸めで区別が失われることはない。
-TIE_DECIMALS = 12
+def to_float(exact: pd.Series) -> pd.Series:
+    """分数を**最後に 1 度だけ**倍精度の小数に直す。"""
+    return pd.Series([float(v) for v in exact], index=exact.index, dtype=float)
+
+
+def rank_percentile(raw: pd.Series) -> pd.Series:
+    """rank_percentile_exact を小数にしたもの（表示・報告用。合成には exact を使う）。"""
+    return to_float(rank_percentile_exact(raw))
+
+
+# ★ 合成（L2 の内部合成・3 層の統合）は**分数のまま足し、最後に 1 度だけ小数に直す**（2026-10-21）。
+# 初版は「各層の値を小数 12 桁に丸め、足したあとにもう一度丸める」実装だったが、**2 回の丸めの誤差が
+# 繰り上がりの境目をまたぐと、数学的に同じ点が別の値になる**（例：1/3·1 + 1/3·1/3 と 1/3·2/3 + 1/3·2/3 は
+# どちらも 4/9 だが、2/3 を先に 0.666666666667 に丸めると後者だけ 0.444444444445 になる。統合スクリプトの
+# 合成テストで検出）。分数で計算すれば、同じ点は必ず同じ小数になる。違う点どうしの差は最小でも
+# 1/(6·19,299³) ≈ 2.3×10⁻¹⁴ で、倍精度の分解能（1 付近で約 1.1×10⁻¹⁶）より大きいので、小数に直しても
+# 区別は失われない。小数は repr（往復で同じ値に戻る最短の表記）で書き出す。
 
 
 def load_universe(path: Path | str = UNIVERSE_DEFAULT) -> list[str]:
@@ -82,7 +98,7 @@ def _fmt(v) -> str:
     if isinstance(v, (bool,)):
         return "1" if v else "0"
     if isinstance(v, float):
-        return f"{v:.10g}"
+        return repr(float(v))          # 往復で同じ倍精度の値に戻る最短の表記（同点を崩さない）
     return str(v)
 
 
@@ -91,7 +107,7 @@ def write_layer(df: pd.DataFrame, universe: list[str], path: Path | str) -> None
 
     - 母集団に無い記号が混ざっていたら例外（黙って落とさない）
     - 母集団にあって df に無い遺伝子は raw_score = 0（行を落とさない）
-    - 改行は LF、数値は有効数字 10 桁で固定（同じ入力から同じバイト列が出る）
+    - 改行は LF、小数は repr（往復で同じ値に戻る最短の表記）で固定（同じ入力から同じバイト列が出る）
     """
     if "symbol" not in df or "raw_score" not in df:
         raise SystemExit("出力には symbol と raw_score の列が必要です")
