@@ -25,6 +25,8 @@ test_build_L1_corpus.py — コーパス作成スクリプトのテスト（**�
   B11 撤回論文の印が読む順番に残る
   B12 検索の途中でページ取得に失敗したら、何も書かずに止まる
   B13 実体宣言を含む XML は読まない
+  B14 封印フォルダが出力フォルダの中・ホームの下にあれば止まる
+  B15 出力フォルダ側の全文の索引を書き換えると、次の fetch が止まる（封印した写しと照合）
 
 実行:  python pipeline/test_build_L1_corpus.py
 """
@@ -56,6 +58,7 @@ def rec(name: str, ok: bool, detail: str = "") -> None:
 
 
 B.time.sleep = lambda s: None            # 待ち時間を飛ばす（テストを速くする）
+B.REQUIRE_SEAL_OUTSIDE_HOME = False      # 一時フォルダはホームの下にあるため（B14 で本来の挙動を確かめる）
 
 ids = {}
 for norm, kind in df.load_denylist(DEFAULT_DENYLIST).items():
@@ -152,6 +155,7 @@ def main() -> None:
 
     with tempfile.TemporaryDirectory() as td:
         out = Path(td) / "main"
+        seal = Path(td) / "seal"
 
         # ---- B2 ----
         res = B.cmd_count()
@@ -163,7 +167,7 @@ def main() -> None:
         msgs = []
         for bad in ("", "not-a-registration", "osf.io/ab"):
             try:
-                B.cmd_search(out, bad, DEFAULT_DENYLIST); msgs.append("通った")
+                B.cmd_search(out, bad, DEFAULT_DENYLIST, seal); msgs.append("通った")
             except B.CorpusError:
                 msgs.append("止まった")
         rec("B3 登録の指定が無い・形式違いなら search は止まり、何も書かない",
@@ -171,7 +175,7 @@ def main() -> None:
 
         # ---- B4 ----
         sent_queries.clear()
-        snap = B.cmd_search(out, OSF, DEFAULT_DENYLIST)
+        snap = B.cmd_search(out, OSF, DEFAULT_DENYLIST, seal)
         corpus = load_corpus(out / "corpus_records.jsonl")
         got = sorted(r["pmid"] for r in corpus)
         expect = ["90000001", "90000003", "90000004", "90000006", "90000007", "90000008"]
@@ -199,14 +203,14 @@ def main() -> None:
 
         # ---- B7 ----
         try:
-            B.cmd_search(out, OSF, DEFAULT_DENYLIST); ok7 = False
+            B.cmd_search(out, OSF, DEFAULT_DENYLIST, seal); ok7 = False
         except B.CorpusError:
             ok7 = True
         rec("B7 2 回目の search は止まる（以後追加しない）", ok7)
 
         # ---- B8 ----
         calls.clear()
-        r8 = B.cmd_fetch(out, DEFAULT_DENYLIST)
+        r8 = B.cmd_fetch(out, DEFAULT_DENYLIST, seal)
         idx = B.read_index(out)
         st = {p: idx[p]["status"] for p in idx}
         txt = (out / "fulltext" / "90000001.txt").read_text(encoding="utf-8")
@@ -223,7 +227,7 @@ def main() -> None:
 
         # ---- B9 ----
         calls.clear()
-        r9 = B.cmd_fetch(out, DEFAULT_DENYLIST)
+        r9 = B.cmd_fetch(out, DEFAULT_DENYLIST, seal)
         rec("B9 もう一度 fetch しても取得済みは取り直さない（通信 0 回）",
             len(calls) == 0 and r9["n_remaining"] == 0, f"通信 {len(calls)} 回・残り {r9['n_remaining']}")
 
@@ -233,11 +237,22 @@ def main() -> None:
             retr["90000004"] == "Y" and sum(v == "Y" for v in retr.values()) == 1
             and snap["n_admitted_retracted"] == 1)
 
+        # ---- B15 ----
+        ip = out / "fulltext_index.jsonl"
+        good_idx = ip.read_bytes()
+        ip.write_bytes(good_idx.replace(b'"status": "unavailable"', b'"status": "ok"'))
+        try:
+            B.cmd_fetch(out, DEFAULT_DENYLIST, seal); ok15 = False
+        except B.CorpusError as e:
+            ok15 = "封印した写しと一致しません" in str(e)
+        ip.write_bytes(good_idx)
+        rec("B15 出力フォルダ側の全文の索引を書き換えると、次の fetch が止まる（封印した写しと照合）", ok15)
+
         # ---- B10 ----
         p = out / "corpus_records.jsonl"
         p.write_bytes(p.read_bytes() + b'{"pmid": "1", "_gate": {"gate": "retrieval_gate/1.1"}}\n')
         try:
-            B.cmd_fetch(out, DEFAULT_DENYLIST); ok10 = False
+            B.cmd_fetch(out, DEFAULT_DENYLIST, seal); ok10 = False
         except B.CorpusError:
             ok10 = True
         rec("B10 スナップショット作成後にコーパスを書き換えると fetch が止まる", ok10)
@@ -248,12 +263,29 @@ def main() -> None:
         out.mkdir()
         FAIL_PAGE2["on"] = True
         try:
-            B.cmd_search(out, OSF, DEFAULT_DENYLIST); ok12 = False
+            B.cmd_search(out, OSF, DEFAULT_DENYLIST, Path(td) / "seal"); ok12 = False
         except B.CorpusError:
             ok12 = True
         FAIL_PAGE2["on"] = False
         rec("B12 途中のページ取得に失敗したら何も書かずに止まる",
             ok12 and not any(out.iterdir()), f"書かれたファイル {[x.name for x in out.iterdir()]}")
+
+    # ---- B14 ----
+    with tempfile.TemporaryDirectory() as td:
+        out = Path(td) / "main"
+        out.mkdir()
+        msgs = []
+        for label, sd, strict in (("出力フォルダの中", out / "seal", False), ("ホームの下", Path(td) / "seal", True)):
+            B.REQUIRE_SEAL_OUTSIDE_HOME = strict
+            try:
+                B.cmd_search(out, OSF, DEFAULT_DENYLIST, sd); msgs.append(f"{label}:通った")
+            except B.CorpusError:
+                msgs.append(f"{label}:止まった")
+        B.REQUIRE_SEAL_OUTSIDE_HOME = False
+        home_ok = Path.home().resolve() in Path(td).resolve().parents
+        rec("B14 封印フォルダが出力フォルダの中・ホームの下にあれば止まる",
+            msgs[0].endswith("止まった") and (msgs[1].endswith("止まった") or not home_ok),
+            " / ".join(msgs) + ("" if home_ok else "（一時フォルダがホームの外なので 2 つ目は判定外）"))
 
     # ---- B13 ----
     evil = b'<?xml version="1.0"?><!DOCTYPE a [<!ENTITY x "xxxxxxxx">]><article><body><p>&x;</p></body></article>'

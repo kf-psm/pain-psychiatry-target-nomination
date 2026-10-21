@@ -29,6 +29,14 @@ build_L1_corpus.py — 文献層（L1）のコーパスを作る（事前登録 
   fulltext/<PMID>.txt      本文テキスト（XML から作る。斜体の遺伝子記号も残る）
   fulltext_index.jsonl     全文取得の結果（1 論文 1 行。XML・テキストの SHA-256 付き）
 
+封印（--seal-dir。2026-10-21、自動のセキュリティ点検の指摘で追加）:
+  出力フォルダはエージェントが書き込める。そこに置いたスナップショットと全文の索引だけを照合の基準に
+  すると、エージェントが本文と指紋を両方そろえて書き換えれば照合をすり抜けられる。そこで
+  **スナップショットと全文の索引の写しを、エージェントが書き込めない封印フォルダにも書く**
+  （ホームの外。Claude Science のフォルダ選択はホームの下しか許可できない＝構造上エージェントに渡せない。
+  本番は /mnt/ssd_models/claude-science/L1_seal）。点数を付けるとき（layer_L1_literature.py score）は
+  封印側を基準にし、出力フォルダ側の写しが 1 バイトでも違えば止める。
+
 読む順番（登録手順 5）:
   PMID ごとに SHA-256("claude-science-directionB-L1order-20261021|<PMID>") を計算し、その昇順。
 
@@ -40,8 +48,9 @@ PMID 一覧の SHA-256（登録手順 7）:
 使い方（WS 上・登録後）:
   python pipeline/build_L1_corpus.py count
   python pipeline/build_L1_corpus.py search --out-dir /home/fujimoto/claude-science-agent-out/main \\
-      --osf-registration <OSF の登録 DOI または URL>
-  python pipeline/build_L1_corpus.py fetch  --out-dir /home/fujimoto/claude-science-agent-out/main
+      --seal-dir /mnt/ssd_models/claude-science/L1_seal --osf-registration <OSF の登録 DOI または URL>
+  python pipeline/build_L1_corpus.py fetch  --out-dir /home/fujimoto/claude-science-agent-out/main \\
+      --seal-dir /mnt/ssd_models/claude-science/L1_seal
 """
 from __future__ import annotations
 
@@ -107,6 +116,31 @@ OSF_RE = re.compile(r"(osf\.io/[a-z0-9]{5,}|10\.17605/osf\.io/[a-z0-9]{5,})", re
 
 class CorpusError(RuntimeError):
     """手順どおりに作れない状態（中止して報告する）。"""
+
+
+REQUIRE_SEAL_OUTSIDE_HOME = True     # テストだけが False にする（一時フォルダがホームの下にあるため）
+SEALED_FILES = ("L1_corpus_snapshot.json", "fulltext_index.jsonl")
+
+
+def check_seal_dir(seal_dir: Path, out_dir: Path) -> Path:
+    """封印フォルダが出力フォルダの外、かつホームの外にあることを確かめる。"""
+    s, o = seal_dir.resolve(), out_dir.resolve()
+    if s == o or o in s.parents or s in o.parents:
+        raise CorpusError(f"封印フォルダ {s} は出力フォルダ {o} と別の場所にする（入れ子も不可）")
+    if REQUIRE_SEAL_OUTSIDE_HOME and Path.home().resolve() in s.parents:
+        raise CorpusError(f"封印フォルダ {s} はホームの外に置く（Claude Science が許可できない場所。"
+                          "本番は /mnt/ssd_models/claude-science/L1_seal）")
+    s.mkdir(parents=True, exist_ok=True)
+    return s
+
+
+def verify_sealed_copies(out_dir: Path, seal_dir: Path) -> None:
+    """出力フォルダ側の写しが封印側と 1 バイトも違わないことを確かめる（無いものは両方に無いこと）。"""
+    for name in SEALED_FILES:
+        a, b = out_dir / name, seal_dir / name
+        if a.exists() != b.exists() or (a.exists() and a.read_bytes() != b.read_bytes()):
+            raise CorpusError(f"{name} が封印した写しと一致しません（出力フォルダ側が書き換えられた疑い）。"
+                              "**原因を特定するまで進めない。**")
 
 
 # ---------------------------------------------------------------- 通信（テストで差し替える）
@@ -248,8 +282,11 @@ def fetch_all_pages() -> tuple[int, list[dict], int]:
     return int(hit or 0), results, pages
 
 
-def cmd_search(out_dir: Path, osf_registration: str, denylist: Path) -> dict:
+def cmd_search(out_dir: Path, osf_registration: str, denylist: Path, seal_dir: Path) -> dict:
     check_query_constant()
+    seal_dir = check_seal_dir(seal_dir, out_dir)
+    if any((seal_dir / n).exists() for n in SEALED_FILES):
+        raise CorpusError(f"封印フォルダ {seal_dir} に既に封印があります（本番の検索は 1 回だけ）")
     if not OSF_RE.search(osf_registration or ""):
         raise CorpusError("--osf-registration に OSF の登録（osf.io/xxxxx または 10.17605/OSF.IO/XXXXX）を"
                           "指定してください。**登録前に本番の検索を実行しないための鍵**です。")
@@ -324,7 +361,9 @@ def cmd_search(out_dir: Path, osf_registration: str, denylist: Path) -> dict:
         },
         "count_matches_hitcount": len(raw) == hit,
     }
-    snap_path.write_bytes((json.dumps(snap, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
+    snap_bytes = (json.dumps(snap, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+    (seal_dir / "L1_corpus_snapshot.json").write_bytes(snap_bytes)      # 封印側を先に書く
+    snap_path.write_bytes(snap_bytes)
     return snap
 
 
@@ -358,12 +397,16 @@ def read_index(out_dir: Path) -> dict[str, dict]:
     return idx
 
 
-def _append_index(out_dir: Path, rec: dict) -> None:
-    with open(out_dir / "fulltext_index.jsonl", "ab") as f:
-        f.write((json.dumps(rec, ensure_ascii=False) + "\n").encode("utf-8"))
+def _append_index(out_dir: Path, rec: dict, seal_dir: Path) -> None:
+    line = (json.dumps(rec, ensure_ascii=False) + "\n").encode("utf-8")
+    for d in (seal_dir, out_dir):                      # 封印側と出力フォルダ側に同じ行を書く
+        with open(d / "fulltext_index.jsonl", "ab") as f:
+            f.write(line)
 
 
-def cmd_fetch(out_dir: Path, denylist: Path, limit: int | None = None) -> dict:
+def cmd_fetch(out_dir: Path, denylist: Path, seal_dir: Path, limit: int | None = None) -> dict:
+    seal_dir = check_seal_dir(seal_dir, out_dir)
+    verify_sealed_copies(out_dir, seal_dir)              # 前回の実行のあとで書き換えられていないか
     load_snapshot(out_dir)
     corpus = load_corpus(out_dir / "corpus_records.jsonl")
     assert_gated(corpus)
@@ -372,6 +415,9 @@ def cmd_fetch(out_dir: Path, denylist: Path, limit: int | None = None) -> dict:
     idx = read_index(out_dir)
     gate = RetrievalGate(denylist, out_dir=out_dir)
     (out_dir / "fulltext").mkdir(exist_ok=True)
+
+    def _append_index_s(od: Path, rec: dict) -> None:
+        _append_index(od, rec, seal_dir)
 
     done = {"ok": 0, "no_pmcid": 0, "unavailable": 0, "blocked": 0, "skipped_existing": 0}
     n_tried = 0
@@ -389,25 +435,25 @@ def cmd_fetch(out_dir: Path, denylist: Path, limit: int | None = None) -> dict:
         base = {"pmid": pmid, "pmcid": rec.get("pmcid", ""), "order": int(row["order"]),
                 "fetched_at": now()}
         if not rec.get("pmcid"):
-            _append_index(out_dir, {**base, "status": "no_pmcid"})
+            _append_index_s(out_dir, {**base, "status": "no_pmcid"})
             done["no_pmcid"] += 1
             continue
         url = FULLTEXT_URL.format(pmcid=rec["pmcid"])
         if not gate.ingest_fulltext(rec["pmcid"], url, caller=f"{CALLER}.fetch",
                                     record=rec, add_to_corpus=False):
-            _append_index(out_dir, {**base, "status": "blocked", "url": url})
+            _append_index_s(out_dir, {**base, "status": "blocked", "url": url})
             done["blocked"] += 1
             continue
         status, body = _get_with_retry(url)
         if status != 200 or not body.lstrip().startswith(b"<"):
-            _append_index(out_dir, {**base, "status": "unavailable", "url": url, "http_status": status})
+            _append_index_s(out_dir, {**base, "status": "unavailable", "url": url, "http_status": status})
             done["unavailable"] += 1
             time.sleep(SLEEP_BETWEEN)
             continue
         try:
             text = jats_to_text(body)
         except Exception as e:                   # 壊れた XML・実体宣言つき XML は本文にしない（基準 4③ と同じ扱い）
-            _append_index(out_dir, {**base, "status": "unavailable", "url": url, "http_status": status,
+            _append_index_s(out_dir, {**base, "status": "unavailable", "url": url, "http_status": status,
                                     "parse_error": f"{type(e).__name__}: {e}"})
             done["unavailable"] += 1
             time.sleep(SLEEP_BETWEEN)
@@ -416,7 +462,7 @@ def cmd_fetch(out_dir: Path, denylist: Path, limit: int | None = None) -> dict:
         txt_p = out_dir / "fulltext" / f"{pmid}.txt"
         xml_p.write_bytes(body)
         txt_p.write_bytes(text.encode("utf-8"))
-        _append_index(out_dir, {**base, "status": "ok", "url": url, "http_status": status,
+        _append_index_s(out_dir, {**base, "status": "ok", "url": url, "http_status": status,
                                 "xml_sha256": sha256_bytes(body), "xml_bytes": len(body),
                                 "txt_sha256": sha256_bytes(text.encode("utf-8")),
                                 "n_chars": len(text), "renderer": RENDERER_VERSION})
@@ -439,9 +485,11 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("search", help="本番の検索（登録後のみ）")
     s.add_argument("--out-dir", required=True)
     s.add_argument("--osf-registration", required=True)
+    s.add_argument("--seal-dir", required=True, help="封印フォルダ（ホームの外。エージェントが書き込めない場所）")
     f = sub.add_parser("fetch", help="全文 XML の取得（途中から再開できる）")
     f.add_argument("--out-dir", required=True)
     f.add_argument("--limit", type=int, default=None, help="この実行で取得する最大件数")
+    f.add_argument("--seal-dir", required=True, help="search と同じ封印フォルダ")
     a = ap.parse_args(argv)
     try:
         if a.cmd == "count":
@@ -449,9 +497,9 @@ def main(argv: list[str] | None = None) -> int:
         elif a.cmd == "search":
             out = Path(a.out_dir)
             out.mkdir(parents=True, exist_ok=True)
-            res = cmd_search(out, a.osf_registration, Path(a.denylist))
+            res = cmd_search(out, a.osf_registration, Path(a.denylist), Path(a.seal_dir))
         else:
-            res = cmd_fetch(Path(a.out_dir), Path(a.denylist), a.limit)
+            res = cmd_fetch(Path(a.out_dir), Path(a.denylist), Path(a.seal_dir), a.limit)
     except (CorpusError, GateError) as e:
         print(f"✗ 中止：{e}", file=sys.stderr)
         print("=== ABORTED ===")

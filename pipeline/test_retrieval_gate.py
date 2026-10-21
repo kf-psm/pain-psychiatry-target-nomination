@@ -29,7 +29,7 @@ sys.path.insert(0, str(HERE.parent / "eval"))
 
 import denylist_filter as df
 from retrieval_gate import (DEFAULT_DENYLIST, GateError, RetrievalGate,
-                            assert_gated, load_corpus)
+                            assert_gated, denylist_hits, load_corpus)
 
 PASS, FAIL = "✓ PASS", "✗ FAIL"
 results: list[tuple[str, bool, str]] = []
@@ -209,6 +209,23 @@ def main() -> None:
             and s4["n_blocked_cumulative"] == 6 and s4["n_retrieved_cumulative"] == 3,
             f"blocked={b13b} allowed={a13b} コーパス {n_before}→{n_after} 行 "
             f"遮断累計={s4['n_blocked_cumulative']}（期待 6） 取得累計={s4['n_retrieved_cumulative']}（期待 3）")
+
+    # ---- T14 verify-corpus の照合し直し：正常なら 0 件、迂回した混入があれば検出する ----
+    with tempfile.TemporaryDirectory() as td:
+        out = Path(td) / "out"
+        g = RetrievalGate(DEFAULT_DENYLIST, out_dir=out)
+        g.ingest_search([{"pmid": "99999994", "doi": "10.9999/ok"}], caller="test.search")
+        clean = denylist_hits(load_corpus(out / "corpus_records.jsonl"), g.flt)
+        sneaked = load_corpus(out / "corpus_records.jsonl") + [
+            {"pmid": "99999995", "doi": doi, "_gate": {"gate": "retrieval_gate/1.1"}}]   # 証印を偽装した混入
+        dirty = denylist_hits(sneaked, g.flt)
+        from retrieval_gate import main as gate_main
+        import contextlib, io as _io
+        with contextlib.redirect_stdout(_io.StringIO()):
+            rc = gate_main(["--out-dir", str(out), "verify-corpus"])
+        rec("T14 verify-corpus は遮断リストと照合し直す（正常 0 件・証印を偽装した混入を検出）",
+            clean == [] and len(dirty) == 1 and dirty[0]["matched_identifier"] == doi and rc == 0,
+            f"正常 {len(clean)} 件／偽装 {len(dirty)} 件／CLI の終了コード {rc}")
 
     n_fail = sum(1 for _, ok, _ in results if not ok)
     print("\n" + "=" * 66)

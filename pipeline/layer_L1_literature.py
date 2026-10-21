@@ -49,8 +49,11 @@ layer_L1_literature.py — 文献層（L1）の点を付ける（事前登録 OS
 
 サブコマンド:
   check  照合だけを行う（遺伝子名の読み替えはしない。pandas も母集団ファイルも要らない）。
-         エージェントが 1 報終えるごとに実行してよい。
-  score  照合のうえで点を付け、層ファイルを書く（Claude Code が WS で実行する）。
+         エージェントが 1 報終えるごとに実行してよい。--seal-dir を渡さなければ出力フォルダ側の
+         スナップショットと索引を基準にする（＝書き写しの誤りを見つけるための道具であり、書き換えへの防壁ではない）。
+  score  照合のうえで点を付け、層ファイルを書く（Claude Code が WS で実行する）。**--seal-dir が必須**：
+         スナップショットと全文の索引は封印側（エージェントが書き込めない場所）を基準にし、出力フォルダ側の
+         写しが 1 バイトでも違えば止める（2026-10-21、自動のセキュリティ点検の指摘で追加）。
 
 使い方:
   python pipeline/layer_L1_literature.py check --in-dir /home/fujimoto/claude-science-agent-out/main
@@ -148,8 +151,19 @@ def _read_csv(p: Path) -> list[dict]:
                 for r in csv.DictReader(f)]
 
 
-def load_inputs(in_dir: Path, errors: list[str]) -> dict:
-    snap_p = in_dir / "L1_corpus_snapshot.json"
+SEALED_FILES = ("L1_corpus_snapshot.json", "fulltext_index.jsonl")
+
+
+def load_inputs(in_dir: Path, errors: list[str], seal_dir: Path | None = None) -> dict:
+    base = in_dir
+    if seal_dir is not None:
+        for name in SEALED_FILES:
+            a, b = in_dir / name, seal_dir / name
+            if a.exists() != b.exists() or (a.exists() and a.read_bytes() != b.read_bytes()):
+                raise L1Error(f"{name} が封印した写しと一致しません（出力フォルダ側が書き換えられた疑い）。"
+                              "**原因を特定するまで進めない。**")
+        base = seal_dir                                   # 基準は封印側
+    snap_p = base / "L1_corpus_snapshot.json"
     if not snap_p.exists():
         raise L1Error(f"スナップショットがありません: {snap_p}（build_L1_corpus.py search の出力）")
     snap = json.loads(snap_p.read_text(encoding="utf-8"))
@@ -167,11 +181,13 @@ def load_inputs(in_dir: Path, errors: list[str]) -> dict:
         order = list(csv.DictReader(f))
 
     idx: dict[str, dict] = {}
-    ip = in_dir / "fulltext_index.jsonl"
+    ip = base / "fulltext_index.jsonl"
     if ip.exists():
         for ln in ip.read_text(encoding="utf-8").splitlines():
             if ln.strip():
                 r = json.loads(ln)
+                if r["pmid"] in idx:                      # 取得は 1 論文 1 行（再試行は確定しない状態のときだけ）
+                    errors.append(f"fulltext_index.jsonl: PMID {r['pmid']} の行が 2 つある")
                 idx[r["pmid"]] = r
     return {"snap": snap, "by_pmid": by_pmid, "order": order, "index": idx}
 
@@ -205,10 +221,10 @@ def verified_text(in_dir: Path, pmid: str, idx: dict, errors: list[str]) -> str 
 
 # ---------------------------------------------------------------- 照合
 
-def check(in_dir: Path) -> dict:
+def check(in_dir: Path, seal_dir: Path | None = None) -> dict:
     """照合だけを行う。errors が空なら合格。数える論文と、照合済みの主張を返す。"""
     errors: list[str] = []
-    inp = load_inputs(in_dir, errors)
+    inp = load_inputs(in_dir, errors, seal_dir)
     order, by_pmid, idx = inp["order"], inp["by_pmid"], inp["index"]
     order_by_pmid = {r["pmid"]: r for r in order}
 
@@ -385,11 +401,12 @@ def score(res: dict, uni: list[str], alias: dict[str, str], pairs: dict[str, set
             "breakdown_counted_claims": {k: dict(v) for k, v in breakdown.items()}}
 
 
-def run_score(in_dir: Path, out: Path, universe_p: Path, alias_p: Path, hcop: dict[str, Path]) -> dict:
+def run_score(in_dir: Path, out: Path, universe_p: Path, alias_p: Path, hcop: dict[str, Path],
+              seal_dir: Path) -> dict:
     import pandas as pd                      # score のときだけ使う（check は標準ライブラリだけで動く）
     from layer_common import load_universe, sha256, write_json, write_layer
 
-    res = check(in_dir)
+    res = check(in_dir, seal_dir)
     if res["errors"]:
         raise L1Error("照合で問題が見つかりました（点は付けていない）:\n  - " + "\n  - ".join(res["errors"]))
     uni = load_universe(universe_p)
@@ -420,6 +437,8 @@ def run_score(in_dir: Path, out: Path, universe_p: Path, alias_p: Path, hcop: di
         "rodent_mapping": "same symbol (case-insensitive) and listed by HCOP (2026-10-21 PI)",
         "inputs": {
             "snapshot_pmid_list_sha256": res["snapshot"]["pmid_list_sha256"],
+            "seal_dir": str(seal_dir),
+            **{f"sealed_{n}": sha256(seal_dir / n) for n in SEALED_FILES},
             "corpus_records.jsonl": sha256(in_dir / "corpus_records.jsonl"),
             "L1_reading_order.csv": sha256(in_dir / "L1_reading_order.csv"),
             "L1_screening.csv": sha256(in_dir / "L1_screening.csv"),
@@ -455,9 +474,11 @@ def main(argv: list[str] | None = None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     c = sub.add_parser("check", help="照合だけ（エージェントが随時実行してよい）")
     c.add_argument("--in-dir", required=True)
+    c.add_argument("--seal-dir", default=None, help="封印フォルダ（渡せば封印側を基準にする）")
     s = sub.add_parser("score", help="照合のうえ点を付ける（Claude Code が WS で実行）")
     s.add_argument("--in-dir", required=True)
     s.add_argument("--out", required=True)
+    s.add_argument("--seal-dir", required=True, help="build_L1_corpus.py と同じ封印フォルダ")
     s.add_argument("--hcop-mouse", required=True)
     s.add_argument("--hcop-rat", required=True)
     s.add_argument("--universe", default=str(REPO_ROOT / "eval" / "universe_protein_coding.txt"))
@@ -465,7 +486,7 @@ def main(argv: list[str] | None = None) -> int:
     a = ap.parse_args(argv)
     try:
         if a.cmd == "check":
-            res = check(Path(a.in_dir))
+            res = check(Path(a.in_dir), Path(a.seal_dir) if a.seal_dir else None)
             if res["errors"]:
                 print(f"✗ 照合で {len(res['errors'])} 件の問題:")
                 for e in res["errors"]:
@@ -483,7 +504,7 @@ def main(argv: list[str] | None = None) -> int:
             print("=== CHECK OK ===")
             return 0
         prov = run_score(Path(a.in_dir), Path(a.out), Path(a.universe), Path(a.alias_map),
-                         {"mouse": Path(a.hcop_mouse), "rat": Path(a.hcop_rat)})
+                         {"mouse": Path(a.hcop_mouse), "rat": Path(a.hcop_rat)}, Path(a.seal_dir))
         print(json.dumps({k: prov[k] for k in ("papers", "claims", "genes")}, ensure_ascii=False, indent=2))
         print("=== DONE ===")
         return 0

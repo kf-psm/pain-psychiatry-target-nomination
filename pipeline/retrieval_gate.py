@@ -70,6 +70,9 @@ GATE_VERSION = "retrieval_gate/1.1"
 #   ② 全文取得段で、record を渡されたら**その記録が持つ全識別子**（PMID・PMCID・DOI）も照合する
 #   （1.0 は渡された identifier 1 つと URL しか照合せず、PMCID で通すと同じ論文の DOI が遮断リストに
 #   あっても通過しえた）。1.0 の証印を持つ既存レコードも assert_gated は受け付ける（接頭辞で判定）。
+#   ③ verify-corpus が、証印に加えて**全レコードの識別子を遮断リストと照合し直す**（遮断リストの論文が
+#   コーパスに 1 件も無いことの、検問所とは独立した事後確認。汚染監査で文献由来のファイルを名前の監査から
+#   外す代わりの機械的検査。2026-10-21 PI 確定）。
 
 # repo ルート = このファイルの 1 つ上。eval/ を import 可能にする
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -245,6 +248,21 @@ def assert_gated(records: Iterable[Any]) -> int:
     return n
 
 
+def denylist_hits(records: Iterable[Any], flt: "DenylistFilter") -> list[dict]:
+    """コーパスの各レコードの識別子・URL を遮断リストと照合し直し、当たったものを返す。
+
+    検問所は取り込みのときに照合しているので、正常なら必ず 0 件になる。0 件でなければ、
+    検問所を迂回した混入か、遮断リストが取り込み後に変わったことを意味する。
+    """
+    hits = []
+    for i, r in enumerate(records):
+        cand = flt._candidates({k: v for k, v in r.items() if k != "_gate"} if isinstance(r, dict) else r)
+        m = flt._match(cand)
+        if m:
+            hits.append({"index": i, "matched_identifier": m[0], "identifier_type": m[1]})
+    return hits
+
+
 # ------------------------------------------------------------------- CLI
 
 def _read_records(path: str | None) -> list[Any]:
@@ -278,7 +296,8 @@ def main(argv: list[str] | None = None) -> int:
     s2.add_argument("--caller", required=True)
 
     s3 = sub.add_parser("summary", help="遮断・取得・コーパスの件数を表示（*_cumulative が累計）")
-    s4 = sub.add_parser("verify-corpus", help="コーパス全件がゲートを通っているか検証")
+    s4 = sub.add_parser("verify-corpus", help="コーパス全件が証印を持ち、遮断リストの論文を含まないことを検証"
+                                              "（exit 0=合格 / 4=遮断リストに当たるレコードあり）")
 
     a = ap.parse_args(argv)
     gate = RetrievalGate(a.denylist, a.out_dir)
@@ -303,8 +322,16 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if a.cmd == "verify-corpus":
-        n = assert_gated(load_corpus(gate.corpus_path))
-        print(f"OK: コーパス {n} 件すべてがゲートを通っている")
+        corpus = load_corpus(gate.corpus_path)
+        n = assert_gated(corpus)
+        hits = denylist_hits(corpus, gate.flt)
+        print(json.dumps({"n_records": n, "all_stamped": True,
+                          "n_denylist_hits": len(hits), "hits": hits,
+                          "denylist_identifiers": len(gate.flt.blocked)}, ensure_ascii=False, indent=2))
+        if hits:
+            print(f"✗ コーパスに遮断リストの論文が {len(hits)} 件ある。**解析を進めない**", file=sys.stderr)
+            return 4
+        print(f"OK: コーパス {n} 件すべてが証印を持ち、遮断リストの論文は 0 件")
         return 0
 
     return 1

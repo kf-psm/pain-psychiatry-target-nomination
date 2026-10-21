@@ -26,6 +26,8 @@ test_layer_L1.py — 文献層の点数スクリプトのテスト（**作り物
   L8 監査表・来歴の件数が合う（数えた論文 3・範囲の終わり 5 番・範囲の後ろの読了 1）
   L9 check は pandas を読み込まずに動く（エージェントの環境に pandas が無くても使える）
   L10 層ファイルは母集団の全遺伝子を持ち、統合スクリプトにそのまま渡せる
+  L11 本文・XML・全文の索引をそろえて書き換えると、封印なしの check は見抜けないが、
+      封印を基準にする score は止まる（封印が防壁であることの確認）。索引の重複行も止める
 
 実行:  python pipeline/test_layer_L1.py
 """
@@ -59,6 +61,7 @@ def rec(name, ok, detail=""):
 
 
 B.time.sleep = lambda s: None
+B.REQUIRE_SEAL_OUTSIDE_HOME = False
 PMIDS = [f"9100000{i}" for i in range(1, 7)]
 ORDERED = sorted(PMIDS, key=B.order_key)          # 読む順番の 1〜6 番目
 P = {i + 1: p for i, p in enumerate(ORDERED)}      # 役 → PMID
@@ -173,8 +176,9 @@ def claims_rows() -> list[dict]:
 def setup(td: Path) -> tuple[Path, dict]:
     out = td / "main"
     out.mkdir()
-    B.cmd_search(out, "https://osf.io/abcde", DEFAULT_DENYLIST)
-    B.cmd_fetch(out, DEFAULT_DENYLIST)
+    seal = td / "seal"
+    B.cmd_search(out, "https://osf.io/abcde", DEFAULT_DENYLIST, seal)
+    B.cmd_fetch(out, DEFAULT_DENYLIST, seal)
     write_csv(out / "L1_screening.csv", L.SCREEN_COLS, screening_rows())
     write_csv(out / "L1_claims.csv", L.CLAIM_COLS, claims_rows())
     d = td / "ref"
@@ -185,14 +189,14 @@ def setup(td: Path) -> tuple[Path, dict]:
                                  "SYNGC\tSyngc\tX\nSYNGE\tSynge\tX\nSYNGB\tSyngx2\tX\n", encoding="utf-8")
     (d / "rat.tsv").write_text("human_symbol\trat_symbol\tsupport\nSYNGA\tSynga\tX\nSYNGD\tSyngd\tX\n",
                                encoding="utf-8")
-    refs = {"universe": d / "universe.txt", "alias": d / "alias.tsv",
+    refs = {"universe": d / "universe.txt", "alias": d / "alias.tsv", "seal": seal,
             "hcop": {"mouse": d / "mouse.tsv", "rat": d / "rat.tsv"}}
     return out, refs
 
 
 def run_score(out: Path, refs: dict, dest: Path):
     L._TEXT_CACHE.clear()
-    return L.run_score(out, dest, refs["universe"], refs["alias"], refs["hcop"])
+    return L.run_score(out, dest, refs["universe"], refs["alias"], refs["hcop"], refs["seal"])
 
 
 def expect_error(fn, needle: str) -> tuple[bool, str]:
@@ -296,6 +300,40 @@ def main():
         rec("L10 層ファイルは母集団の全遺伝子を持ち、統合スクリプトにそのまま渡せる",
             len(pd.read_csv(dest)) == len(UNI) and rk.iloc[0]["symbol"] == "SYNGA"
             and cp["layers"]["L2"]["status"].startswith("missing"), f"1 位 {rk.iloc[0]['symbol']}")
+
+        # ---- L11 ----
+        pm = P[1]
+        xp, tp, ip = out / "fulltext" / f"{pm}.xml", out / "fulltext" / f"{pm}.txt", out / "fulltext_index.jsonl"
+        keep = {p: p.read_bytes() for p in (xp, tp, ip)}
+        new_xml = keep[xp].replace(b"reduced mechanical", b"abolished mechanical")
+        new_txt = L.jats_to_text(new_xml).encode("utf-8")
+        lines = []
+        for ln in keep[ip].decode("utf-8").splitlines():
+            r = json.loads(ln)
+            if r["pmid"] == pm:
+                r["xml_sha256"] = hashlib.sha256(new_xml).hexdigest()
+                r["txt_sha256"] = hashlib.sha256(new_txt).hexdigest()
+            lines.append(json.dumps(r, ensure_ascii=False))
+        xp.write_bytes(new_xml); tp.write_bytes(new_txt)
+        ip.write_bytes(("\n".join(lines) + "\n").encode("utf-8"))
+        c = claims_rows()
+        c[0]["quote"] = "Knockout of SYNGA abolished mechanical allodynia in the chronic constriction model."
+        write_csv(out / "L1_claims.csv", L.CLAIM_COLS, c)
+        L._TEXT_CACHE.clear()
+        r11a = L.check(out)                                   # 封印なし（エージェントの自己点検）
+        ok11b, msg11 = expect_error(lambda: run_score(out, refs, dest), "封印した写しと一致しません")
+        for p, b in keep.items():
+            p.write_bytes(b)
+        write_csv(out / "L1_claims.csv", L.CLAIM_COLS, claims_rows())
+        # 索引の重複行（封印側にも同じ重複がある場合でも止める）
+        dup = keep[ip] + keep[ip].splitlines(keepends=True)[0]
+        ip.write_bytes(dup); (refs["seal"] / "fulltext_index.jsonl").write_bytes(dup)
+        L._TEXT_CACHE.clear()
+        r11c = L.check(out, refs["seal"])
+        ip.write_bytes(keep[ip]); (refs["seal"] / "fulltext_index.jsonl").write_bytes(keep[ip])
+        rec("L11 そろえた書き換えは封印なしの check では通るが、封印を基準にする score は止まる。索引の重複行も止める",
+            not r11a["errors"] and ok11b and any("行が 2 つある" in e for e in r11c["errors"]),
+            f"check(封印なし) の問題 {len(r11a['errors'])} 件／score: {msg11[:40]}")
 
         # ---- L7 ----
         t = out / "fulltext" / f"{P[1]}.txt"
