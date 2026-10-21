@@ -578,3 +578,42 @@ PI への説明：**縮小推定は「少人数の研究で出た大きな効果
 > **B**：本物の MAGMA 参照データ（GWAS ではない）に 22 番染色体だけの合成 GWAS を流し、**仕込んだ遺伝子だけがアンカーになるか**、**誤った p 値列（`P_LINREG`）に仕込んだシグナルを拾わないか**を確認。
 > **C**：合成の単一核データで、雌・CFA・Paclitaxel の除外、向きの一致／不一致、多対 1 のオーソログ、検出フィルタ、母集団の外の遺伝子、縮小推定の効き方、決定論性を確認。
 > **Z**：起動した全サブプロセスの引数に実データのファイル名が 1 つも無いこと。
+
+## 📝 2026-10-21：文献層のコーパスの作り方（OSF §0 #23）— 案と PI 判断
+
+**PI 判断（2026-10-21）**：①適格な論文は**全件読む**（上限を設けない） ②上限の要否は**件数を数えてから**判断する ③登録前に**検索式のヒット件数だけ**数えてよい（申告3 に追記）
+
+### 案（PI 確認待ち）
+
+| 段階 | 案 |
+|---|---|
+| 探す場所 | **Europe PMC**（REST の検索 API）。本文は **Europe PMC の全文 XML**（`fullTextXML`）から取る——試走で PMC の本文テキストから**斜体の遺伝子記号が抜け落ちた**ため |
+| 検索式 | 下の逐語。〔慢性疼痛の語〕AND〔うつ・不安の語〕AND〔遺伝子・タンパク質・発現の語〕を**題名か抄録**で探し、**オープンアクセス・PubMed 収載（SRC:MED）・英語・総説を除く**。**遺伝子名は 1 つも入れない** |
+| 選別 | 抄録で判定：①一次研究 ②両側（補足 9：慢性疼痛／うつ病・不安症）を扱う ③遺伝子・タンパク質を操作または測定している。迷うものは本文で判定 |
+| 読む範囲と順番 | 適格な論文を**全件**。読む順番は**固定した乱数の種で並べた順**（時間切れのとき、読めた論文が偏りなく選ばれたものになるように） |
+| 凍結日までに読み切れなかった場合 | 読めなかった論文は数えず（点 0）、件数を報告する（経路層・発現層と同じ規則） |
+| スナップショット | 検索の実行日時を凍結記録に記載し、以後追加しない（登録文 §5-2 のとおり） |
+
+**検索式（逐語・1,505 文字）**
+
+```
+(TITLE:"chronic pain" OR ABSTRACT:"chronic pain" OR TITLE:"neuropathic pain" OR ABSTRACT:"neuropathic pain" OR TITLE:"inflammatory pain" OR ABSTRACT:"inflammatory pain" OR TITLE:"persistent pain" OR ABSTRACT:"persistent pain" OR TITLE:"chronic widespread pain" OR ABSTRACT:"chronic widespread pain" OR TITLE:fibromyalgia OR ABSTRACT:fibromyalgia OR TITLE:"chronic low back pain" OR ABSTRACT:"chronic low back pain" OR TITLE:allodynia OR ABSTRACT:allodynia OR TITLE:hyperalgesia OR ABSTRACT:hyperalgesia OR TITLE:"pain-like behavior" OR ABSTRACT:"pain-like behavior") AND (TITLE:depression OR ABSTRACT:depression OR TITLE:depressive OR ABSTRACT:depressive OR TITLE:"major depressive disorder" OR ABSTRACT:"major depressive disorder" OR TITLE:"depressive-like" OR ABSTRACT:"depressive-like" OR TITLE:anxiety OR ABSTRACT:anxiety OR TITLE:"anxiety-like" OR ABSTRACT:"anxiety-like" OR TITLE:"anxiety disorder" OR ABSTRACT:"anxiety disorder" OR TITLE:anhedonia OR ABSTRACT:anhedonia) AND (TITLE:gene OR ABSTRACT:gene OR TITLE:genes OR ABSTRACT:genes OR TITLE:genetic OR ABSTRACT:genetic OR TITLE:protein OR ABSTRACT:protein OR TITLE:receptor OR ABSTRACT:receptor OR TITLE:expression OR ABSTRACT:expression OR TITLE:knockout OR ABSTRACT:knockout OR TITLE:knockdown OR ABSTRACT:knockdown OR TITLE:polymorphism OR ABSTRACT:polymorphism OR TITLE:variant OR ABSTRACT:variant OR TITLE:mRNA OR ABSTRACT:mRNA OR TITLE:signaling OR ABSTRACT:signaling) AND OPEN_ACCESS:y AND SRC:MED AND LANG:eng AND NOT PUB_TYPE:"review"
+```
+
+### ヒット件数（2026-10-21T11:50:13Z・件数のみ。論文名・抄録・識別子は取得していない）
+
+| 段階 | 件数 |
+|---|---:|
+| 書式の確認：`"chronic pain"`（欄指定なし） | 202,882 |
+| 書式の確認：同・題名か抄録に限定 | 65,993 |
+| 疼痛の語群 | 143,946 |
+| 疼痛 AND 精神 | 19,731 |
+| 疼痛 AND 精神 AND 分子 | 2,966 |
+| **案の検索式（＋OA・SRC:MED・英語・総説除外）** | **693** |
+
+**目安**：試走では検索結果のうち 12.5〜16% が適格（80 件中 10〜13 件。題材が違うので目安にとどまる）→ **適格はおよそ 90〜110 報**。
+1 報 $0.64 なら $60〜70。点が付く遺伝子は試走の 1 報 0.70 から**上限およそ 60〜80**、重複があるので実際はそれ以下。
+**全件読むことは凍結日までに十分可能**（上限は不要）。
+
+> [!warning] 案の限界（登録文に書く）
+> **オープンアクセスに限る**ので、購読誌だけに載った研究は入らない。全文 XML を API で取得でき、critic が本文で検証できることを優先した（基準 4③「本文にアクセスできない文献は除外」と同じ理由）。
