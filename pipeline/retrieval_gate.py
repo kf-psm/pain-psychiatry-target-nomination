@@ -48,7 +48,7 @@ retrieval_gate.py — 証拠コーパスへの唯一の入口（事前登録 §4
 
 使い方（CLI。エージェントが毎回 Python を書かずに通せるように）:
     cat hits.json | python pipeline/retrieval_gate.py ingest-search \
-        --caller litreview.search_openalex --query "TNF chronic pain" > kept.json
+        --caller litreview.search_openalex --query "airway inflammation atopic dermatitis" > kept.json
     python pipeline/retrieval_gate.py check-fulltext --identifier 10.1/x --url U \
         --caller litreview.fetch        # 通過なら exit 0 / 遮断なら exit 3
     python pipeline/retrieval_gate.py summary

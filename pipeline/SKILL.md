@@ -33,7 +33,7 @@ Pipe every result set through the gate before you reason over it:
 
 ```bash
 cat hits.json | python pipeline/retrieval_gate.py ingest-search \
-    --caller litreview.search_openalex --query "TNF chronic pain" > kept.json
+    --caller litreview.search_openalex --query "airway inflammation atopic dermatitis" > kept.json
 ```
 
 It accepts a JSON array, or an object with a `results` / `records` / `items` /
@@ -45,7 +45,7 @@ URL and are not going through a search step:
 
 ```bash
 python pipeline/retrieval_gate.py check-fulltext \
-    --identifier 10.1016/j.pain.2011.01.050 --url "$URL" --caller litreview.fetch
+    --identifier 10.1000/example.doi --url "$URL" --caller litreview.fetch
 # exit 0 = ALLOW, exit 3 = BLOCK
 ```
 

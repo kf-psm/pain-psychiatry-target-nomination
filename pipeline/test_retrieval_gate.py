@@ -92,7 +92,7 @@ def main() -> None:
             {"doi": "10.9999/not-in-denylist-1", "title": "無関係な論文A（通過すべき）"},
             {"pmid": "99999991", "title": "無関係な論文B（通過すべき）"},
         ]
-        kept = gate.ingest_search(records, caller="test.search", query="TNF chronic pain")
+        kept = gate.ingest_search(records, caller="test.search", query="airway inflammation atopic dermatitis")
 
         rec("T3 deny-list の DOI / PMID / URL 埋め込みがすべて遮断される",
             len(kept) == 2, f"入力 5 件 → 通過 {len(kept)} 件（期待 2）")
