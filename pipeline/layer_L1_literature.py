@@ -39,7 +39,8 @@ layer_L1_literature.py — 文献層（L1）の点を付ける（事前登録 OS
 
 エージェントが書くファイル（--in-dir の中。本番は /home/fujimoto/claude-science-agent-out/main）:
   L1_screening.csv  1 論文 1 行：order, pmid, primary, both_sides, gene_measured, eligible, stage, reason, claims_done
-      primary / both_sides / gene_measured / eligible は yes か no。eligible=yes ⇔ 3 条件すべて yes。
+      primary / both_sides / gene_measured / eligible は yes か no。eligible=yes ⇔ 3 条件すべて yes
+      （ただし本文を取得できなかった論文は、3 条件すべて yes でも eligible=no〔基準 4③〕）。
       stage は abstract（抄録で決まった）か fulltext（本文で決めた）。claims_done は適格な論文で yes / no。
   L1_claims.csv     1 所見 1 行：pmid, gene, species, side, kind, evidence_type, direction, quote, location, verdict, reason
       species = human / mouse / rat、side = pain / psych、kind = support / negative、
@@ -249,8 +250,12 @@ def check(in_dir: Path, seal_dir: Path | None = None) -> dict:
         if r["stage"] not in ("abstract", "fulltext"):
             errors.append(f"{where}: stage は abstract か fulltext")
         all3 = all(r[c] == "yes" for c in ("primary", "both_sides", "gene_measured"))
-        if (r["eligible"] == "yes") != all3:
-            errors.append(f"{where}: eligible と 3 条件が矛盾する（eligible=yes は 3 条件すべて yes のときだけ）")
+        has_text = idx.get(r["pmid"], {}).get("status") == "ok"
+        if r["eligible"] == "yes" and not all3:
+            errors.append(f"{where}: eligible=yes なのに 3 条件のどれかが no（適格は 3 条件すべて yes のときだけ）")
+        if r["eligible"] == "no" and all3 and has_text:
+            errors.append(f"{where}: 3 条件すべて yes で本文もあるのに eligible=no（不適格にできるのは、"
+                          "条件のどれかが no のときか、本文を取得できなかったとき〔基準 4③〕だけ）")
         if r["eligible"] == "yes":
             if r["claims_done"] not in YESNO:
                 errors.append(f"{where}: 適格な論文は claims_done を yes か no で書く")

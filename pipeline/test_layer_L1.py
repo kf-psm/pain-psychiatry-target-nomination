@@ -21,7 +21,8 @@ test_layer_L1.py — 文献層の点数スクリプトのテスト（**作り物
   L3 母集団外の記号は点に入れず報告／HGNC の旧名・別名は止める
   L4 引用文の照合：本文に無い引用は止める／"..." の省略・引用符やダッシュの違いは通す
   L5 識別子の照合：読む順番に無い PMID・コーパスと違う DOI は止める
-  L6 選別表の照合：3 条件と適格の矛盾・本文の無い論文を適格・理由が空、は止める
+  L6 選別表の照合：3 条件と適格の矛盾・本文の無い論文を適格・理由が空、は止める。
+     本文の無い論文は 3 条件すべて yes でも不適格にできる（基準 4③）
   L7 書き換えの検出：本文テキスト・コーパスを書き換えると止める
   L8 監査表・来歴の件数が合う（数えた論文 3・範囲の終わり 5 番・範囲の後ろの読了 1）
   L9 check は pandas を読み込まずに動く（エージェントの環境に pandas が無くても使える）
@@ -272,8 +273,17 @@ def main():
         L._TEXT_CACHE.clear()
         r6 = L.check(out)
         msgs = " / ".join(r6["errors"])
-        rec("L6 選別表：3 条件と適格の矛盾・本文の無い論文を適格・理由が空、をすべて止める",
-            "矛盾" in msgs and "本文を取得できていない" in msgs and "理由が空" in msgs, f"{len(r6['errors'])} 件")
+        s7 = screening_rows()
+        s7[0]["eligible"] = "no"; s7[0]["claims_done"] = ""          # 本文があるのに 3 条件 yes で不適格 → 止める
+        s7[1]["both_sides"] = "yes"                                   # 本文の無い論文：3 条件 yes・不適格 → 許す
+        write_csv(out / "L1_screening.csv", L.SCREEN_COLS, s7)
+        L._TEXT_CACHE.clear()
+        r6b = L.check(out)
+        m6b = " / ".join(r6b["errors"])
+        rec("L6 選別表：3 条件と適格の矛盾・本文の無い論文を適格・理由が空、をすべて止め、本文の無い論文の不適格は許す",
+            "3 条件のどれかが no" in msgs and "本文を取得できていない" in msgs and "理由が空" in msgs
+            and "本文もあるのに eligible=no" in m6b and not any(P[2] in e for e in r6b["errors"]),
+            f"{len(r6['errors'])} 件 / {len(r6b['errors'])} 件")
         write_csv(out / "L1_screening.csv", L.SCREEN_COLS, screening_rows())
 
         # ---- L8 ----
