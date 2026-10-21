@@ -33,7 +33,11 @@ build_agent_view.py — Claude Science に見せる「エージェント用フ�
    正解名が含まれないことは「許可リストに入れたファイルだけを置く」ことで保証する。
 
 使い方（WS 上で）:
-  python pipeline/build_agent_view.py --dest /mnt/ssd_models/claude-science/agent-view
+  python pipeline/build_agent_view.py --dest /home/fujimoto/claude-science-agent-view
+
+⚠️ 作成先は**ホームフォルダの下の、リンクでない本当のフォルダ**にする。Claude Science のフォルダ選択は
+   リンクをたどった本当の場所がホームの下（または許可済みフォルダの下）でなければ拒否する
+   （「Directory is not under $HOME or a granted root.」。2026-10-21 に /mnt の下で踏んだ）。
 """
 from __future__ import annotations
 
@@ -158,7 +162,12 @@ def main() -> None:
     ap.add_argument("--dest", required=True, help="作成先（既存なら作り直す。out/ に出力があれば中止）")
     ap.add_argument("--force", action="store_true", help="out/ に出力があっても作り直す（出力は消える）")
     a = ap.parse_args()
-    m = build(Path(a.dest).resolve(), force=a.force)
+    dest = Path(a.dest).resolve()
+    home = Path.home().resolve()
+    if home not in dest.parents:
+        print(f"⚠️ 作成先の実体 {dest} はホーム（{home}）の下にありません。"
+              "Claude Science のフォルダ選択では許可できない可能性が高い。", file=sys.stderr)
+    m = build(dest, force=a.force)
     print(json.dumps(m, ensure_ascii=False, indent=2))
     print("=== AGENT VIEW BUILT ===")
 

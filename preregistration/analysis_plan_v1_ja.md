@@ -1243,7 +1243,7 @@ callout）。そこで**相関を考慮した検定を事前登録し、主解�
 | `pipeline/retrieval_gate.py` | **証拠コーパスへの唯一の入口**（§4-2-4）。通過レコードへの証印・`assert_gated()`・fail closed | `fae5388352ca8ab2b3489af681215b6747de136f3b6f1dbcdd8e8fef32bb3b0d` | **★v1.9 作成・登録（2026-10-09）** |
 | `pipeline/test_retrieval_gate.py` | **ゲートの単体テスト**（§4-2-4。**13/13 PASS**・ネットワーク不要） | `024a4b349d4516c7b4d0a7bd899654755208583153e4493a8fad3bf9ef1e21f0` | **★v1.9 作成・登録（2026-10-09）** |
 | `pipeline/SKILL.md` | Claude Science に読ませる**取得規約**（ゲート経由の義務・gold 探索の禁止・プラットフォーム改変の禁止） | `4fd1f0ae881680e3a5105e6e0edfe7c7241b3e294de2d0d35e4b97534e26d0b2` | **★v1.9 確定（2026-10-21。使用例の正解標的名を除去した版）** |
-| `pipeline/build_agent_view.py` | **エージェント用フォルダの作成**（§4-2-4 の ★2026-10-21。許可リスト方式・遮断リストは識別子のみ・作成時に 4 項目を検証） | `69e93ba36ec19b8438baaa1495df241a0689627fcdbf10535aeeae6f382cf775` | **★v1.9 作成・登録（2026-10-21）** |
+| `pipeline/build_agent_view.py` | **エージェント用フォルダの作成**（§4-2-4 の ★2026-10-21。許可リスト方式・遮断リストは識別子のみ・作成時に 4 項目を検証） | `e7402101080f304845efa7fe2f1af63db2e69391199e12fab1e8ef74cd49b9c2` | **★v1.9 作成・登録（2026-10-21）** |
 | `pipeline/layer_common.py` | **層の共通部品**（層内の順位正規化・母集団・HGNC の対応表・出力の形式）。正規化の**唯一の実装** | `f9c860bb852c316a55e7d178e3c424d15ab8fca85d43944f0c995a4aac889493` | **★v1.9 作成・登録（2026-10-21）** |
 | `pipeline/layer_L2_pathway.py` | **経路・相互作用層（L2）**。MAGMA 段と点数の段 | `f1ee469571762ef4da483125d7db08a96169fba22c3dab5fefb5d6169fd58e0a` | **★v1.9 作成・登録（2026-10-21）。登録前は実データで実行しない** |
 | `pipeline/layer_L3_expression.R` | **発現層（L3）**。DESeq2 1.52.0・apeglm 1.34.0（data.table 1.18.6.1・jsonlite 2.0.0 を使用） | `13e84750115999b5fc66ac212205cddd65d891830c6e6943f342dabad5fbbd79` | **★v1.9 作成・登録（2026-10-21）。登録前は実データで実行しない** |
