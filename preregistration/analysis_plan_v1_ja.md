@@ -1244,6 +1244,10 @@ callout）。そこで**相関を考慮した検定を事前登録し、主解�
 | `pipeline/test_retrieval_gate.py` | **ゲートの単体テスト**（§4-2-4。**13/13 PASS**・ネットワーク不要） | `024a4b349d4516c7b4d0a7bd899654755208583153e4493a8fad3bf9ef1e21f0` | **★v1.9 作成・登録（2026-10-09）** |
 | `pipeline/SKILL.md` | Claude Science に読ませる**取得規約**（ゲート経由の義務・gold 探索の禁止・プラットフォーム改変の禁止） | `4fd1f0ae881680e3a5105e6e0edfe7c7241b3e294de2d0d35e4b97534e26d0b2` | **★v1.9 確定（2026-10-21。使用例の正解標的名を除去した版）** |
 | `pipeline/build_agent_view.py` | **エージェント用フォルダの作成**（§4-2-4 の ★2026-10-21。許可リスト方式・遮断リストは識別子のみ・作成時に 4 項目を検証） | `69e93ba36ec19b8438baaa1495df241a0689627fcdbf10535aeeae6f382cf775` | **★v1.9 作成・登録（2026-10-21）** |
+| `pipeline/layer_common.py` | **層の共通部品**（層内の順位正規化・母集団・HGNC の対応表・出力の形式）。正規化の**唯一の実装** | `f9c860bb852c316a55e7d178e3c424d15ab8fca85d43944f0c995a4aac889493` | **★v1.9 作成・登録（2026-10-21）** |
+| `pipeline/layer_L2_pathway.py` | **経路・相互作用層（L2）**。MAGMA 段と点数の段 | `f1ee469571762ef4da483125d7db08a96169fba22c3dab5fefb5d6169fd58e0a` | **★v1.9 作成・登録（2026-10-21）。登録前は実データで実行しない** |
+| `pipeline/layer_L3_expression.R` | **発現層（L3）**。DESeq2 1.52.0・apeglm 1.34.0（data.table 1.18.6.1・jsonlite 2.0.0 を使用） | `13e84750115999b5fc66ac212205cddd65d891830c6e6943f342dabad5fbbd79` | **★v1.9 作成・登録（2026-10-21）。登録前は実データで実行しない** |
+| `pipeline/test_layers_synthetic.py` | **L2・L3 の合成データテスト**（**26/26 PASS**・実データ不使用を引数監査で確認） | `922c714746501b2ec1fdb7deff2933055f155916e5e7d7cfa3349f546493cb6b` | **★v1.9 作成・登録（2026-10-21）** |
 | `eval/verify_manifest_vs_denylist.py` | **取得マニフェスト × deny-list の突合検証（URL照合付き）**（§4-2-3） | `e3a757a1dbb536b15ab590c3ff080057a4f29bce08c25958fc428a9f5b7736d5` | **★v1.6 で作成・登録** |
 | `eval/build_hgnc_alias_map.py` | **母集団・一般別名表の生成スクリプト**（§9-3。両者を同一 HGNC スナップショットから導出） | `481da96714ffc1d58d50f951d975dd6f31c2814f54e82aa3462c9c9e5ae3a436` | **★v1.8 作成・登録（2026-10-02）** |
 | `eval/universe_alias_provenance.json` | **HGNC 取得来歴**（URL・取得日時・source SHA-256・衝突規則 R1〜R4・除外統計） | `508a97f9d4d629c0210c49dd0293b433dabee2d5cc2c31c7d7df86251c86f367` | **★v1.8 作成・登録（2026-10-02）** |
