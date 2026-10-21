@@ -209,7 +209,7 @@ $$\text{recall@}k = \frac{\text{上位}k\text{件に含まれる held-out 正例
 > - 🔴 **★v1.9 解消（2026-10-09）**：項目 1〜3・5 を `eval/denylist_filter.py` に実装し、
 >   **証拠コーパスへの入口を `pipeline/retrieval_gate.py` に一本化した**（下表・§4-2-4）。
 >   最小テストは `eval/test_denylist_blocking.py` **7/7 PASS**、
->   ゲートは `pipeline/test_retrieval_gate.py` **13/13 PASS**（いずれもネットワーク不要）。
+>   ゲートは `pipeline/test_retrieval_gate.py` **17/17 PASS**（いずれもネットワーク不要。2026-10-21 の版 1.1 で 13 項目から 17 項目）。
 
 #### 4-2-4. 遮断をどこに置くか——取得層ではなく**コーパス境界**に置く（★v1.9 新設）
 
@@ -256,6 +256,16 @@ $$\text{recall@}k = \frac{\text{上位}k\text{件に含まれる held-out 正例
 > **Claude Science ではこのフォルダを読み取り専用（Read-only）として許可し、出力は別の専用フォルダ（読み書き可）に書かせる。**
 > ★2026-10-21 訂正：当初は「ファイルを読み取り専用の属性にしたのでエージェントはゲートを書き換えられない」としていたが、**属性はファイルの持ち主が戻せ、エージェントは持ち主と同じ利用者として動く**ため、それだけでは防壁にならない。**防壁はサンドボックスがフォルダを読み取り専用でつなぐこと**である。なお Claude Science はホームフォルダの下のフォルダしか許可できないため、agent view と出力用フォルダはともにホームの下に置く。
 > 同スクリプトは `gold_set.csv` を開かない。
+>
+> **★2026-10-21 夜の追加（本番の L1 の処理系）**：agent view に**主張の照合の道具**（`pipeline/layer_L1_literature.py` の `check` と、
+> それが使う `pipeline/jats_text.py`）を加え、7 ファイルとした。**検索・全文取得を行う `pipeline/build_L1_corpus.py` は置かない**——
+> 検索と取得は Claude Code が WS でスクリプトとして 1 回だけ実行し、エージェントは並べた順に読んで判定するだけにする（取得の手段をエージェントに渡さない）。
+> 出力用フォルダはエージェントが書き込めるので、照合の基準（検索結果のスナップショットと全文の索引）の写しを**ホームの外の封印フォルダ**
+> （`/mnt/ssd_models/claude-science/L1_seal`。Claude Science はホームの下しか許可できないので構造上エージェントに渡せない）にも書き、
+> 点数を付けるとき（`layer_L1_literature.py score`）は封印側を基準にして、出力用フォルダ側の写しが 1 バイトでも違えば止める
+> （自動のセキュリティ点検の指摘で追加。合成テストで、本文と指紋をそろえて書き換えると封印なしの照合はすり抜け、封印ありでは止まることを確認した）。
+> 証印（`_gate`）は文字列なので偽装できるが、コーパスのファイルの SHA-256 が封印したスナップショットに入っているので、1 行の追加でも検出される。
+> あわせて `retrieval_gate.py verify-corpus` は、証印に加えて**全レコードの識別子を遮断リストと照合し直す**（OSF §4-7 の機械的検査①）。
 >
 > **残る経路（限界）**：遮断リストの識別子そのものから論文を引けば、正解標的を推測できる。遮断リストは登録時に公開するため完全には塞げない。
 > エージェントへの常設指示で「識別子を検索で引かない」と定め、混入は汚染監査（§4-7）で検出する。
@@ -1242,14 +1252,21 @@ callout）。そこで**相関を考慮した検定を事前登録し、主解�
 | `eval/hgnc_alias_map.tsv` | **一般別名表**（§9-3・改修 R11。**41,434 件**。gold 特化表の非対称を除去） | `66925c6a46a663770c16b3b7b9a7dcbb2b339650538f28dda5c53bab9962e6f5` | **★v1.8 作成・登録（2026-10-02）** |
 | `eval/test_denylist_blocking.py` | **遮断機構の最小テスト**（§4-2-2 項目 4。**7/7 PASS**） | `b9473040e04b73b9a71e5949a36b330dcc81266a272fccfb2a2c4c350ed0920d` | **★v1.8 作成・登録（2026-10-02）** |
 | `eval/denylist_filter.py` | **deny-list 遮断モジュール本体**（§4-2-2 項目 1〜3・5。正規化の**唯一の実装**） | `39061becd90d0ddc6b10a1bc6b410c13a7ea07a67ce6f578f721ee8bd86d028e` | **★v1.8 作成（2026-10-02）／★v1.9 で `normalize()` の prefix 除去後の先頭空白を落とす修正・ハッシュ差し替え（2026-10-09）** |
-| `pipeline/retrieval_gate.py` | **証拠コーパスへの唯一の入口**（§4-2-4）。通過レコードへの証印・`assert_gated()`・fail closed | `fae5388352ca8ab2b3489af681215b6747de136f3b6f1dbcdd8e8fef32bb3b0d` | **★v1.9 作成・登録（2026-10-09）** |
-| `pipeline/test_retrieval_gate.py` | **ゲートの単体テスト**（§4-2-4。**13/13 PASS**・ネットワーク不要） | `024a4b349d4516c7b4d0a7bd899654755208583153e4493a8fad3bf9ef1e21f0` | **★v1.9 作成・登録（2026-10-09）** |
+| `pipeline/retrieval_gate.py` | **証拠コーパスへの唯一の入口**（§4-2-4）。通過レコードへの証印・`assert_gated()`・fail closed | `5d242a6bbcb8b802d6d3ae96fa8a0d0c28001be6d55f2861b8206d1d099bb83e` | **★v1.9 作成・登録（2026-10-09）** |
+| `pipeline/test_retrieval_gate.py` | **ゲートの単体テスト**（§4-2-4。**17/17 PASS**・ネットワーク不要。2026-10-21 版 1.1 に合わせて改訂） | `cd76a2e7b07daaa765dfe56f842dd1a5e5fe8fecdae142cd506d55caa47e0fbc` | **★v1.9 作成・登録（2026-10-09）** |
 | `pipeline/SKILL.md` | Claude Science に読ませる**取得規約**（ゲート経由の義務・gold 探索の禁止・プラットフォーム改変の禁止） | `4fd1f0ae881680e3a5105e6e0edfe7c7241b3e294de2d0d35e4b97534e26d0b2` | **★v1.9 確定（2026-10-21。使用例の正解標的名を除去した版）。同日 Claude Science に公開（skill_id `skill_01Rtom9uXPpLbxeWkcyyaSas`・origin personal）し、読み戻した本文の SHA-256 が本値と一致することを確認** |
-| `pipeline/build_agent_view.py` | **エージェント用フォルダの作成**（§4-2-4 の ★2026-10-21。許可リスト方式・遮断リストは識別子のみ・作成時に 4 項目を検証） | `8936152bde91a0a23370355d65ee7e13fde72c3e22ac666a962d760c7416a854` | **★v1.9 作成・登録（2026-10-21）** |
-| `pipeline/layer_common.py` | **層の共通部品**（層内の順位正規化・母集団・HGNC の対応表・出力の形式）。正規化の**唯一の実装** | `f9c860bb852c316a55e7d178e3c424d15ab8fca85d43944f0c995a4aac889493` | **★v1.9 作成・登録（2026-10-21）** |
-| `pipeline/layer_L2_pathway.py` | **経路・相互作用層（L2）**。MAGMA 段と点数の段 | `f1ee469571762ef4da483125d7db08a96169fba22c3dab5fefb5d6169fd58e0a` | **★v1.9 作成・登録（2026-10-21）。登録前は実データで実行しない** |
+| `pipeline/build_agent_view.py` | **エージェント用フォルダの作成**（§4-2-4 の ★2026-10-21。許可リスト方式・遮断リストは識別子のみ・作成時に 4 項目を検証） | `b8ea6c5eb1dbfb5d55eb9f6a4f67cf289c66f54bcfdae2da0b3d7faaa55d48b7` | **★v1.9 作成・登録（2026-10-21）** |
+| `pipeline/layer_common.py` | **層の共通部品**（層内の順位正規化・母集団・HGNC の対応表・出力の形式）。正規化の**唯一の実装** | `72f2e001413b4dd961c648630fc63c27a47acb52db6be5129f7375cc776e9fcd` | **★v1.9 作成・登録（2026-10-21）** |
+| `pipeline/layer_L2_pathway.py` | **経路・相互作用層（L2）**。MAGMA 段と点数の段 | `539d9ceccce2470121bc03487f27239d6ba4a4434b5078b9848d85f916857a8b` | **★v1.9 作成・登録（2026-10-21）。登録前は実データで実行しない** |
 | `pipeline/layer_L3_expression.R` | **発現層（L3）**。DESeq2 1.52.0・apeglm 1.34.0（data.table 1.18.6.1・jsonlite 2.0.0 を使用） | `13e84750115999b5fc66ac212205cddd65d891830c6e6943f342dabad5fbbd79` | **★v1.9 作成・登録（2026-10-21）。登録前は実データで実行しない** |
 | `pipeline/test_layers_synthetic.py` | **L2・L3 の合成データテスト**（**26/26 PASS**・実データ不使用を引数監査で確認） | `922c714746501b2ec1fdb7deff2933055f155916e5e7d7cfa3349f546493cb6b` | **★v1.9 作成・登録（2026-10-21）** |
+| `pipeline/build_L1_corpus.py` | **L1 のコーパスを作る**（逐語の検索式・登録 ID が無いと本番検索しない・読む順番・全文 XML・封印） | `9d3432fbf7e05a57c949be46e79e633f4a50b6ec918ecfc308a0ac41f04a570e` | **★v1.9 作成・登録（2026-10-21）。登録前は件数の確認（count）以外を実行しない** |
+| `pipeline/jats_text.py` | 全文 XML から本文テキストを作る唯一の実装 | `a18c59e2834a5c26017940a9e02c621f1c0beea56ad76c52bfede755eec2828f` | **★v1.9 作成・登録（2026-10-21）** |
+| `pipeline/layer_L1_literature.py` | **文献層（L1）の点数**（1 件＝論文 1 報・照合・封印との突き合わせ） | `3160456b72b18ab0960c5659b20d8fa7968533ab8d177bad83fe8d23b7b70140` | **★v1.9 作成・登録（2026-10-21）** |
+| `pipeline/combine_layers.py` | **3 層の統合**（1/3 ずつ・分数で計算・感度分析 6 通り・層クローズ規則） | `fa19445795f731c2b01829bd34bd225bd33085bb19e48f9f6beeb8c326362d47` | **★v1.9 作成・登録（2026-10-21）** |
+| `pipeline/test_build_L1_corpus.py` | コーパス作成のテスト（模擬の通信のみ・**15/15 PASS**） | `be32558b33f6bc854337310b09bef067e811e91c13454c491e57bc853774aa63` | **★v1.9 作成・登録（2026-10-21）** |
+| `pipeline/test_layer_L1.py` | 文献層の点数のテスト（作り物の論文のみ・**13/13 PASS**） | `781a0c4e5b672107f94928171a9959d3cde65143a7ceb0ee16d173d24f02e1d4` | **★v1.9 作成・登録（2026-10-21）** |
+| `pipeline/test_combine_layers.py` | 統合のテスト（分数での独立計算と 1 桁残らず一致・**8/8 PASS**） | `6dcc1c04bf669ee3418daa00cd08b145d6acd48c4afb0567e6798fab94bc30cb` | **★v1.9 作成・登録（2026-10-21）** |
 | `eval/verify_manifest_vs_denylist.py` | **取得マニフェスト × deny-list の突合検証（URL照合付き）**（§4-2-3） | `e3a757a1dbb536b15ab590c3ff080057a4f29bce08c25958fc428a9f5b7736d5` | **★v1.6 で作成・登録** |
 | `eval/build_hgnc_alias_map.py` | **母集団・一般別名表の生成スクリプト**（§9-3。両者を同一 HGNC スナップショットから導出） | `481da96714ffc1d58d50f951d975dd6f31c2814f54e82aa3462c9c9e5ae3a436` | **★v1.8 作成・登録（2026-10-02）** |
 | `eval/universe_alias_provenance.json` | **HGNC 取得来歴**（URL・取得日時・source SHA-256・衝突規則 R1〜R4・除外統計） | `508a97f9d4d629c0210c49dd0293b433dabee2d5cc2c31c7d7df86251c86f367` | **★v1.8 作成・登録（2026-10-02）** |
