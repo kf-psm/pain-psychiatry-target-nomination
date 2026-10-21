@@ -56,19 +56,15 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-import xml.etree.ElementTree as ET
-try:                                    # 外部実体・実体の展開を禁じたパーサがあれば使う
-    from defusedxml.ElementTree import fromstring as _safe_fromstring
-except ImportError:                     # 無ければ標準のパーサ。実体宣言を含む XML は拒否する（下の jats_to_text）
-    _safe_fromstring = None
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Callable
+from typing import Callable
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from retrieval_gate import (DEFAULT_DENYLIST, GATE_VERSION, GateError,  # noqa: E402
                             RetrievalGate, assert_gated, load_corpus)
+from jats_text import RENDERER_VERSION, jats_to_text  # noqa: E402  本文の作り方は 1 か所だけ
 
 SCRIPT_VERSION = "build_L1_corpus/1.0"
 
@@ -332,98 +328,6 @@ def cmd_search(out_dir: Path, osf_registration: str, denylist: Path) -> dict:
     return snap
 
 
-# ---------------------------------------------------------------- 全文 XML → 本文テキスト
-
-_SKIP_TAGS = {"ref-list", "ack", "fn-group", "notes", "glossary"}
-
-
-def _local(tag: Any) -> str:
-    return tag.rsplit("}", 1)[-1] if isinstance(tag, str) else ""
-
-
-def _text(el: ET.Element) -> str:
-    return re.sub(r"\s+", " ", "".join(el.itertext())).strip()
-
-
-def jats_to_text(xml_bytes: bytes) -> str:
-    """JATS XML から本文テキストを作る。
-
-    - 題名・抄録・本文（節の見出しは `## `）・図表の説明・表の中身・付録を含める
-    - 参考文献リスト・謝辞・脚注は含めない（一次データではないため）
-    - 斜体（`<italic>`）などの書式要素の中の文字はそのまま残る（試走で PMC の本文テキストから
-      斜体の遺伝子記号が抜け落ちたのはこの点。XML なら抜けない）
-    """
-    if _safe_fromstring is not None:
-        root = _safe_fromstring(xml_bytes)
-    else:
-        if b"<!ENTITY" in xml_bytes:
-            raise CorpusError("実体宣言（<!ENTITY）を含む XML は読みません（安全のため）")
-        root = ET.fromstring(xml_bytes)
-    out: list[str] = []
-
-    title = root.find(".//{*}article-meta/{*}title-group/{*}article-title")
-    if title is None:
-        title = root.find(".//{*}article-title")
-    if title is not None:
-        out.append("# " + _text(title))
-
-    for ab in root.findall(".//{*}article-meta/{*}abstract"):
-        out.append("## Abstract")
-        _walk(ab, out, level=2)
-
-    body = root.find(".//{*}body")
-    if body is not None:
-        _walk(body, out, level=1)
-    for fg in root.findall(".//{*}floats-group"):
-        _walk(fg, out, level=1)
-    back = root.find(".//{*}back")
-    if back is not None:
-        for child in back:
-            if _local(child.tag) not in _SKIP_TAGS:
-                _walk(child, out, level=1)
-    return "\n".join(x for x in out if x.strip()) + "\n"
-
-
-def _walk(el: ET.Element, out: list[str], level: int) -> None:
-    for child in el:
-        t = _local(child.tag)
-        if t in _SKIP_TAGS:
-            continue
-        if t == "sec" or t == "app":
-            ttl = child.find("{*}title")
-            if ttl is not None and _text(ttl):
-                out.append("#" * min(level + 1, 6) + " " + _text(ttl))
-            _walk(child, out, level + 1)
-        elif t == "title":
-            continue                      # 見出しは sec の処理で出した
-        elif t == "p":
-            out.append(_text(child))
-        elif t in ("fig", "table-wrap"):
-            lab = child.find("{*}label")
-            cap = child.find("{*}caption")
-            head = "[" + (_text(lab) if lab is not None else t) + "]"
-            out.append(head + (" " + _text(cap) if cap is not None else ""))
-            for tr in child.iter():
-                if _local(tr.tag) == "tr":
-                    cells = [_text(c) for c in tr if _local(c.tag) in ("td", "th")]
-                    if any(cells):
-                        out.append(" | ".join(cells))
-            for fn in child.iter():
-                if _local(fn.tag) == "table-wrap-foot":
-                    out.append(_text(fn))
-        elif t in ("list", "boxed-text", "disp-quote", "statement", "def-list"):
-            _walk(child, out, level)
-        elif t in ("list-item", "def-item"):
-            _walk(child, out, level)
-        elif t == "supplementary-material":
-            cap = child.find("{*}caption")
-            if cap is not None:
-                out.append("[Supplementary] " + _text(cap))
-        else:
-            if len(child):
-                _walk(child, out, level)
-
-
 # ---------------------------------------------------------------- fetch
 
 def load_snapshot(out_dir: Path) -> dict:
@@ -500,7 +404,14 @@ def cmd_fetch(out_dir: Path, denylist: Path, limit: int | None = None) -> dict:
             done["unavailable"] += 1
             time.sleep(SLEEP_BETWEEN)
             continue
-        text = jats_to_text(body)
+        try:
+            text = jats_to_text(body)
+        except Exception as e:                   # 壊れた XML・実体宣言つき XML は本文にしない（基準 4③ と同じ扱い）
+            _append_index(out_dir, {**base, "status": "unavailable", "url": url, "http_status": status,
+                                    "parse_error": f"{type(e).__name__}: {e}"})
+            done["unavailable"] += 1
+            time.sleep(SLEEP_BETWEEN)
+            continue
         xml_p = out_dir / "fulltext" / f"{pmid}.xml"
         txt_p = out_dir / "fulltext" / f"{pmid}.txt"
         xml_p.write_bytes(body)
@@ -508,7 +419,7 @@ def cmd_fetch(out_dir: Path, denylist: Path, limit: int | None = None) -> dict:
         _append_index(out_dir, {**base, "status": "ok", "url": url, "http_status": status,
                                 "xml_sha256": sha256_bytes(body), "xml_bytes": len(body),
                                 "txt_sha256": sha256_bytes(text.encode("utf-8")),
-                                "n_chars": len(text), "renderer": SCRIPT_VERSION})
+                                "n_chars": len(text), "renderer": RENDERER_VERSION})
         done["ok"] += 1
         time.sleep(SLEEP_BETWEEN)
 

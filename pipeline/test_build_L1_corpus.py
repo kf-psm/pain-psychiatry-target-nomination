@@ -262,7 +262,7 @@ def main() -> None:
     except Exception:
         ok13 = True
     rec("B13 実体宣言を含む XML は読まない", ok13,
-        "defusedxml を使用" if B._safe_fromstring else "標準パーサ＋実体宣言の拒否")
+        "defusedxml を使用" if __import__("jats_text")._safe_fromstring else "標準パーサ＋実体宣言の拒否")
 
     n_fail = sum(1 for _, ok, _ in results if not ok)
     print("\n" + "=" * 66)

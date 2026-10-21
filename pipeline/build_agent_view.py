@@ -17,6 +17,8 @@ build_agent_view.py — Claude Science に見せる「エージェント用フ�
   pipeline/test_retrieval_gate.py   その単体テスト
   pipeline/SKILL.md                 Claude Science に読ませる取得規約
   eval/denylist_filter.py           遮断の本体（正規化の唯一の実装）
+  pipeline/layer_L1_literature.py   主張の照合（check のみ動く。2026-10-21 追加）
+  pipeline/jats_text.py             全文 XML から本文テキストを作る部品（照合が使う）
   eval/denylist_gold_sources.txt    ★**識別子の行だけ**（注記をすべて削る）
   AGENT_VIEW.json                   作成元コミット・各ファイルの SHA-256・検証結果
 
@@ -25,7 +27,7 @@ build_agent_view.py — Claude Science に見せる「エージェント用フ�
      読み取れるものと**完全に同一**（遮断の働きが 1 件も変わらない）
   2. 注記を削った遮断リストに `#` が 1 文字も残っていない
   3. フォルダの中身が許可リストと完全に一致する
-  4. コード・スキル 4 ファイルが repo の作業ツリーとバイト単位で同一
+  4. コード・スキルのファイル（COPY_VERBATIM）が repo の作業ツリーとバイト単位で同一
 
 ⚠️ このスクリプトは `eval/gold_set.csv` を**開かない**（開くと事前登録の
    停止規則〔gold を読むプロセスの起動回数〕の計数対象になるため）。
@@ -66,6 +68,11 @@ COPY_VERBATIM = [
     "pipeline/test_retrieval_gate.py",
     "pipeline/SKILL.md",
     "eval/denylist_filter.py",
+    # 2026-10-21 追加：エージェントが 1 報ごとに主張の照合（check）を自分で走らせるため。
+    # 検索・取得をする build_L1_corpus.py は**置かない**（取得の手段をエージェントに渡さない）。
+    # layer_L1_literature.py の score は母集団ファイルと pandas を要するのでここでは動かない（check だけが動く）
+    "pipeline/layer_L1_literature.py",
+    "pipeline/jats_text.py",
 ]
 DENYLIST = "eval/denylist_gold_sources.txt"
 ALLOWED = set(COPY_VERBATIM) | {DENYLIST, "AGENT_VIEW.json"}
