@@ -127,23 +127,23 @@ recall@50   = 0.600 (12/20)  random=0.00250 p=1.77e-27 | OT=0.000 diff=+0.600 [+
 `recall_at_k.py` は実行のたびに gold set・コード・入力の **SHA-256** をレポートJSONに
 記録する。**事前登録時のハッシュと一致すること**をもって、事後改変が無かったことを示す。
 
-現在の凍結対象ハッシュ:
+現在の凍結対象ハッシュ（2026-10-22 に現物から再計算。`gold_set.csv` の行は登録文書の登録値。現物との照合は登録当日の手順で 1 回だけ行う）:
 
 ```
-gold_set.csv                    06adf91b3e35c017fb9675ad80a7b3cd5745bdc440141c36d0e153711f15beb5
-recall_at_k.py                  54bf2168b968db04e581c823d57a84f85842d06e3f2fb7b17180d151ce04d71a
-opentargets_baseline.py         130d5bb2b0cf0437996a4eb7ece288818b9efd76825fce5f5f9e81d2c2ac83f5
-validate_ranking.py             553036e773b489f9b30f953e3a376966ee69a8d03a2987da56391fa06027a51a
-denylist_gold_sources.txt       7f4751dcc6c65e2b6492894989b4556747b78a0410aa2cf8abce62c7569423f1
-audit_gold_contamination.py     f4cd97ea19796fd04fee17e4bcebdec1b6580be99ee62c516b1be477eabad52d
-verify_manifest_vs_denylist.py  2a1f3be624854028d855cadbeed1bcef6eee0785408b424342ae7ec233ebac77
-frozen/opentargets_baseline_26.06.csv  8ce95928ca0ad2370f4b9aa274fe07971fcf0db38a18747552735bfc97044a40
+gold_set.csv                                 06adf91b3e35c017fb9675ad80a7b3cd5745bdc440141c36d0e153711f15beb5
+recall_at_k.py                               197f470253051603a5fab1dea2fceca403cb6475596e630cbf471aed7e531a17
+opentargets_baseline.py                      130d5bb2b0cf0437996a4eb7ece288818b9efd76825fce5f5f9e81d2c2ac83f5
+validate_ranking.py                          553036e773b489f9b30f953e3a376966ee69a8d03a2987da56391fa06027a51a
+denylist_gold_sources.txt                    7f4751dcc6c65e2b6492894989b4556747b78a0410aa2cf8abce62c7569423f1
+audit_gold_contamination.py                  63e2d2983d16702cc944839910380ef5aa26f53920c3d1f3d5a1b8d193e3f978
+verify_manifest_vs_denylist.py               e3a757a1dbb536b15ab590c3ff080057a4f29bce08c25958fc428a9f5b7736d5
+check_registered_hashes.py                   c00b60be80b82854320f507808c32b62ba752ef3042fc78a6a00b96198499fbf
+frozen/opentargets_baseline_26.06.csv        8ce95928ca0ad2370f4b9aa274fe07971fcf0db38a18747552735bfc97044a40
+frozen/opentargets_baseline_26.06_meta.json  723f697792645013f89aa70c1886aba0df42e7573153b7fbc22764a79cbaae71
 ```
 
-> ⚠️ 上記ハッシュは事前登録文書 **v1.3 時点**のものであり、`recall_at_k.py` /
-> `opentargets_baseline.py` / `validate_ranking.py` は **§8-1 の改修 R1〜R13 で変更予定**である。
-> **変更後は必ずハッシュを再計算し、事前登録文書 §8 と本 README の両方を更新する（改修 R7）。**
-> **正典は事前登録文書であり、本 README と食い違った場合は事前登録文書側が正である。**
+> 正典は OSF 登録文の §10-1（全ファイルの SHA-256 を載せる）である。本 README と食い違った場合は登録文が正である。
+> 登録文に載っているかの照合は `python eval/check_registered_hashes.py --draft <登録文>` で行う（README・gold_set.csv は照合の対象外）。
 
 ## パイプライン側の取得ゲート（`pipeline/`）
 

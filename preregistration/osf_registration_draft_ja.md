@@ -241,11 +241,11 @@ Design. This is an entirely in-silico, secondary-data study using public resourc
 (PubMed / PMC OA, Open Targets, HGNC, NCBI gene2pubmed, public scRNA-seq / snRNA-seq and
 GWAS). An LLM multi-agent pipeline (driven by Anthropic Claude) mines a citation-verified
 literature corpus, builds a cross-database target map (UniProt / Reactome / ChEMBL / GEO /
-ClinVar), re-analyses pain-side (DRG, spinal dorsal horn) and psychiatric-side (human
-cortex) single-cell data for direction-concordance, and emits a single ranking over the
+ClinVar), re-analyses pain-side (mouse DRG) and psychiatric-side (human
+cortex) single-nucleus data for direction-concordance, and emits a single ranking over the
 protein-coding gene universe. Species differ between the two sides: the pain-side
-single-cell data comprise human DRG plus rodent (mouse) DRG and spinal dorsal horn
-datasets, and no human spinal dorsal horn single-cell data are used; the psychiatric side
+single-nucleus data are mouse DRG from a nerve-injury model only, and no human pain-side
+single-cell data and no spinal dorsal horn data are used; the psychiatric side
 is human cortex. Cross-side direction-concordance therefore depends on ortholog mapping,
 which we state as a limitation. Blinding is impossible: a single PI develops, runs and
 reports the analysis. Procedural controls (a fixed calendar freeze date, capped evaluation
@@ -266,15 +266,17 @@ Relation to prior work. Multi-agent LLM systems for therapeutic hypothesis gener
 target discovery, citation-verifying literature agents, and benchmarking of LLM target
 rankings against Open Targets by top-K recovery of known targets have all been reported
 previously. In particular, TargetBench 1.0 has already compared a panel of LLMs — including
-Claude-Opus-4 — against Open Targets by top-K recovery of known clinical targets over an
+Claude-Opus-4 — against Open Targets by how many known clinical-stage targets they
+recover in their top K (precision at top K) over an
 HGNC protein-coding gene universe of comparable size to the one used here. This project
 does not claim any of these as new. Its increments are (i) the controlled conditions — a
 publicly registered analysis plan fixed before any ranking is generated, a deny-list of the
 evidence sources behind the held-out set whose identifiers are published in full, exact
 inference, and a stopping rule — and (ii) the application domain, the pain-psychiatry
 comorbid pair (a co-occurring pair of conditions rather than a single disease) evaluated
-across peripheral and central human tissue (human DRG and human cerebral cortex), with
-rodent (mouse) DRG and spinal dorsal horn data as additional pain-side input.
+across peripheral and central tissue and across species (mouse DRG in a nerve-injury
+model on the pain side, human cerebral cortex from patients with major depressive
+disorder on the psychiatric side, linked by one-to-one orthologs).
 
 Limits stated up front. Isolation from an LLM's pre-training corpus is impossible in
 principle. "Held-out" here means held out from the pipeline-construction corpus only, so
@@ -308,11 +310,11 @@ Registered Report.
 Open Targets、HGNC、NCBI gene2pubmed、公開 scRNA-seq / snRNA-seq、公開 GWAS）。
 LLM マルチエージェント（Anthropic Claude を駆動核とする）が引用検証付きの文献コーパスを
 マイニングし、cross-database の標的マップ（UniProt / Reactome / ChEMBL / GEO / ClinVar）を
-構築し、疼痛側（後根神経節・脊髄後角）と精神側（ヒト大脳皮質）の単一細胞データを
+構築し、疼痛側（マウス後根神経節）と精神側（ヒト大脳皮質）の単一核データを
 同一パイプラインで再解析して方向一致を検証し、protein-coding gene の母集団に対する
-ランキングを 1 本だけ出力する。**両側で種が異なる**——疼痛側の単一細胞データは
-**ヒト後根神経節に加えて齧歯類（マウス）の後根神経節・脊髄後角**を含み、**ヒトの脊髄後角の
-単一細胞データは用いない**。精神側はヒト大脳皮質である。したがって両側の方向一致は
+ランキングを 1 本だけ出力する。**両側で種が異なる**——疼痛側の単一核データは
+**マウス後根神経節の神経損傷モデルのみ**であり、**ヒトの疼痛側の単一細胞データと
+脊髄後角のデータは用いない**。精神側はヒト大脳皮質である。したがって両側の方向一致は
 **オルソログ写像を介した比較に依存する**。この点を限界として明記する。単独 PI が開発・実行・執筆をすべて担うため**盲検化は
 行えない**。凍結日の暦日固定・評価実行回数の上限・コードのハッシュ凍結・ログの全件寄託
 という手続き的統制でこれを代替し、その**限界も含めて**明示する。なお課題名の
@@ -330,12 +332,12 @@ held-out とした既知の共有標的 20 件を、凍結済み Open Targets ba
 文献エージェント、および LLM の標的ランキングを Open Targets に対し「上位 K 件での既知標的の
 回収」で評価するベンチマークは、**いずれも既に報告されている。** とりわけ **TargetBench 1.0**
 は、**Claude-Opus-4 を含む複数の LLM と Open Targets を、本研究とほぼ同規模の HGNC
-protein-coding 遺伝子の母集団上で「上位 K 件の既知臨床標的の回収率」により比較済み**である。
+protein-coding 遺伝子の母集団上で「上位 K 件に既知の臨床段階標的をどれだけ回収できるか（precision at top K）」により比較済み**である。
 **本研究はこれらを新規とは主張しない。** 本研究の増分は (i) **統制条件**——ランキングを 1 本も
 生成する前に公開登録された解析計画、held-out の根拠文献の deny-list（識別子を全件公開する）、
 厳密検定、停止規則——と、(ii) **適用領域**——単一疾患ではなく**併存する 2 疾患**という問いを、
-ヒトの末梢組織（後根神経節）と中枢組織（大脳皮質）にまたがって評価する疼痛×精神の
-併存ペア（疼痛側の追加入力として**齧歯類（マウス）の後根神経節・脊髄後角**データを用いる）——の 2 点に限られる。
+末梢組織と中枢組織、さらに種をまたいで評価する疼痛×精神の併存ペア（疼痛側は**マウス後根神経節の
+神経損傷モデル**、精神側は**ヒト大うつ病患者の大脳皮質**。1 対 1 オルソログで結ぶ）——の 2 点に限られる。
 
 限界を先に述べる。**LLM の事前学習コーパスからの隔離は原理的に不可能である。** 本研究の
 "held-out" は**パイプライン構築コーパスからの隔離に限定**され、主張は「公開情報からの
@@ -617,7 +619,7 @@ deny-list の遮断機構は登録時点で実装されていない。したが�
 |---|---|---|
 | マルチエージェント LLM による標的探索・創薬仮説生成 | Co-Scientist（*Nature* 2026, `10.1038/s41586-026-10644-y`）／Robin（*Nature* 2026, `10.1038/s41586-026-10652-y`）／Biomni（`10.1101/2025.05.30.656746`） | **新規と主張しない** |
 | 引用検証を行う文献エージェント | PaperQA2（`10.48550/arXiv.2409.13740`） | **新規と主張しない** |
-| LLM ランキング × Open Targets を「上位 K 件の既知標的回収率」で比較するベンチマーク | TargetBench 1.0（*Sci Rep* 2026, `10.1038/s41598-026-47765-3`／preprint `10.1101/2025.08.06.668866`） | **新規と主張しない**。母集団規模（HGNC protein-coding ≒ 19,291）も本研究とほぼ同一 |
+| LLM ランキング × Open Targets を「上位 K 件での既知標的の回収」で比較するベンチマーク | TargetBench 1.0（*Sci Rep* 2026, `10.1038/s41598-026-47765-3`／preprint `10.1101/2025.08.06.668866`） | **新規と主張しない**。母集団規模（HGNC protein-coding ≒ 19,291）も本研究とほぼ同一 |
 | held-out 既知正例による順位法の較正 | ENDEAVOUR（*Nat Biotechnol* 2006, `10.1038/nbt1203`）以来の leave-one-out | **新規と主張しない** |
 | 多層証拠の triangulation | Lawlor, Tilling & Davey Smith（*IJE* 2016, `10.1093/ije/dyw314`） | **新規と主張しない** |
 | 疼痛モデル×ストレスモデル間の経路レベルの方向一致 | Descalzi et al.（*Sci Signal* 2017, `10.1126/scisignal.aaj1549`） | 概念・結論は既出。**残る差分は適用単位のみ**——疼痛側を**マウス後根神経節の神経損傷モデル**（GSE154659。SpNT / ScNT / Crush vs Naive）、精神側を**ヒト MDD 患者の大脳皮質 snRNA-seq**（GSE144136）とし、**種をまたいで（HCOP 1 対 1 オルソログ）末梢と中枢を同一パイプラインで結ぶ**組合せ。**⚠️ ヒトの疼痛側単一細胞データは用いない**。したがって差分は「両側をヒト化したこと」でも「ヒト末梢とヒト中枢を結ぶこと」でもなく、**「動物の疼痛モデルの末梢組織と、患者の中枢組織を結ぶこと」**である（Descalzi らは疼痛モデルとストレスモデルの双方がマウスの脳）。★2026-10-16：発現層の入力確定（2026-10-02）に合わせて事実を訂正した。**旧文言の「ヒト末梢（DRG）とヒト中枢（皮質）を同一パイプラインで結ぶこと」は、実際の入力と合わない** |
@@ -640,9 +642,9 @@ deny-list の遮断機構は登録時点で実装されていない。したが�
      ランキングを 1 本も生成する前に公開登録された解析計画、**根拠文献の deny-list の識別子を
      全件公開すること、および §4-7 の事後の文字列監査**、厳密（exact）検定、停止規則、
      全ランキングの無条件寄託。**B では「隔離」という語を用いない。**
-2. **適用領域** — 疼痛×精神の併存ペアを、ヒトの末梢組織（DRG）と中枢組織（大脳皮質）に
-   またがって評価すること。**ただし疼痛側の単一細胞データには齧歯類（マウス）の後根神経節・
-   脊髄後角が含まれ、種横断の比較を含む**（§5-2 の限界 callout）。
+2. **適用領域** — 疼痛×精神の併存ペアを、末梢組織（疼痛側：**マウス**後根神経節の神経損傷モデル）と
+   中枢組織（精神側：**ヒト** MDD 患者の大脳皮質）にまたがって、**種をまたいで（HCOP 1 対 1 オルソログ）**評価すること
+   （**ヒトの疼痛側単一細胞データと脊髄後角データは用いない**。§5-2 の限界 callout）。
 
 > [!note] 🔴 **本節の増分 1・2 と、Description（§2-1・§2-2）の増分 (i)・(ii) の関係**
 > **Description ではこれを要約して (i)・(ii) として記載する。** すなわち Description の増分 (i) は
@@ -660,6 +662,7 @@ deny-list の遮断機構は登録時点で実装されていない。したが�
 > [!warning] 以下は 2026-08-31 の文献調査報告からの転記であり、**PDF は中央ライブラリに未所蔵**である。
 > DOI は調査時に CrossRef 照合されたと報告されているが、**PI 自身は原典を確認していない。**
 > 登録本文に載せるかどうかは PI が判断し、**載せる場合は登録前に原典照合する。**
+> **★2026-10-22 照合済み（Claude Code）**：4 件とも CrossRef で著者・誌名・年・巻・頁を照合し一致。**Maitra の論文番号は 2929 ではなく 2912**（訂正済み）。GSE246443 は GEO の題名が Chawla 2025 の論題と一致（snATAC-seq・dlPFC BA9）、GSE213982 は GEO で PMID 37217515（Maitra 2023）に紐づき試料 38、本文（PMC10203145）に「20 female subjects with MDD and 18 neurotypical female controls」。**登録本文に含めるかどうかは未決（PI）。**
 
 - Vitali E et al. *Int J Mol Sci* 2025;26(19):9382, `10.3390/ijms26199382` — MDD と併存疾患に共有される
   低グレード炎症のナラティブレビュー
@@ -667,7 +670,7 @@ deny-list の遮断機構は登録時点で実装されていない。したが�
   自己免疫疾患の共有炎症経路（PRISMA 準拠 SR）
 - Chawla A, Turecki G et al. *Nat Genet* 2025;57(8):1890-1904, `10.1038/s41588-025-02249-4` —
   MDD の snATAC-seq（GEO **GSE246443**、dlPFC BA9）。**エピゲノム層の候補リソース**
-- Maitra M et al. *Nat Commun* 2023;14:2929, `10.1038/s41467-023-38530-5` — **GSE213982**、
+- Maitra M et al. *Nat Commun* 2023;14:2912, `10.1038/s41467-023-38530-5` — **GSE213982**、
   **女性 38 名**（MDD 20・対照 18）dlPFC。現行の GSE144136（Nagy 2020, **男性のみ**）の
   性別偏りを補いうる候補
 
@@ -1001,7 +1004,7 @@ python eval/audit_gold_contamination.py <清書版を置いたフォルダ> --ou
 
 | 項目 | 事前固定する内容 |
 |---|---|
-| 出力形式 | `symbol`（**HGNC 公式シンボル・大文字・重複禁止**）, `score`（float・高いほど上位）, 任意列 `ensembl_id` / `evidence_layers` / `provenance_id` |
+| 出力形式 | `symbol`（**HGNC 公式シンボル・重複禁止。照合は大文字に正規化して行う**）, `score`（float・高いほど上位）, 任意列 `ensembl_id` / `evidence_layers` / `provenance_id` |
 | **出力パス（逐語固定）** | **`out/pipeline_ranking.csv`。この名前以外で書き出さない**（別名で書くと universe 全件 CSV が汚染監査の走査対象に残り、報告値が一意に定まらなくなる） |
 | 出力範囲 | **母集団（universe）の全遺伝子にスコアを与える**。証拠が無い遺伝子は `score = 0`。行を落とさない |
 | 契約チェック | `eval/validate_ranking.py` を通過しないランキングは評価に投入しない。重複 ID・NaN score・全件同値はエラー停止。**（2026-08-11 に判明した既知欠陥 2 件は 2026-10-02 に改修済み。下記 callout）** |
@@ -1019,7 +1022,7 @@ python eval/audit_gold_contamination.py <清書版を置いたフォルダ> --ou
 > | (b) | **大小文字検査が公式シンボルの綴りと矛盾する** | `lower = (s != s.str.upper()).sum()` により小文字を含むシンボルを ERROR とするが、HGNC の公式シンボルには **`C1orf112` 型**が多数ある |
 >
 > **解消手段（2026-10-02 実施済み）**：改修 **R11(i)** 例外表から自己写像キーを除去／**R11(ii)**
-> 大小文字検査を廃止し **universe の公式シンボルとの厳密照合**に置換（`--fix-case` は廃止）。
+> 大小文字検査を廃止し **universe の公式シンボルとの厳密照合（大文字に正規化したうえでの完全一致）**に置換（`--fix-case` は廃止）。
 > **加えて、改修 R14（`eval/test_smoke_full_universe.py` による universe 全件スモークテスト）の
 > 通過を v2 登録の阻止要件とする**（未確定 #16）。**★2026-10-09 達成：10/10 PASS。**
 > **同テストは合成 gold を用い `gold_set.csv` を開かない**（§7-6 の計数対象外）。
@@ -1094,8 +1097,8 @@ python eval/audit_gold_contamination.py <清書版を置いたフォルダ> --ou
 > `PGC_UKB_depression_genome-wide.txt` は 23andMe を含まないため契約は要らない。上位 1 万 SNP のファイルは**取得していない**。
 
 > [!note] **「Reactome 11,788 遺伝子」との差について**：2026-10-02 に記録した 11,788 は Reactome のヒト行に現れる **Entrez ID の総数**であり、
-> 母集団（Approved × protein-coding 19,299）に絞ると **11,327** になる（HGNC で記号に対応がつくもの 11,360 のうち、
-> protein-coding 11,331・それ以外 29 を除いた値）。**L2 の評価可能範囲は母集団内の値で書く。**
+> 母集団（Approved × protein-coding 19,299）に絞ると **11,327** になる（HGNC で記号に対応がつくもの 11,360 → うち protein-coding 11,331 →
+> うち母集団に含まれるもの 11,327。★2026-10-22 訂正：旧文面「それ以外 29 を除いた値」は引き算が合わなかった）。**L2 の評価可能範囲は母集団内の値で書く。**
 
 **L1 のコーパスの作り方（逐語。2026-10-21 PI 確定）**
 
@@ -1324,7 +1327,7 @@ HCOP の取得元は `https://storage.googleapis.com/public-download-files/hcop/
 
 ### 6-5. 母集団（universe）
 
-- **出所**：HGNC complete set。**フィルタ規則**：`locus_group = "protein-coding gene"`
+- **出所**：HGNC complete set（`hgnc_complete_set.txt`。取得 2026-10-02T01:54:16Z・45,140 行・SHA-256 91d0ad20c34f26fb12c8cce3f80a65a6fc694f3a508040b19f6bfa29ae0d889e。来歴は `eval/universe_alias_provenance.json`。★2026-10-22 追記）。**フィルタ規則**：`locus_group = "protein-coding gene"`
 - **参考値 N = 19,299**（2026-08-11 取得）→ 期待 recall@50 ≒ **0.00258**、期待 recall@100 ≒ **0.00515**
 - **確定値・取得日・HGNC リリースは登録時に記載する（未確定 #3。【v2 登録の阻止要件】）。**
   `eval/universe_protein_coding.txt` を作成し SHA-256 を登録する。
@@ -1339,7 +1342,7 @@ HCOP の取得元は `https://storage.googleapis.com/public-download-files/hcop/
 
 ### 6-6. ID 正規化（名寄せ）
 
-- 参照元は **HGNC**（`rest.genenames.org`）。公式シンボル・大文字に統一する。
+- 参照元は **HGNC complete set**（§6-5 と同じ取得物）。公式シンボルに統一し、照合は大文字に正規化して行う（`C1orf112` のように小文字を含む公式記号も、大文字でないことを理由に誤りとしない。★2026-10-22 訂正：旧文面「大文字に統一する」は R11(ii) と紛らわしかった）。
 - **適用規則の順序**：公式シンボル優先 → 曖昧別名は改名しない → 一般表による改名 → 改名衝突は取り消し。
 - **一般表 `eval/hgnc_alias_map.tsv` と生成スクリプトは未作成（未確定 #14。【v2 登録の阻止要件】）。**
   現行の `KNOWN_ALIASES` は、**自己写像 `IL6R`→`IL6R` を除く全エントリの写像先が gold 20 標的**
@@ -2424,7 +2427,7 @@ AST 抽出して検索語を組み立てる以上、**#14／R11 による例外�
 - [ ] 🔴 **Description（英文・和文）が、疼痛側 single-cell に齧歯類データが含まれること・
       ヒトの脊髄後角データを用いないことを開示していることを確認した。**
       増分 (ii) の「ヒトの末梢組織と中枢組織」が**ヒト DRG とヒト大脳皮質**を指すと読めることも確認した
-- [ ] 🔴 **種横断であることの限界**（「疼痛側の脊髄後角は齧歯類データであり、方向一致の解釈は
+- [ ] 🔴 **種横断であることの限界**（「疼痛側はマウス後根神経節のデータであり、方向一致の解釈は
       オルソログ写像を介した比較に依存する」）**を、§5-2 の限界 callout・Methods・Discussion に
       明記した**
 - [ ] **Description（英文・和文）に TargetBench 1.0 を名指しで記載していることを確認した。**
@@ -2437,6 +2440,7 @@ AST 抽出して検索語を組み立てる以上、**#14／R11 による例外�
       含まれない："Advancing target discovery through disease-specific integration of multi-modal
       target identification models and comprehensive benchmarking system"。
       **本文中で当該名称が使われているかを PI が原典で確認する**）
+      **★2026-10-22 Claude Code が原典（PMC13230693 の全文）で照合**：名称は本文に "Target Identification Benchmark (TargetBench 1.0)" として 14 回出現。(1) LLM 群と Open Targets の比較あり (2) Claude-Opus-4 を含む (3) "19,291 protein-coding genes annotated in the HGNC database" (4) 指標は **precision at top K**（上位 K 件のうち臨床段階標的の割合）。Description の「回収率」は recall と読めるため、英文・和文とも「上位 K 件にどれだけ回収できるか（precision at top K）」に直した。名称を削る fallback は不要。§4-4 の DOI 9 件も CrossRef／arXiv で照合し一致。
 - [ ] **#18：`補遺_recoverable判定記録.md` を作成した**（作成できない場合は §7-5 に
       「判定手続きが再現不能である」という限界を明記した）
 - [ ] **§9-4「アクセス済みデータの一覧」を登録時点の状態に更新した**（未取得のものは「未実施」のまま残す）

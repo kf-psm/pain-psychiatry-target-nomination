@@ -1,0 +1,44 @@
+kind	code	value	note
+gold	G01	PDE7A	
+gold	G02	OPRK1	
+gold	G03	GRIN2B	
+gold	G04	NLRP3	
+gold	G05	TDO2	
+gold	G06	DRD2	
+gold	G07	BDNF	
+gold	G08	TNF	
+gold	G09	SLC6A4	
+gold	G10	ACP5	
+gold	G11	OPRM1	
+gold	G12	STAT3	
+gold	G13	P2RX7	
+gold	G14	CCR2	
+gold	G15	IDO1	
+gold	G16	KMO	
+gold	G17	IL1B	
+gold	G18	NTRK2	
+gold	G19	IL6	
+gold	G20	FKBP5	
+source	S01	32849076;PMC7412934;10.3389/fpsyg.2020.01825	遮断リストの項目 2
+source	S02	36295852;PMC9611722;10.3390/metabo12100950	遮断リストの項目 17
+source	S03	40822041;PMC12350550;10.2147/NDT.S534938	遮断リストの項目 16
+source	S04	10.1101/2025.01.07.631709;40976404;10.1016/j.bbi.2025.106119	遮断リストの項目 10c
+source	S05	35690777;PMC9188197;10.1186/s12974-022-02503-0	遮断リストの項目 5
+source	S06	10.1101/2024.11.01.621278;41166420;PMC12595449;10.1073/pnas.2517405122	遮断リストの項目 10
+source	S07	29993042;PMC6135748;10.1038/s41386-018-0115-8	遮断リストの項目 15
+source	S08	11920428;10.1002/art.10103	遮断リストの項目 11
+source	S09	39283715;PMC11487153;10.1093/ijnp/pyae040	遮断リストの項目 8
+source	S10	24008352;PMC3895239;10.1038/npp.2013.236	遮断リストの項目 13
+source	S11	36944982;PMC10031944;10.1186/s12974-023-02765-2	遮断リストの項目 6
+source	S12	41247667;PMC12804574;10.1007/s40122-025-00795-7	遮断リストの項目 4
+source	S13	22748562;PMC3519938;10.1016/j.smrv.2012.03.003	遮断リストの項目 14
+source	S14	38642324;PMC12454246;10.1007/s11302-024-10007-0	遮断リストの項目 9
+source	S15	25857253;10.1016/j.neubiorev.2015.03.014	遮断リストの項目 3
+source	S16	41112684;PMC12531203;10.3389/fnmol.2025.1675814	遮断リストの項目 12
+source	S17	24335193;PMC3880465;10.1124/pr.113.008144	遮断リストの項目 1
+source	S18	30356873;PMC6190863;10.3389/fpsyt.2018.00442	遮断リストの項目 7
+sealed_text	X01	「AII」「HSF」「DIF」など他の意味と衝突する短い語が多い（下書き §4-7 の HGNC 別名の例）	
+sealed_text	X02	（「TNFの発現」は検出、`TNFRSF1A` / `GRIN2A` / `IL6ST` は非検出）（下書き §4-7 の語境界の例）	
+sealed_text	X03	KNOWN_ALIASES に "IL6R": "IL6R" が含まれ、…現行の公式 protein-coding シンボル IL6R を含むランキングは ERROR になる（下書き §6-3 の既知欠陥 (a)）	
+sealed_text	X04	TNF, IL6, IL1B, TLR4, NFKB1, P2RX7, CCL2, TSPO, AIF1, CX3CR1, C1QA, C1QB（12 遺伝子。下書き §9-5 申告 1 ④）	
+sealed_text	X05	加えて CCL2 は gold 標的 CCR2 のリガンドであり、無関係ではない（下書き §9-5 申告 1 ④）	
