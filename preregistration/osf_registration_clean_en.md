@@ -1,7 +1,7 @@
 ---
 title: OSF登録文_清書_en
 aliases:
-  - OSF 登録文（清書・英語）
+  - OSF 登録文（清書・英語・全訳）
 creation date: 2026-10-22
 modification date: 2026-10-22
 tags:
@@ -10,28 +10,19 @@ tags:
   - 事前登録
 ---
 
-# OSF 登録文（清書・英語・全訳）
+# OSF 登録文（清書・英語・全訳・節の順の全文）
 
 > [!summary] このノートの位置づけ
-> [[OSF登録文_清書_ja]]（日本語の清書）の全訳。6 部に分けて英訳し、日本語版と SHA-256・パス・符号・コマンド行が一致することを機械的に確かめた。下書きの作業指示・査読用メモ・選ばなかった分岐を除き、正解標的と根拠文献の名前を符号（G01〜G20・S01〜S18・X01〜X05）で伏せてある。
-> - **貼るのは各欄のコードブロックの中身だけ**（右上のコピーボタンでコピーする）。
-> - 符号と名前の対応表は `preregistration/sealed_codes.tsv`（登録時は SHA-256 だけを載せ、凍結後に公開）。
-> - 文面を直したら、[[登録当日の手順]] の段 5（指紋の照合）からやり直す。
-> - 作成：2026-10-22（6 部に分けて英訳 → 機械的検査 → 組み立て）。§2 は英語要旨（§2-1）を正とし、日本語要旨の位置には「日本語版を参照」の 1 文を置いた。経緯は [[研究計画_決定ログ_証拠層とweight]] の 2026-10-22 の節。
+> 登録文の全文を節の順に並べたもの（寄託物 ① の本体）。OSF の欄への貼り付けは [[OSF登録文_貼り付け用_第4版]] を使う。
+> 正解標的と根拠文献は符号（G01〜G20・S01〜S18・X01〜X05）で伏せてある。対応表は `preregistration/sealed_codes.tsv`（凍結後に公開）。
+> 作成：2026-10-22（下書き [[OSF登録下書き]] から 6 部に分けて清書 → 英訳 → 機械的検査）。経緯は [[研究計画_決定ログ_証拠層とweight]] の 2026-10-22 の節。
 
-## 欄 1：Title
+## 1. Title
 
-OSF の Title 欄（1 行）。246 字。
+English title:
 
-~~~~text
 Cross-Tissue Mining of Shared Molecular Pathways and Cell-State Programs in Chronic Pain and Psychiatric Comorbidity: An Agentic, Benchmarked, Reproducible Target-Nomination Pipeline — Analysis Plan (public preregistration, v2; not peer-reviewed)
-~~~~
 
-## 欄 2：Description
-
-日本語の課題名と課題名の注記を先頭に置き、続けて §2（英語要旨 → 日本語要旨の参照 → §2-3）。7,733 字。
-
-~~~~text
 Japanese title:
 
 慢性疼痛と精神疾患併存に共有される分子経路・細胞状態プログラムの組織横断マイニング
@@ -69,13 +60,7 @@ The Japanese abstract is given in the Japanese version of this registration; its
 The blocking mechanism and the retrieval manifest have been implemented (implementation was completed on 2026-10-09). The implementation consists of eval/denylist_filter.py (the blocking itself) and pipeline/retrieval_gate.py (the sole entry point to the evidence corpus). In testing, the blocking-mechanism tests pass 7/7 and the retrieval-gate tests pass 17/17, so all items pass (none of these tests requires a network connection; the retrieval-gate tests include cumulative counts, matching on all identifiers of a record, and re-matching of the corpus against the deny-list). The SHA-256 hashes of these files are given in §10-1. Claude Science is shown not the repository but only a dedicated folder that contains not a single file naming a gold target (the folder is created by pipeline/build_agent_view.py; the deny-list is placed in it with its identifier lines only, and all annotations, including which gold target each source supports, are removed).
 
 Details of the relation to prior work are given in §4-4 "Relation to prior work".
-~~~~
 
-## 欄 3：Hypotheses
-
-§3。2,784 字。
-
-~~~~text
 ## 3. Hypotheses
 
 This section states confirmatory hypotheses only. Exploratory questions are listed in §3-3 and are not registered as hypotheses.
@@ -104,13 +89,6 @@ The comparison against random (H0(1)) is a sanity floor, not a substantive hypot
 - Details of cross-tissue direction-concordance
 - Continuous plotting of the recall@k curve, and recall@k of alternative configurations obtained by layer subsets, weight changes or model changes
 - Assessment of the variability of recall@k across 3 independent re-runs of the same configuration (§7-6 stage (ii); entirely exploratory, and it does not replace the primary analysis)
-~~~~
-
-## 欄 4：Design Plan
-
-§4。30,117 字。
-
-~~~~text
 ## 4. Design Plan (study design)
 
 ### 4-1. Study type
@@ -183,8 +161,6 @@ Increments (i) and (ii) in the Description (§2-1, §2-2) are summaries of incre
 Expressions such as "novel" / "first" / "the first citation-verified …" are not used.
 
 ### 4-5. Recent background literature (references as of registration)
-
-[Option A: include this section in the registration. / Option B: do not include this section.]
 
 - Vitali E et al. Int J Mol Sci 2025;26(19):9382, 10.3390/ijms26199382 — narrative review of low-grade inflammation shared by MDD and comorbid conditions
 - Sedda S et al. Biomedicines 2025;13(2):503, 10.3390/biomedicines13020503 — shared inflammatory pathways of fibromyalgia × depression × autoimmune diseases (PRISMA-compliant SR)
@@ -309,13 +285,6 @@ Like items 1–5, supplements 6–9 were determined solely on biological and pro
 Supplementary details on how the L1 corpus is built (search queries, screening, scope and order of reading) and on how points are assigned are stated verbatim in §6-3-1.
 
 If the extraction criteria are changed after registration, this is recorded as a deviation under §10-3.
-~~~~
-
-## 欄 5：Sampling Plan
-
-§5。9,594 字。
-
-~~~~text
 ## 5. Sampling Plan / Data sources
 
 ### 5-1. Declaration of existing data
@@ -416,13 +385,7 @@ Note that the interval above concerns the 2 McNemar tests (k=50, 100). The succe
 Limitation: this design cannot detect the region in which "the hits of the two methods differ by 4 targets or fewer on the gold set". This fact is declared at the time of registration. If the result is non-significant, "there was no effect" and "the power was insufficient" will not be conflated in the writing.
 
 (Details of the power calculation are in Attachment ①)
-~~~~
 
-## 欄 6：Variables
-
-§6。56,568 字。
-
-~~~~text
 ## 6. Variables
 
 ### 6-1. Dependent variable (primary outcome measure)
@@ -471,7 +434,7 @@ The sample set, detection filter, sex, and ortholog definition of L3 were set be
 
 (1) The 5 items for each layer (L = 3)
 
-(b) records the species for each input. The layer-closure rule of §7-7 (a layer whose implementation is not complete is 0 for all genes) is judged mechanically solely by whether the output file in (e) exists at the time the freeze procedure is completed (as defined in §7-7).
+(b) records the species for each input. The layer-closure rule of §7-7 (a layer whose implementation is not complete is 0 for all genes) is judged mechanically solely by whether the output file in (e) existed at the time the integration script created the version that is frozen (§7-7) (the version log keeps a record of what was read for each layer).
 
 L1
 - (a) Layer name: literature shared-evidence layer
@@ -674,7 +637,7 @@ Moving up from the 0-score tie block does not occur in the primary analysis (est
 
 Reason: the conditional claim rule of §6-4 depends entirely on the existence of this baseline. If the registration were made without specifying anything about the case in which the baseline does not exist at the freeze, the interpretation "because it could not be implemented and run, the conditional claim rule does not apply" would be possible, and whether the most conspicuous claim may be made could be decided after the fact, after seeing the results. Therefore, this section specifies in advance a conditional rule that is triggered mechanically by facts arising after registration. This branch is determined mechanically solely by the presence or absence of the artifacts at the time the freeze procedure is completed (freeze date 2026-11-14; if §7-7 allows a technical delay, the freeze completion date after that delay), and it cannot be chosen after seeing the results.
 
-Definition of the triggering condition: "had been implemented and run" in this section means that, at the time the freeze procedure was completed (if §7-7 allows a technical delay, the freeze completion date after that delay), both of the following 2 conditions are satisfied.
+Definition of the triggering condition: "had been implemented and run" in this section means that, at the time the freeze procedure was completed (as defined in §7-7; if there was a technical delay, the time at which the last of the freeze-date procedures was completed after the delay), both of the following 2 conditions are satisfied.
 
 - (a) eval/pubmed_cooccurrence_baseline.py exists.
 - (b) Its outputs (the co-occurrence ranking CSV and out/cooccurrence_query_pmids.txt) have been generated.
@@ -722,13 +685,6 @@ Eligibility conditions for ranking candidates and error-stop conditions:
 - If a gold target is absent from the universe, there is also an error stop. The means of correction is limited to "re-retrieval of the HGNC snapshot under the same rule as §6-5", and manual addition or exclusion of genes is never done (§7-9).
 
 (Details of each item are in Attachment ①)
-~~~~
-
-## 欄 7：Analysis Plan
-
-§7。20,007 字。
-
-~~~~text
 ## 7. Analysis Plan
 
 ### 7-1. Unique definition of the primary analysis
@@ -837,12 +793,12 @@ The following are fixed in advance.
 ### 7-7. Freeze of the primary-analysis ranking
 
 - Freeze date: 2026-11-14 (Friday). Fixed in advance as a calendar date.
-- Means of identifying what is frozen: the version is not chosen. The latest version existing as of the freeze date is frozen, namely, in the ranking version log `out/ranking_versions.jsonl` (§4-2-1), the highest `version` whose `created_at` is on or before the freeze date.
-- Technical-delay rule: if the freeze cannot be carried out on that day for technical reasons (infrastructure failure, data-retrieval failure), a delay of up to a maximum of 3 business days is permitted after the reason has been recorded. No postponement or advancement is made on the grounds of how the results or interim outputs look. If there is a delay, "the point at which the freeze procedure is completed" below refers to the freeze completion date after the delay.
+- Means of identifying what is frozen: the version is not chosen. The latest version existing as of the freeze date is frozen, namely, in the ranking version log `out/ranking_versions.jsonl` (§4-2-1), the highest `version` whose `created_at` is on or before 2026-11-14T23:59:59+09:00 (the end of the freeze date, Japan time). This cutoff is not moved even if there is a technical delay as described below.
+- Technical-delay rule: if the procedures carried out on the freeze date ("carried out on the same day" below) cannot be carried out on that day for technical reasons (infrastructure failure, data-retrieval failure), a delay of up to a maximum of 3 business days is permitted after the reason has been recorded. The delay applies only to these procedures; the version that is frozen (the cutoff above) and the determination under the layer-closure rule are not moved (so that no room is left to rebuild the ranking during the delay). No postponement or advancement is made on the grounds of how the results or interim outputs look. In this document, "the point at which the freeze procedure is completed" means the point at which the last of these procedures is completed (the freeze date itself if there is no delay).
 - Carried out on the same day: contamination audit ① (the audit at the freeze using the verbatim command of §4-7; ① of the 3 audits ⓪ immediately before registration, ① at the freeze and ② immediately before the evaluation) / reconciliation check against the retrieval manifest / execution of the PubMed query for the co-occurrence baseline (1 time only; not re-run).
 - Layer-closure rule: for a layer whose implementation has not been completed, the primary analysis is run with that layer's score set to 0 for all genes (no contribution). We do not "rebuild with only the completed layers" or "replace the layer configuration" (the granularity freeze of §6-3-1 (4)).
 
-The triggering condition of the layer-closure rule is defined not by a "point in time" but by "the presence or absence of a deliverable" (this is the same format as the definition in §6-4-1, and the definition paragraph of that section is also to be referred to). In this section, "the implementation of layer l has not been completed" means that, at the point at which the freeze procedure is completed (where this section has permitted a technical delay, the freeze completion date after that delay), the per-gene score output file of that layer registered verbatim in field (e) of §6-3-1 (1) does not exist. If the file exists, the layer contributes; if it does not exist, the layer's score is set to 0 for all genes. The determination involves no discretion on the part of the PI.
+The triggering condition of the layer-closure rule is defined not by a "point in time" but by "the presence or absence of a deliverable" (this is the same format as the definition in §6-4-1, and the definition paragraph of that section is also to be referred to). In this section, "the implementation of layer l has not been completed" means that, at the time the integration script pipeline/combine_layers.py created the version that is frozen (the version determined by the cutoff above), the per-gene score output file of that layer registered verbatim in field (e) of §6-3-1 (1) did not exist. If the file existed, the layer contributes; if it did not exist, the layer's score is set to 0 for all genes. Because the integration script records in the version log, for each layer, the SHA-256 of the file it read (or "missing" if the file did not exist), the determination is fixed mechanically and uniquely by the record of the frozen version. The determination involves no discretion on the part of the PI.
 
 Rationale: this section specifies that the contamination audit and the PubMed query for the co-occurrence baseline are also executed on the freeze date itself. Therefore, if one wrote only "as of the freeze date 2026-11-14", it would not be determined at which time within that day the determination is made, and room would remain to claim afterwards that "it had not yet been completed as of the freeze date" or that "it had been completed". Defining it by the presence or absence of a deliverable makes it mechanically and uniquely determined. Moreover, what this rule changes is the configuration of the evidence layers defined in §6-3-1, that is, the intervention itself. §6-3-1 prohibits adding, deleting, splitting or merging layers; if discretion remained in the triggering condition, one could, after seeing interim outputs, declare that "that layer has not yet been completed" and thereby effectively disable the layer, rendering this prohibition a dead letter.
 
@@ -866,13 +822,6 @@ Rationale: this section specifies that the contamination audit and the PubMed qu
 - If a gold target is absent from the universe: stop with an error. The remedy is limited solely to "re-retrieval of the HGNC snapshot under the same rules", and no manual addition or exclusion of genes is made under any circumstances.
 
 (Details of this chapter are given in attached document ①.)
-~~~~
-
-## 欄 8：Inference criteria ／ Existing data ／ Other
-
-§8・§9・§10 を続けて 1 欄に。63,697 字。
-
-~~~~text
 ## 8. Inference criteria (definition of success)
 
 ### 8-1. Decision rule
@@ -1048,7 +997,7 @@ The consequences of this treatment are as follows.
 
 Supplementary notes:
 
-- The outputs of this preliminary demo (`umap_scvi_integrated.png`, `demo/scvi_demo.py`) can be viewed by third parties when published on GitHub. For this reason, this preliminary demo is declared in the registration text.
+- The outputs of this preliminary demo (`umap_scvi_integrated.png`, `demo/scvi_demo.py`) are placed under `demo/` in the repository (included in the commit as of registration) and can be viewed by third parties when published on GitHub. For this reason, this preliminary demo is declared in the registration text.
 - For the same reason, the dates in ① above can be verified by third parties against the file timestamps. Therefore, only measured values were written in ①, together with their basis (which timestamp each one is).
 - A declaration that the observations from the preliminary demo have not been used for the layer design or the weights has been made mandatory independently, as item 4 of §6-3-1 (3) (the declaration in this item alone does not close that route).
 - This item does not contradict "ranking for the primary analysis not generated, recall computed 0 times, gold ranks visually inspected 0 times" in §9-1 (this demo did not generate a ranking and did not refer to `gold_set.csv`).
@@ -1083,7 +1032,6 @@ The consequences of this treatment are as follows.
 ### 9-6. Why this line is drawn
 
 What compromises a preregistration is not "structural knowledge" but "knowledge of results." A plan written without confirming the existence, format, and scale of the data has no guarantee of feasibility, and produces a large number of deviations after registration for reasons such as "that dataset had no batch key" or "that disease ID returned no targets." A preregistration with many deviations does not function as a preregistration. Therefore, this study registers after actively carrying out §9-2, and strictly prohibits §9-3. (Details in deposit ①, §10-8)
-
 ## 10. Other
 
 ### 10-1. Frozen files and SHA-256
@@ -1178,6 +1126,7 @@ Limits of what the hashes prove: a match shows only the identity of the code and
   - §9-5 Declaration 2 (on 2026-08-11, when the Open Targets baseline was frozen, the top 15 rows by composite score were displayed, and it was visually observed that 4 gold targets were included) was judged to fall under §9-3 and is recorded as 1 deviation. The individual ranks were not recorded. This fact means that the recall@15 of the Open Targets baseline is at least 4/20 = 0.20. Pathway of influence on subsequent decisions: the primary evaluation metric, k, the type of test, the significance level, the definition of success, and the scenarios for the expected power were all fixed before this visual inspection (§9-5 Declaration 2). The remaining pathway is therefore that the knowledge that "the Open Targets baseline places at least 4 gold targets in the top 15" could influence the design of our method decided after this visual inspection (the composition of the evidence layers and the per-layer formulas; from 2026-10-02 onward). The layer weights are equal, and no data-based tuning has been performed (§6-3-1 (3)).
   - Accordingly, the deviations as of registration number 2 (§9-5 Declarations 1 and 2).
 - Update of a judgment before registration (not a deviation; recorded in accordance with the provisions of §6-2): `recoverable_outside_denylist` was re-judged on 2026-10-22 with a record, and G09 changed from uncertain → yes (for the 2026-08-11 judgment, the search strings were not recorded, so it is not known which papers were viewed). As a result, §7-5 ⑤ went from 16 → 17 targets. The column in `gold_set.csv` is left as judged on 2026-08-11, and for the evaluation the updated table is passed via `--recoverable`.
+- An event in which `eval/gold_set.csv` was touched during the development period other than under the exception of §7-6 (contamination audit ⓪): on 2026-10-22, Claude Code, used as a development aid, mistakenly computed the SHA-256 of `eval/gold_set.csv` within a script that built a hash table for a documentation file. The contents of the file were neither displayed nor analyzed, and the computed value was not displayed (the registered value was copied into the table). No information about the gold targets or the evaluation results was obtained from this event.
 - The internal drafts v1–v1.7 are not registered on OSF. This registered version (v2) is the sole registered version. If an unavoidable change arises after v2 is registered, a new registration (v3) will be made, the differences from v2 will be listed in the deviation table, and both will be made public (v2 will not be withdrawn).
 
 ### 10-4. Funding sources
@@ -1252,12 +1201,12 @@ Deposits that do not exist are not promised. In accordance with this principle, 
 
 ### 10-10. Roles of authors and contributors (CRediT) and the position of AI
 
-- Koji Fujimoto (sole PI and sole prospective author, ORCID `0009-0008-7655-8680`, Department of Psychosomatic Medicine, Kyushu University Hospital): Conceptualization, Methodology, Software, Validation, Formal analysis, Investigation, Data curation, Writing – original draft, Writing – review & editing, Visualization, Supervision, Project administration, Funding acquisition (all roles).
+- Koji Fujimoto (sole PI and sole prospective author, ORCID `0009-0008-7655-8680`, Department of Psychosomatic Medicine, Kyushu University Hospital; Multidisciplinary Pain Center, Kyushu University Hospital): Conceptualization, Methodology, Software, Validation, Formal analysis, Investigation, Data curation, Writing – original draft, Writing – review & editing, Visualization, Supervision, Project administration, Funding acquisition (all roles).
 - Position of LLMs / AI agents: the design is such that part of the analytical work is carried out by Claude's multi-agent system (this is the very thesis of this study), and an AI assistant is also used in drafting and revising this document. Because AI does not meet the authorship criteria, it is not included as an author. The scope of use (pipeline implementation and execution, assistance with drafting documents) and the models and versions used are stated in the Methods and the Acknowledgments.
 
 ### 10-11. Category / License (fields of the OSF form)
 
-- Registration template: OSF Preregistration (not a short-form template equivalent to AsPredicted, but one into which the full Analysis Plan can be entered). The sectioning of this document follows the field structure of OSF Preregistration.
+- Registration template: OSF Preregistration (version 4; not a short-form template equivalent to AsPredicted, but one into which the full Analysis Plan can be entered). Each section of this document is entered into the field of this template to which it is assigned, and the section numbers are kept so that sections can be referred to across fields.
 - Category: Project / Analysis Plan
 - License: CC BY 4.0
 - Embargo: none (owing to the commitment to unconditional publication). It was confirmed that the applicable rules (2026-10-20 version) contain no provisions on embargo or pre-publication checks.
@@ -1265,4 +1214,3 @@ Deposits that do not exist are not promised. In accordance with this principle, 
 - DOI: issued at registration, and stated in the Methods of the paper.
 
 Details of each item in §10 are given in deposit ①.
-~~~~
