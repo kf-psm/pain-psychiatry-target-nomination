@@ -255,6 +255,31 @@ def evaluate_one(ranking, baselines, gold, meta, k, tie, n_universe) -> dict:
             "beats_baseline_point": bool(hits.mean() > bh.mean()),
         }
     res["beats_random_point"] = bool(res["recall_at_k"] > res["expected_recall_random"])
+
+    # ★2026-10-22：登録した副次解析・感度分析の部分集合（OSF §7-5 ③⑤⑥）。判定には用いない。
+    # 各部分集合で、自手法の recall と、各 baseline の recall・McNemar（登録どおり）・出典ブロック置換検定を出す。
+    # recoverable の判定は meta["recoverable"]（--recoverable を渡せばその表、無ければ gold_set.csv の列）。
+    rec_j = [str(r).strip().lower() for r in meta["recoverable"]]
+    masks = {
+        "exclude_SLC6A4": np.array([g != "SLC6A4" for g in gold]),              # ③
+        "recoverable_yes_only": np.array([r == "yes" for r in rec_j]),         # ⑤
+        "exclude_recoverable_no": np.array([r != "no" for r in rec_j]),        # ⑥
+    }
+    res["subsets"] = {}
+    for name, m in masks.items():
+        sub = {"n": int(m.sum()), "n_hit": int(hits[m].sum()),
+               "recall": float(hits[m].mean()) if m.any() else None,
+               "targets_excluded": [g for g, keep in zip(gold, m) if not keep],
+               "baselines": {}}
+        for bname, br in baselines.items():
+            bh = hits_at_k(br, gold, k, tie)
+            src = [s_ for s_, keep in zip(meta["source_id"], m) if keep]
+            sub["baselines"][bname] = {
+                "recall_at_k": float(bh[m].mean()) if m.any() else None,
+                "mcnemar": mcnemar(hits[m], bh[m]),
+                "permutation_by_source": block_permutation(hits[m], bh[m], src),
+            }
+        res["subsets"][name] = sub
     return res
 
 
@@ -270,6 +295,9 @@ def main() -> None:
     ap.add_argument("--id-col", default="symbol")
     ap.add_argument("--score-col", default="score")
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--recoverable", type=Path, default=None,
+                    help="recoverable 判定の表（タブ区切り・列 symbol, judgment）。渡すと gold_set.csv の "
+                         "recoverable_outside_denylist 列の代わりに使う（2026-10-22 の再判定。gold_set.csv を書き換えないため）")
     a = ap.parse_args()
 
     g = pd.read_csv(a.gold, dtype=str).fillna("")
@@ -277,6 +305,21 @@ def main() -> None:
     meta = {"cluster": g["cluster"].tolist(),
             "source_id": g["source_id"].tolist(),
             "recoverable": g["recoverable_outside_denylist"].tolist()}
+    recoverable_source = {"source": "gold_set.csv column recoverable_outside_denylist"}
+    if a.recoverable:
+        rj = pd.read_csv(a.recoverable, sep="\t", dtype=str).fillna("")
+        rmap = {s_.strip().upper(): j.strip().lower() for s_, j in zip(rj["symbol"], rj["judgment"])}
+        missing = sorted(set(gold) - set(rmap))
+        if missing:
+            raise SystemExit(f"--recoverable に無い gold 標的があります: {missing}")
+        bad = sorted({v for v in rmap.values() if v not in ("yes", "uncertain", "no")})
+        if bad:
+            raise SystemExit(f"--recoverable の判定は yes / uncertain / no のどれか: {bad}")
+        meta["recoverable"] = [rmap[x] for x in gold]
+        recoverable_source = {"source": str(a.recoverable), "sha256": sha256_file(a.recoverable),
+                              "differs_from_gold_column": sorted(
+                                  x for x, c in zip(gold, g["recoverable_outside_denylist"].tolist())
+                                  if rmap[x] != str(c).strip().lower())}
 
     universe = None
     if a.universe:
@@ -304,6 +347,7 @@ def main() -> None:
             "tiebreak_salt": TIEBREAK_SALT,
             "bootstrap_seed": BOOTSTRAP_SEED,
             "permutation": "exact enumeration over 2^B_eff sign flips (no RNG)",
+            "recoverable": recoverable_source,
         },
         # 主解析：全順序
         "primary": [evaluate_one(ranking, baselines, gold, meta, k, "total", n_universe)

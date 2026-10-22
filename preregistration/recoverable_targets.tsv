@@ -1,0 +1,21 @@
+symbol	gene_terms	synonyms
+TNF	TITLE:"TNF" OR ABSTRACT:"TNF" OR TITLE:"TNF-alpha" OR ABSTRACT:"TNF-alpha" OR TITLE:"TNF-α" OR ABSTRACT:"TNF-α" OR TITLE:"tumor necrosis factor" OR ABSTRACT:"tumor necrosis factor" OR TITLE:"tumour necrosis factor" OR ABSTRACT:"tumour necrosis factor"	TNF; TNF-alpha; TNF-α; tumor necrosis factor; tumour necrosis factor
+IL6	TITLE:"IL-6" OR ABSTRACT:"IL-6" OR TITLE:"IL6" OR ABSTRACT:"IL6" OR TITLE:"interleukin-6" OR ABSTRACT:"interleukin-6" OR TITLE:"interleukin 6" OR ABSTRACT:"interleukin 6"	IL-6; IL6; interleukin-6; interleukin 6
+IL1B	TITLE:"IL-1β" OR ABSTRACT:"IL-1β" OR TITLE:"IL-1beta" OR ABSTRACT:"IL-1beta" OR TITLE:"IL1B" OR ABSTRACT:"IL1B" OR TITLE:"interleukin-1β" OR ABSTRACT:"interleukin-1β" OR TITLE:"interleukin-1beta" OR ABSTRACT:"interleukin-1beta" OR TITLE:"interleukin 1 beta" OR ABSTRACT:"interleukin 1 beta"	IL-1β; IL-1beta; IL1B; interleukin-1β; interleukin-1beta; interleukin 1 beta
+NLRP3	TITLE:"NLRP3" OR ABSTRACT:"NLRP3"	NLRP3
+BDNF	TITLE:"BDNF" OR ABSTRACT:"BDNF" OR TITLE:"brain-derived neurotrophic factor" OR ABSTRACT:"brain-derived neurotrophic factor"	BDNF; brain-derived neurotrophic factor
+NTRK2	TITLE:"NTRK2" OR ABSTRACT:"NTRK2" OR TITLE:"TrkB" OR ABSTRACT:"TrkB" OR TITLE:"tropomyosin receptor kinase B" OR ABSTRACT:"tropomyosin receptor kinase B"	NTRK2; TrkB; tropomyosin receptor kinase B
+P2RX7	TITLE:"P2RX7" OR ABSTRACT:"P2RX7" OR TITLE:"P2X7" OR ABSTRACT:"P2X7" OR TITLE:"P2X7R" OR ABSTRACT:"P2X7R"	P2RX7; P2X7; P2X7R
+FKBP5	TITLE:"FKBP5" OR ABSTRACT:"FKBP5" OR TITLE:"FKBP51" OR ABSTRACT:"FKBP51"	FKBP5; FKBP51
+OPRM1	TITLE:"OPRM1" OR ABSTRACT:"OPRM1" OR TITLE:"mu-opioid receptor" OR ABSTRACT:"mu-opioid receptor" OR TITLE:"μ-opioid receptor" OR ABSTRACT:"μ-opioid receptor" OR TITLE:"mu opioid receptor" OR ABSTRACT:"mu opioid receptor"	OPRM1; mu-opioid receptor; μ-opioid receptor; mu opioid receptor
+OPRK1	TITLE:"OPRK1" OR ABSTRACT:"OPRK1" OR TITLE:"kappa-opioid receptor" OR ABSTRACT:"kappa-opioid receptor" OR TITLE:"κ-opioid receptor" OR ABSTRACT:"κ-opioid receptor" OR TITLE:"kappa opioid receptor" OR ABSTRACT:"kappa opioid receptor"	OPRK1; kappa-opioid receptor; κ-opioid receptor; kappa opioid receptor
+DRD2	TITLE:"DRD2" OR ABSTRACT:"DRD2" OR TITLE:"dopamine D2 receptor" OR ABSTRACT:"dopamine D2 receptor" OR TITLE:"D2 receptor" OR ABSTRACT:"D2 receptor"	DRD2; dopamine D2 receptor; D2 receptor
+GRIN2B	TITLE:"GRIN2B" OR ABSTRACT:"GRIN2B" OR TITLE:"GluN2B" OR ABSTRACT:"GluN2B" OR TITLE:"NR2B" OR ABSTRACT:"NR2B"	GRIN2B; GluN2B; NR2B
+CCR2	TITLE:"CCR2" OR ABSTRACT:"CCR2"	CCR2
+KMO	TITLE:"KMO" OR ABSTRACT:"KMO" OR TITLE:"kynurenine 3-monooxygenase" OR ABSTRACT:"kynurenine 3-monooxygenase" OR TITLE:"kynurenine monooxygenase" OR ABSTRACT:"kynurenine monooxygenase"	KMO; kynurenine 3-monooxygenase; kynurenine monooxygenase
+IDO1	TITLE:"IDO1" OR ABSTRACT:"IDO1" OR TITLE:"IDO" OR ABSTRACT:"IDO" OR TITLE:"indoleamine 2,3-dioxygenase" OR ABSTRACT:"indoleamine 2,3-dioxygenase"	IDO1; IDO; indoleamine 2,3-dioxygenase
+STAT3	TITLE:"STAT3" OR ABSTRACT:"STAT3"	STAT3
+SLC6A4	TITLE:"SLC6A4" OR ABSTRACT:"SLC6A4" OR TITLE:"SERT" OR ABSTRACT:"SERT" OR TITLE:"serotonin transporter" OR ABSTRACT:"serotonin transporter" OR TITLE:"5-HTT" OR ABSTRACT:"5-HTT" OR TITLE:"5-HTTLPR" OR ABSTRACT:"5-HTTLPR"	SLC6A4; SERT; serotonin transporter; 5-HTT; 5-HTTLPR
+TDO2	TITLE:"TDO2" OR ABSTRACT:"TDO2" OR TITLE:"TDO" OR ABSTRACT:"TDO" OR TITLE:"tryptophan 2,3-dioxygenase" OR ABSTRACT:"tryptophan 2,3-dioxygenase"	TDO2; TDO; tryptophan 2,3-dioxygenase
+PDE7A	TITLE:"PDE7A" OR ABSTRACT:"PDE7A" OR TITLE:"PDE7" OR ABSTRACT:"PDE7" OR TITLE:"phosphodiesterase 7" OR ABSTRACT:"phosphodiesterase 7"	PDE7A; PDE7; phosphodiesterase 7
+ACP5	TITLE:"ACP5" OR ABSTRACT:"ACP5" OR TITLE:"tartrate-resistant acid phosphatase" OR ABSTRACT:"tartrate-resistant acid phosphatase" OR TITLE:"TRAP" OR ABSTRACT:"TRAP" OR TITLE:"TRACP" OR ABSTRACT:"TRACP"	ACP5; tartrate-resistant acid phosphatase; TRAP; TRACP
