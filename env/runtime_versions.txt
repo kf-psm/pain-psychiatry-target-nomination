@@ -1,0 +1,9 @@
+magma_path: /mnt/ssd_models/claude-science/data/MAGMA/magma
+magma_sha256: 77fa456229963c9fb99e9f55bff61b68302f2f989d588ffd11cdd101fc6edab4
+magma_version_banner: MAGMA version: v1.10 (linux/s) 
+python: Python 3.11.15
+R: R version 4.6.1 (2026-06-24) -- "Happy Hop"
+os: Ubuntu 24.04.5 LTS
+kernel: 6.8.0-147-generic
+claude_science: claude-science 0.1.60 (release, public)
+recorded_at_utc: 2026-10-22T00:55:29Z
