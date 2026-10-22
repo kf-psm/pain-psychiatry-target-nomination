@@ -157,7 +157,12 @@ def load_known_aliases(source: Path | None) -> tuple[dict[str, str], str]:
                         return ast.literal_eval(node.value), f"{source}（AST抽出）"
         except (SyntaxError, ValueError) as e:
             print(f"⚠ {source} から KNOWN_ALIASES を読めなかった: {e}", file=sys.stderr)
-    # フォールバック（validate_ranking.py が無い環境向けの最小コピー）
+    # 内蔵の一覧。★2026-10-22：validate_ranking.py の KNOWN_ALIASES は 2026-10-02 の改修（HGNC の一般別名表への置換）で
+    # 廃止されたため、現在は**常にこの内蔵の一覧と EXTRA_ALIASES を使う**。以前の取得元の表示「validate_ranking.py 不在」は
+    # 事実と合わなかったので、実際の理由を記録・表示する（黙って切り替えない）。
+    reason = (f"{source} に KNOWN_ALIASES が無い（2026-10-02 の改修で廃止）" if source and source.exists()
+              else f"{source} が無い")
+    print(f"ℹ 別名は内蔵の一覧と EXTRA_ALIASES を使う：{reason}", file=sys.stderr)
     fallback = {
         "P2X7": "P2RX7", "P2X7R": "P2RX7",
         "TNFA": "TNF", "TNF-ALPHA": "TNF",
@@ -168,7 +173,7 @@ def load_known_aliases(source: Path | None) -> tuple[dict[str, str], str]:
         "MOR": "OPRM1", "KOR": "OPRK1", "TRAP5": "ACP5",
         "IDO": "IDO1", "TDO": "TDO2",
     }
-    return fallback, "内蔵フォールバック（validate_ranking.py 不在）"
+    return fallback, f"内蔵の一覧（{reason}）＋ EXTRA_ALIASES"
 
 
 def load_gold(path: Path) -> list[dict[str, str]]:
