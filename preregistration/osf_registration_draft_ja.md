@@ -692,7 +692,7 @@ deny-list の遮断機構は登録時点で実装されていない。したが�
 | 項目 | 事前固定する内容 |
 |---|---|
 | スクリプト | `eval/audit_gold_contamination.py`（標準ライブラリのみ。SHA-256 は §10-1） |
-| **検索語** | gold 公式シンボル **20** ＋ 別名（`validate_ranking.py` の `KNOWN_ALIASES` を AST 抽出したものと `EXTRA_ALIASES` の和） ＋ deny-list 識別子 **53**。<br>🔴 **語数は #17 の登録直前再実行時の実測値を本欄に転記する。**（2026-08-31 時点の実測は「gold 20 / 別名 59 / 識別子 53 ＝計 132 語」だが、**この値は登録までに変わる**——阻止要件 #14／改修 R11 は `KNOWN_ALIASES` を例外表に限定するため別名が減る。さらに `load_known_aliases()` は `KNOWN_ALIASES` の代入を見つけられなくても**例外を出さず警告なしに 19 エントリのハードコード fallback へ静かに落ちる**ため、登録した固定値と実行値がずれうる。**固定値を先に書かず、再実行の実測値を書く。**） |
+| **検索語** | gold 公式シンボル **20** ＋ 別名 ＋ deny-list 識別子 **53**。**別名は監査スクリプトに固定した 2 つの一覧の和**——内蔵の一覧（19 件。gold の記号に対応するものだけを使う）と `EXTRA_ALIASES`（文献で広く使われる旧名・慣用名。gold 20 標的に対して手で確認したもの）。★2026-10-22 訂正：以前の文面は「`validate_ranking.py` の `KNOWN_ALIASES` を AST 抽出したもの」としていたが、`KNOWN_ALIASES` は 2026-10-02 の改修（名寄せを HGNC の一般別名表へ置換）で廃止されており、監査は以後この 2 つの一覧を使っている（出力の provenance に取得元と理由を記録する）。HGNC の一般別名表は、gold 20 標的に対して 50 件あるが「AII」「HSF」「DIF」など他の意味と衝突する短い語が多いため、監査の検索語には加えない。**語数は登録直前の実行（⓪）の実測値を本欄に転記する**（作り物の gold での予行では 識別子 53 を確認） |
 | 語境界 | Python の `\b` は日本語文中で誤動作するため使用せず、ASCII 英数字＋`_` に限定した先読み／後読みで実装（「TNFの発現」は検出、`TNFRSF1A` / `GRIN2A` / `IL6ST` は非検出） |
 | 出力 | `<out>.json`（provenance＋全ヒット）と `<out>.txt`（人間可読・前後 ±120 文字の文脈付き）。provenance に gold・deny-list・監査スクリプト自身の SHA-256、実行日時、検索語全リスト、**除外設定**を記録する |
 | 終了コード | 0 = ヒット 0 件／1 = ヒットあり／2 = 入力不備 |
@@ -786,7 +786,10 @@ gold ファイル自体／**【§2-3 の選択 A の場合に限る】**取得�
 >   --exclude 'main/L1_reading_order.csv' --exclude 'main/L1_corpus_snapshot.json' \
 >   --exclude 'main/L1_screening.csv' --exclude 'main/L1_claims.csv' \
 >   --exclude 'main/denylist_blocks.jsonl' --exclude 'main/retrieved_manifest.jsonl' --exclude 'pilot_decoy/**'
-> # 文献由来のファイルの機械的検査（§4-7 の①②。③は layer_L1_literature.py score の中で行われる）
+> # ④（⓪のときだけ）清書した登録文の封印の確認：清書版を 1 つのフォルダに置いて監査する。期待値はヒット 0（正解標的の名前・別名・
+#    遮断リストの識別子が 1 つも残っていない）。⓪ と同じ 1 回の中で行い、gold_set.csv を読む回数を増やさない（§7-6 の例外の範囲）
+python eval/audit_gold_contamination.py <清書版を置いたフォルダ> --out out/contamination_audit_0prereg_registrationtext.json $COMMON
+# 文献由来のファイルの機械的検査（§4-7 の①②。③は layer_L1_literature.py score の中で行われる）
 > python pipeline/retrieval_gate.py --out-dir /home/fujimoto/claude-science-agent-out/main verify-corpus
 > python eval/verify_manifest_vs_denylist.py --manifest /home/fujimoto/claude-science-agent-out/main/retrieved_manifest.jsonl \
 >   --denylist eval/denylist_gold_sources.txt --out out/manifest_verification_<段階>.json
@@ -1861,7 +1864,8 @@ HCOP の取得元は `https://storage.googleapis.com/public-download-files/hcop/
 | `eval/opentargets_baseline.py` | baseline 構築 | `130d5bb2b0cf0437996a4eb7ece288818b9efd76825fce5f5f9e81d2c2ac83f5` |
 | `eval/validate_ranking.py` | ID 正規化・契約チェック | `553036e773b489f9b30f953e3a376966ee69a8d03a2987da56391fa06027a51a` |
 | `eval/denylist_gold_sources.txt` | 根拠文献の遮断リスト（18 文献 / 53 識別子） | `7f4751dcc6c65e2b6492894989b4556747b78a0410aa2cf8abce62c7569423f1` |
-| `eval/audit_gold_contamination.py` | 汚染監査 | `f4cd97ea19796fd04fee17e4bcebdec1b6580be99ee62c516b1be477eabad52d` |
+| `eval/audit_gold_contamination.py` | 汚染監査。★2026-10-22 改訂：別名の取得元を事実どおりに記録（検索語は不変） | `63e2d2983d16702cc944839910380ef5aa26f53920c3d1f3d5a1b8d193e3f978` |
+| `eval/check_registered_hashes.py` | 登録当日の検査：repo のコード・記録ファイルの SHA-256 が登録文に載っているかの照合 | `c00b60be80b82854320f507808c32b62ba752ef3042fc78a6a00b96198499fbf` |
 | `eval/verify_manifest_vs_denylist.py` | 取得マニフェスト × deny-list の突合検証。**【§2-3 の選択 B の場合】取得マニフェストが未実装のため、本研究では実行しない**（出力を生む対象が存在しない凍結コードである旨を注記して残す） | `e3a757a1dbb536b15ab590c3ff080057a4f29bce08c25958fc428a9f5b7736d5` |
 | `eval/frozen/opentargets_baseline_26.06.csv` | **凍結済 OT baseline 実体**（6,406 行 / 非ゼロ 260） | `8ce95928ca0ad2370f4b9aa274fe07971fcf0db38a18747552735bfc97044a40` |
 | `eval/frozen/opentargets_baseline_26.06_meta.json` | 凍結時のリリース情報・疼痛 ID 採否監査・統計 | `723f697792645013f89aa70c1886aba0df42e7573153b7fbc22764a79cbaae71` |
@@ -1899,7 +1903,7 @@ AST 抽出して検索語を組み立てる以上、**#14／R11 による例外�
 
 | ファイル | 未確定 | 条件 |
 |---|---|---|
-| `eval/universe_protein_coding.txt` | #3 | **無条件**（登録時に作成する） |
+| `eval/universe_protein_coding.txt` ＋ `eval/universe_alias_provenance.json` | #3 | **2026-10-02 作成。** SHA-256 順に `72a5709e586e4558d1968a58497d2295c1a4090640975eb9888a82e8b1af51c5`・`508a97f9d4d629c0210c49dd0293b433dabee2d5cc2c31c7d7df86251c86f367`（HGNC 取得来歴） |
 | `eval/hgnc_alias_map.tsv` ＋ `eval/build_hgnc_alias_map.py` | #14 | **無条件**（§0 で阻止要件に格上げ）。SHA-256 順に `66925c6a46a663770c16b3b7b9a7dcbb2b339650538f28dda5c53bab9962e6f5`・`481da96714ffc1d58d50f951d975dd6f31c2814f54e82aa3462c9c9e5ae3a436`（2026-10-22 に現物と一致を確認。内部 §8 と同じ値） |
 | `eval/test_smoke_full_universe.py` | #16 | **★2026-10-09 作成・10/10 PASS（端末・WS）。** SHA-256 `6c56abb16b392686688373caefd9ba30ee1958e1b6a5ef43d81ee1999a7a62b7`。**合成 gold を用い `gold_set.csv` を読まない**（§7-6 の計数対象外） |
 | `eval/pubmed_cooccurrence_baseline.py` | #7 | 🔴 **類型 II の条件規則（§F-2-1）。この行は清書時に削除せず、条件文として登録文面に残す。** 登録時点で実装済であれば登録時にハッシュを追加する。登録時点で未実装の場合は、**凍結日 2026-11-14 までに実装・実行できたときに凍結記録へハッシュを記載**し、**できなかったときは §6-4-1 の保守分岐が発動して本ファイルは存在しない**（ハッシュは生じない） |
@@ -1922,7 +1926,7 @@ AST 抽出して検索語を組み立てる以上、**#14／R11 による例外�
 | `pipeline/combine_layers.py`（3 層の統合・weight 感度分析） | #2 | **★2026-10-21 作成。** SHA-256 `041b733c6b361474903ac1e9f04605531bf0608d02a14d972de5842682775801`。§6-3-1(2) の 1/3 ずつ・感度分析 6 通り・§7-7 の層クローズ規則。2026-10-22 改訂：主解析ランキングを書くたびに版ログへ自動で 1 行追記する（§4-2-1 選択 A） |
 | `pipeline/test_build_L1_corpus.py`・`test_layer_L1.py`・`test_combine_layers.py` | #1・#23 | **★2026-10-21 作成。** 模擬の通信・作り物のデータのみ（15/15・13/13・8/8 PASS）。SHA-256 順に `be32558b33f6bc854337310b09bef067e811e91c13454c491e57bc853774aa63`・`781a0c4e5b672107f94928171a9959d3cde65143a7ceb0ee16d173d24f02e1d4`・`6dcc1c04bf669ee3418daa00cd08b145d6acd48c4afb0567e6798fab94bc30cb` |
 | `eval/log_ranking_version.py` ／ `eval/mask_gold_in_dev.py` | #15 | **★2026-10-22 作成（選択 A・PI 確定）。** SHA-256 順に `006df76a6e8724212f4867d0212c455d3fd7c537717596146bd5f2fa6548e60c`・`b822579d53dd7328c6a044d727a36ae68dcfa83725fa98b21b9783027b9fcc50`。テスト `eval/test_dev_controls.py`（7/7 PASS）`b8e4255bbe99c1df188203ec66a3c8b6374088b3a00a62bbb38b19e83669a02f`。表示器は遺伝子名を一切出さない（内部 §10-1-2 の仕様より厳しい側への変更） |
-| `env/`（実行環境の記録） | #8 | **★2026-10-22 作成。** `env/conda_scvi_explicit.txt` `661e1e4cfb6f29af39a8f8c838e2f65f405fb41676e50d3083003ceecaf4f755`・`env/pip_freeze_scvi.txt` `f74976a5acc10f34cef5acf54208b72ddd1dc36b6efe653328f1922d70533c5a`・`env/R_packages.csv` `2225bb668289fdfc0d81f091bdd66d820949a17e7f8db007391a5da00a6984de`・`env/runtime_versions.txt` `f4427ed1bd10f187f5587e0861cea70a14429e8f691aa6720fd3b60c2a88a182`（ほかに `conda_scvi.yml`・`R_sessionInfo.txt`・`README.md`） |
+| `env/`（実行環境の記録） | #8 | **★2026-10-22 作成。** `env/conda_scvi_explicit.txt` `661e1e4cfb6f29af39a8f8c838e2f65f405fb41676e50d3083003ceecaf4f755`・`env/pip_freeze_scvi.txt` `f74976a5acc10f34cef5acf54208b72ddd1dc36b6efe653328f1922d70533c5a`・`env/R_packages.csv` `2225bb668289fdfc0d81f091bdd66d820949a17e7f8db007391a5da00a6984de`・`env/runtime_versions.txt` `f4427ed1bd10f187f5587e0861cea70a14429e8f691aa6720fd3b60c2a88a182`・`env/conda_scvi.yml` `92d66faa3bdf1e53faf4b155c8e78044a3647f25777eac0df9acfe406e2c9a75`・`env/R_sessionInfo.txt` `fe5296581e045fc24fd54801dc25dfea8cd9c8c07561f04edb8854a96453b989`（ほかに `README.md`） |
 
 > [!note] `out/cooccurrence_query_pmids.txt` は本リストに**入れていない。**
 > 内部 §5-3 は同ファイルの SHA-256 を §8 のハッシュ表に登録すると規定するが、同じ §5-3 が
