@@ -24,6 +24,10 @@ combine_layers.py — 3 層を合わせて主解析ランキングを作る（�
       drop_L1 / drop_L2 / drop_L3   1 層を落とし残り 2 層を 1/2 ずつ
       heavy_L1 / heavy_L2 / heavy_L3 1 層を 0.5・残り 2 層を 0.25 ずつ
   out/pipeline_ranking_provenance.json  入力の SHA-256・層ごとの状態（存在／欠如→0）・非ゼロ件数
+  out/ranking_versions.jsonl     版ログ（主解析ランキングを書くたびに**自動で** 1 行追記する。
+                                 eval/log_ranking_version.py。凍結日以前の最大の版を凍結する〔§7-7〕）
+
+開発期間中にランキングの中身を見るときは、遺伝子名を出さない eval/mask_gold_in_dev.py を通す。
 
 使い方（WS 上・登録後）:
   python pipeline/combine_layers.py --out-root out
@@ -44,6 +48,8 @@ import pandas as pd
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parent / "eval"))
+from log_ranking_version import LOG_NAME, log_version  # noqa: E402
 from layer_common import (UNIVERSE_DEFAULT, load_universe, rank_percentile_exact,  # noqa: E402
                           sha256, to_float, write_json)
 
@@ -167,6 +173,19 @@ def run(out_root: Path, layer_paths: dict[str, Path], universe_path: Path) -> di
         "sensitivity": sens,
     }
     write_json(prov, out_root / "pipeline_ranking_provenance.json")
+
+    # 版ログ（例外なく 1 版 1 行。記録するかどうかを結果を見て決めない）
+    rec = log_version(
+        main_path, out_root / LOG_NAME,
+        layers_enabled=[l for l in LAYERS if raw[l] is not None],
+        layer_weights=_w_json(MAIN_WEIGHTS),
+        config={
+            "combine_script_sha256": prov["script_sha256"],
+            "layer_common_sha256": prov["layer_common_sha256"],
+            "universe_sha256": prov["universe_sha256"],
+            **{f"{l}_sha256": status[l].get("sha256", "missing") for l in LAYERS},
+        })
+    prov["ranking_version"] = rec["version"]
     return prov
 
 
