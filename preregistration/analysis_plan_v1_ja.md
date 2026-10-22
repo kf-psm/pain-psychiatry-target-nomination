@@ -1263,10 +1263,14 @@ callout）。そこで**相関を考慮した検定を事前登録し、主解�
 | `pipeline/build_L1_corpus.py` | **L1 のコーパスを作る**（逐語の検索式・登録 ID が無いと本番検索しない・読む順番・全文 XML・封印） | `9d3432fbf7e05a57c949be46e79e633f4a50b6ec918ecfc308a0ac41f04a570e` | **★v1.9 作成・登録（2026-10-21）。登録前は件数の確認（count）以外を実行しない** |
 | `pipeline/jats_text.py` | 全文 XML から本文テキストを作る唯一の実装 | `a18c59e2834a5c26017940a9e02c621f1c0beea56ad76c52bfede755eec2828f` | **★v1.9 作成・登録（2026-10-21）** |
 | `pipeline/layer_L1_literature.py` | **文献層（L1）の点数**（1 件＝論文 1 報・照合・封印との突き合わせ） | `3160456b72b18ab0960c5659b20d8fa7968533ab8d177bad83fe8d23b7b70140` | **★v1.9 作成・登録（2026-10-21）** |
-| `pipeline/combine_layers.py` | **3 層の統合**（1/3 ずつ・分数で計算・感度分析 6 通り・層クローズ規則） | `fa19445795f731c2b01829bd34bd225bd33085bb19e48f9f6beeb8c326362d47` | **★v1.9 作成・登録（2026-10-21）** |
+| `pipeline/combine_layers.py` | **3 層の統合**（1/3 ずつ・分数で計算・感度分析 6 通り・層クローズ規則） | `041b733c6b361474903ac1e9f04605531bf0608d02a14d972de5842682775801` | **★v1.9 作成・登録（2026-10-21）** |
 | `pipeline/test_build_L1_corpus.py` | コーパス作成のテスト（模擬の通信のみ・**15/15 PASS**） | `be32558b33f6bc854337310b09bef067e811e91c13454c491e57bc853774aa63` | **★v1.9 作成・登録（2026-10-21）** |
 | `pipeline/test_layer_L1.py` | 文献層の点数のテスト（作り物の論文のみ・**13/13 PASS**） | `781a0c4e5b672107f94928171a9959d3cde65143a7ceb0ee16d173d24f02e1d4` | **★v1.9 作成・登録（2026-10-21）** |
 | `pipeline/test_combine_layers.py` | 統合のテスト（分数での独立計算と 1 桁残らず一致・**8/8 PASS**） | `6dcc1c04bf669ee3418daa00cd08b145d6acd48c4afb0567e6798fab94bc30cb` | **★v1.9 作成・登録（2026-10-21）** |
+| `eval/log_ranking_version.py` | **ランキングの版ログ**（§10-1-1。統合スクリプトが自動で追記・凍結対象の同定） | `006df76a6e8724212f4867d0212c455d3fd7c537717596146bd5f2fa6548e60c` | **★v1.9 作成（2026-10-22）。OSF §4-2-1 選択 A・PI 承認待ち** |
+| `eval/mask_gold_in_dev.py` | **開発期間中の盲検の表示器**（§10-1-2。遺伝子名を出さず件数と分布だけ。仕様から厳しい側へ変更） | `b822579d53dd7328c6a044d727a36ae68dcfa83725fa98b21b9783027b9fcc50` | **★v1.9 作成（2026-10-22）。同上** |
+| `eval/test_dev_controls.py` | 上 2 つのテスト（**7/7 PASS**・`gold_set.csv` を開かないことを確認） | `b8e4255bbe99c1df188203ec66a3c8b6374088b3a00a62bbb38b19e83669a02f` | **★v1.9 作成（2026-10-22）** |
+| `env/`（実行環境の記録） | conda・pip・R・MAGMA・OS・Claude Science の版 | `env/conda_scvi_explicit.txt` `661e1e4cfb6f29af39a8f8c838e2f65f405fb41676e50d3083003ceecaf4f755`・`env/pip_freeze_scvi.txt` `f74976a5acc10f34cef5acf54208b72ddd1dc36b6efe653328f1922d70533c5a`・`env/R_packages.csv` `2225bb668289fdfc0d81f091bdd66d820949a17e7f8db007391a5da00a6984de`・`env/runtime_versions.txt` `f4427ed1bd10f187f5587e0861cea70a14429e8f691aa6720fd3b60c2a88a182` | **★v1.9 作成（2026-10-22）** |
 | `eval/verify_manifest_vs_denylist.py` | **取得マニフェスト × deny-list の突合検証（URL照合付き）**（§4-2-3） | `e3a757a1dbb536b15ab590c3ff080057a4f29bce08c25958fc428a9f5b7736d5` | **★v1.6 で作成・登録** |
 | `eval/build_hgnc_alias_map.py` | **母集団・一般別名表の生成スクリプト**（§9-3。両者を同一 HGNC スナップショットから導出） | `481da96714ffc1d58d50f951d975dd6f31c2814f54e82aa3462c9c9e5ae3a436` | **★v1.8 作成・登録（2026-10-02）** |
 | `eval/universe_alias_provenance.json` | **HGNC 取得来歴**（URL・取得日時・source SHA-256・衝突規則 R1〜R4・除外統計） | `508a97f9d4d629c0210c49dd0293b433dabee2d5cc2c31c7d7df86251c86f367` | **★v1.8 作成・登録（2026-10-02）** |
@@ -1646,6 +1650,9 @@ GitHub リポジトリ側（`C:/Users/fui58/repos/pain-psychiatry-target-nominat
 
 1. **開発期間中に gold set に対する recall を算出しない（回数 0）。**
    `eval/gold_set.csv` を読み込む処理を開発ループで実行しない。
+   **★2026-10-22 PI 確定（OSF 下書き §0 #24）：例外は汚染監査⓪（登録直前の 1 回）だけ**である。監査は正解標的の
+   公式記号・別名を検索語にするため `gold_set.csv` を読み込むが、recall@k・順位・スコアは計算せず、ランキングを開かない。
+   評価の実行回数（下の表）には含めない。実行日時・逐語のコマンド・出力の SHA-256 を OSF 下書き §4-7 に記載する。
 2. **主解析用ランキング CSV を確定した時点で SHA-256 を計算し、日付とともに
    §10-2 の凍結記録表に記載する**（凍結宣言）。
    **★v1.4：凍結日は暦日で事前固定する（2026-11-14）。§10-2 を参照。**
@@ -1718,7 +1725,7 @@ GitHub リポジトリ側（`C:/Users/fui58/repos/pain-psychiatry-target-nominat
 |---|---|
 | ログファイル | **`out/ranking_versions.jsonl`**（1 版 1 レコードの JSON Lines） |
 | 必須フィールド | `version`（連番）／`created_at`（ISO 8601・UTC）／`sha256`（ランキング CSV の SHA-256）／`n_rows`／`layers_enabled`（有効化した層の一覧）／`layer_weights`／`code_commit`（パイプライン側リポジトリのコミットハッシュ）／`config_diff`（**直前の版との構成差分**。層構成・weight・プロンプト・モデル名／バージョン・コーパススナップショット日の差分を機械生成する）／`notes`（自由記述・任意） |
-| 記録スクリプト | **`eval/log_ranking_version.py`（未作成）**。**凍結対象とし SHA-256 を §8 に登録する**（改修 R16） |
+| 記録スクリプト | **`eval/log_ranking_version.py`（★2026-10-22 作成）**。`pipeline/combine_layers.py` がランキングを書くたびに**自動で** 1 行追記する（記録するかどうかを人が決める余地を残さない）。**凍結対象とし SHA-256 を §8 に登録する**（改修 R16） |
 | 記録の義務 | **ランキング CSV を生成したら、例外なく 1 レコードを追記する。** 破棄した試行版・失敗版も記録する（**記録するかどうかを結果を見て決めない**） |
 | 寄託 | **ログ全件を OSF に寄託する**（§11-8(d) ⑯）。凍結した版の `sha256` が **`created_at` が凍結日以前のレコードのうち最大の `version`** と一致することを、第三者が確認できる状態にする |
 | 一致しなかった場合 | 凍結版が最新版でなかった場合は、**§12 の逸脱として記録**し、なぜその版を凍結したかを記述する（黙って選ばない） |
@@ -1733,6 +1740,9 @@ GitHub リポジトリ側（`C:/Users/fui58/repos/pain-psychiatry-target-nominat
 
 - **禁止行為（§11-7(b) に追記する）**：**開発期間中に、中間ランキング中の gold 標的の
   順位を参照する行為（スクリプトによる算出だけでなく、CSV の目視・検索・ソートを含む）。**
+- **★2026-10-22：仕様を厳しい側に変更して実装した（PI 承認待ち）。** 下の仕様（gold の行だけを伏せる）は、**伏せた行の位置が
+  正解の順位を教えてしまう**うえ、伏せる行を決めるのに開発期間中に `gold_set.csv` を読む必要がある。そこで `eval/mask_gold_in_dev.py` は
+  **遺伝子名を 1 つも出さず、件数と点の分布だけを表示する**盲検の表示器とした（テスト `eval/test_dev_controls.py` 7/7）。以下は当初の仕様（経緯として残す）。
 - **実効化手段（事前固定）**：**`eval/mask_gold_in_dev.py`（未作成）**を実装し、
   **開発期間中に中間ランキングを閲覧する経路をこのラッパに一本化する。**
   - 仕様：ランキング CSV を読み、**gold 20 シンボル（§9-3 の一般別名表で名寄せした
