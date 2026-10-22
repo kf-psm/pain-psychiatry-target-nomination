@@ -732,3 +732,11 @@ SHA-256 は OSF 下書き §10-1 と内部 §8 の表（15 ファイルすべて
 **評価スクリプトの欠落を発見して実装**：登録文は副次解析 ⑤⑥ を「`--exclude-symbols` で」「recall と McNemar を」と書いていたが、
 `eval/recall_at_k.py` には ⑥（no を除く）も、⑤⑥ の McNemar も、`--exclude-symbols` も無かった。③⑤⑥ の部分集合ごとに recall・McNemar・
 置換検定を出すようにし、更新した判定は `--recoverable` で渡す（`gold_set.csv` は書き換えない）。主解析の計算は不変（テストで確認）。
+
+## ✅ 2026-10-22 PI 確定：謝辞に科研費を併記・#18 は提案どおり・#10 倫理審査は不要
+
+- **謝辞（#9）**：「This work was supported by JSPS KAKENHI Grant Number JP26K18848. The author was selected for Anthropic's AI for Science Program (Claude Science AI for Science projects, 2026), which provided Claude usage credits for this work.」
+  和文「本研究はJSPS科研費 JP26K18848の助成を受けたものです。また、本研究は Anthropic の AI for Science Program（Claude Science AI for Science projects, 2026）に選ばれ、Claude の利用クレジットの提供を受けて行いました。」
+  科研費の文言は JSPS の指定どおり（JP＋課題番号。2026-10-22 に JSPS のページで確認）。**科研費を書く根拠**は、本研究の計算を課題 26K18848 の設備備品費で購入したワークステーション（RTX 5090）で行っていること（課題名とテーマは異なる）。
+- **#18**：yes 17 / uncertain 1 / no 2（SLC6A4 が yes に）と、判定の途中で当てはめた 3 点の解釈を、提案どおりで確定。補遺の SHA-256 `8bf4b34e214750ef4b58e2dcc7a1e8ce61d9f41291ae3d9db69dcf32154e3536`。
+- **#10**：倫理審査は不要（PI 判断）。所属機関への照会は行わず、登録本文には「PI の判断である」とそのまま書く（機関が判断したとは書かない）。
