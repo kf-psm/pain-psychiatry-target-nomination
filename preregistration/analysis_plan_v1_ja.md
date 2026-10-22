@@ -434,7 +434,7 @@ gold set の構築手続き（包含・除外基準、レビュー選定、原�
 deny-list 収録文献**以外**で「慢性疼痛と、うつ／不安の両方」への関与を論じる査読文献を探索し、
 **同定できた PMID を原典 API で照合して記録**した（記憶による補完・推測は行っていない）。
 
-**結果**：**yes = 16 / uncertain = 2 / no = 2**
+**結果**：**yes = 16 / uncertain = 2 / no = 2**（2026-08-11）。**★2026-10-22 に §4-6-2 の規定どおり記録つきで再判定し、yes = 17 / uncertain = 1 / no = 2（SLC6A4 が uncertain → yes）となった**（補遺 `補遺_recoverable判定記録.md`。以下の表は 8/11 の記録として残す）
 
 | 判定 | 標的 | 代表文献 PMID |
 |---|---|---|
@@ -452,7 +452,7 @@ deny-list 収録文献**以外**で「慢性疼痛と、うつ／不安の両方
 > **主解析（§2-1）は 20 標的すべてを用いる現行定義から変更しない。** そのうえで、
 > 以下 2 つを**登録時点で定義された副次解析**として実施し、結果の如何によらず報告する。
 > 1. **recoverable サブセット解析**：`recoverable_outside_denylist == "yes"` の
->    **16 標的**に限定した recall@k（k=50, 100）と McNemar を算出する。
+>    **17 標的**（2026-10-22 の再判定。8/11 の判定では 16）に限定した recall@k（k=50, 100）と McNemar を算出する。
 > 2. **構造的到達不能標的の除外解析**：`recoverable_outside_denylist == "no"` の
 >    **2 標的（PDE7A, ACP5）を除外した 18 標的**での recall@k と McNemar を算出する。
 > - いずれも `--exclude-symbols`（改修 R3）で実施し、**gold ファイルは書き換えない**。
@@ -474,7 +474,7 @@ deny-list 収録文献**以外**で「慢性疼痛と、うつ／不安の両方
 > 副次解析の定義が検証不能な判断に依存することになる。
 
 - **v2 登録時に、標的ごとの判定記録を補遺として添付する**（§14 の必須項目）。
-  補遺ファイル：`Project/研究費/Claude Science/補遺_recoverable判定記録.md`（**未作成**）。
+  補遺ファイル：`Project/研究費/Claude Science/補遺_recoverable判定記録.md`（**★2026-10-22 作成**。検索は `eval/recoverable_search.py`、記録は `preregistration/recoverable_search_log.jsonl`、判定の表は `preregistration/recoverable_judgments_20261022.tsv`）。
 - **補遺に含める項目（1 標的 1 行）**：標的シンボル／**用いた検索式（逐語）**／
   **検索したデータベース**（PubMed / Europe PMC）／**検索日**／ヒット件数／
   **スクリーニング基準**（「慢性疼痛」と「うつ／不安の**両方**」への関与を本文で論じているか、
@@ -845,7 +845,7 @@ recall を直接動かす**。結果を見てから並べれば baseline を任�
 > - 投稿先の Abstract 語数制限により数値の併記が物理的に不可能な場合は、**少なくとも
 >   「知名度 baseline を上回った／上回らなかった」の定性的記述を Abstract に残し**、
 >   数値は Results 冒頭に置く。この場合も §12 に記録する。
-- **実装**：`eval/pubmed_cooccurrence_baseline.py（未実装）`。v2 登録前に実装・凍結し、
+- **実装**：`eval/pubmed_cooccurrence_baseline.py`（**★2026-10-22 実装**・模擬の PubMed で 9/9。`gene2pubmed` も同日取得。クエリは凍結日より前には動かず、ESearch の 1 万件の上限は出版日の区切りで回避し、区切りの合計が全体の件数と一致しなければ止める）。v2 登録前に実装・凍結し、
   SHA-256 を §8 に追加する。
 
 ---
@@ -1242,7 +1242,7 @@ callout）。そこで**相関を考慮した検定を事前登録し、主解�
 | ファイル | 役割 | SHA-256 | 凍結 |
 |---|---|---|:--:|
 | `eval/gold_set.csv` | 正例セット（封印） | `06adf91b3e35c017fb9675ad80a7b3cd5745bdc440141c36d0e153711f15beb5` | **★v1.6：`source_id` 列追加（§4-4 の形式統一）により更新。標的の追加削除なし** |
-| `eval/recall_at_k.py` | 指標・検定・provenance（複数baseline / 全順序 / 厳密置換検定） | `54bf2168b968db04e581c823d57a84f85842d06e3f2fb7b17180d151ce04d71a` | **★v1.6 で改修・再計算済（R8・R17・§6-5）** |
+| `eval/recall_at_k.py` | 指標・検定・provenance（複数baseline / 全順序 / 厳密置換検定） | `197f470253051603a5fab1dea2fceca403cb6475596e630cbf471aed7e531a17（★2026-10-22 改訂：部分集合 ③⑤⑥ の検定と `--recoverable`。主解析の計算は不変）` | **★v1.6 で改修・再計算済（R8・R17・§6-5）** |
 | `eval/opentargets_baseline.py` | baseline構築（リリース記録・疼痛ID決定規則の実装を追加） | `130d5bb2b0cf0437996a4eb7ece288818b9efd76825fce5f5f9e81d2c2ac83f5` | **★v1.5 で改修・再計算済** |
 | `eval/frozen/opentargets_baseline_26.06.csv` | **凍結済み OT baseline 実体**（dataVersion 26.06。§5-2-2） | `8ce95928ca0ad2370f4b9aa274fe07971fcf0db38a18747552735bfc97044a40` | **★v1.5 で凍結（2026-08-11）** |
 | `eval/frozen/opentargets_baseline_26.06_meta.json` | **凍結時のリリース情報・疼痛ID採否監査・統計**（§5-2-2） | `723f697792645013f89aa70c1886aba0df42e7573153b7fbc22764a79cbaae71` | **★v1.5 で凍結（2026-08-11）** |
@@ -1250,7 +1250,9 @@ callout）。そこで**相関を考慮した検定を事前登録し、主解�
 | `eval/denylist_gold_sources.txt` | 根拠文献の遮断リスト（18文献 / 53識別子。§4-2-1） | `7f4751dcc6c65e2b6492894989b4556747b78a0410aa2cf8abce62c7569423f1` | **v1.2 で作成・登録** |
 | `eval/audit_gold_contamination.py` | 汚染監査（§4-7） | `f4cd97ea19796fd04fee17e4bcebdec1b6580be99ee62c516b1be477eabad52d` | **★v1.6 で除外glob修正・再計算済** |
 | `eval/universe_protein_coding.txt` | 母集団（§9-1。**N = 19,299**） | `72a5709e586e4558d1968a58497d2295c1a4090640975eb9888a82e8b1af51c5` | **★v1.8 作成・登録（2026-10-02）** |
-| `eval/pubmed_cooccurrence_baseline.py` | 共起頻度 baseline（§5-3） | （未実装。v2 登録時に記載） | 予定 |
+| `eval/pubmed_cooccurrence_baseline.py` | 共起頻度 baseline（§5-3） | `86d773b5773a09e5f555a21c25582ac6576863b5bfc89805d90fe39bcc0496eb` | **★v1.9 作成（2026-10-22）**。テスト `eval/test_cooccurrence_baseline.py` `19071dd82dca9f963816dc2128cde6976482d95b036016c402f17e222598550e`（9/9）。入力 gene2pubmed `dc2c87692f6dd92261192286d3c10b943ee04b5fae676e94b1c318f1dc94c4a7` |
+| `eval/recoverable_search.py` | recoverable 再判定の検索（§4-6-2） | `9408893a8af29c000bf28d8e6cc0810f143ba0bbc7d46573986494cbe33f6dec` | **★v1.9 作成（2026-10-22）** |
+| `eval/test_recall_subsets.py` | recall_at_k の部分集合（③⑤⑥）のテスト（5/5） | `2d1767116127cced014ec7f3f409514f7656f3d011ecbecab9b45e81dc362276` | **★v1.9 作成（2026-10-22）** |
 | `eval/hgnc_alias_map.tsv` | **一般別名表**（§9-3・改修 R11。**41,434 件**。gold 特化表の非対称を除去） | `66925c6a46a663770c16b3b7b9a7dcbb2b339650538f28dda5c53bab9962e6f5` | **★v1.8 作成・登録（2026-10-02）** |
 | `eval/test_denylist_blocking.py` | **遮断機構の最小テスト**（§4-2-2 項目 4。**7/7 PASS**） | `b9473040e04b73b9a71e5949a36b330dcc81266a272fccfb2a2c4c350ed0920d` | **★v1.8 作成・登録（2026-10-02）** |
 | `eval/denylist_filter.py` | **deny-list 遮断モジュール本体**（§4-2-2 項目 1〜3・5。正規化の**唯一の実装**） | `39061becd90d0ddc6b10a1bc6b410c13a7ea07a67ce6f578f721ee8bd86d028e` | **★v1.8 作成（2026-10-02）／★v1.9 で `normalize()` の prefix 除去後の先頭空白を落とす修正・ハッシュ差し替え（2026-10-09）** |
@@ -1448,7 +1450,7 @@ GitHub リポジトリ側（`C:/Users/fui58/repos/pain-psychiatry-target-nominat
    ★v1.3 改訂（v1.2 の HGNC ID 昇順は知名度と相関しうるため撤回）
 10. **出典単位の潰し**：**出典 14 件基準**の recall も併記する（§9-4。グルーピングキーは
     §4-4 で追加する `source_id` 列）。**判定には用いない**★v1.2（v1.3 でキーを明確化）
-11. **証拠アクセス非対称に対する副次解析**：recoverable=yes の 16 標的限定／
+11. **証拠アクセス非対称に対する副次解析**：recoverable=yes の 17 標的限定（2026-10-22 再判定）／
     recoverable=no の 2 標的を除いた 18 標的（§4-6-1）。**判定には用いない**★v1.2
 12. **出典ブロック置換検定**：クラスタ／出典をブロックとする符号反転置換検定を
     主解析と並置して必ず報告する（§6-5）。**判定には用いない**★v1.3
@@ -1966,7 +1968,7 @@ GitHub リポジトリ側（`C:/Users/fui58/repos/pain-psychiatry-target-nominat
 | 実施期間 | **2026-09-01 〜 2026-12-01**（固定 3 か月） |
 | 役割 | **単独 PI（藤本晃嗣、共同研究者なし）** |
 | 併用助成 | **科研費 若手研究 26K18848**（研究代表者：藤本晃嗣）。本研究の成果に寄与した場合は併記する（併記の要否は成果ごとに判断する） |
-| 謝辞文言 | **未確定**。コホート側の規定を確認したうえで確定する（規定を確認せず推測で書かない）。v2 登録時までに確認できない場合は「確認中」と記載する |
+| 謝辞文言 | **★2026-10-22 確認**：規約（Anthropic「AI for Science Program Official Rules」2026-10-20 版）に謝辞の義務・指定文言は無い。§7 が Anthropic の名前の使用を「プログラムに選ばれたと事実のとおり述べる」範囲に限るため、その範囲で書く（文案は OSF 下書き §10-4。PI 確認待ち）。事前レビュー・エンバーゴ・公開義務の条項も無い（§8 の調査・インタビューへの参加義務はある） |
 
 #### (b) 利益相反（competing interests / COI）
 
