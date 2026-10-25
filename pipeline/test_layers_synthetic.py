@@ -340,6 +340,29 @@ def test_L3(td: Path):
     rec("C11 変化を仕込んでいない背景遺伝子の点はごく小さい（縮小推定が効いている）",
         (bgm.raw_score > 0.5).mean() < 0.02, f"点 > 0.5 の背景遺伝子 {(bgm.raw_score > 0.5).sum()} / {len(bgm)}")
     rec("C12 決定論性：同じ入力から 2 回実行して出力がバイト同一", outs[0].read_bytes() == outs[1].read_bytes())
+    count_only_check("C13", ["Rscript", HERE / "layer_L3_expression.R", "--pain-source", "mouse_snrna",
+                             "--pain-rds", td / "synthetic_pain.RDS", "--psych-mtx", td / "synthetic_psych.mtx.gz",
+                             "--psych-genes", td / "synthetic_psych_genes.csv.gz",
+                             "--psych-cells", td / "synthetic_psych_cells.csv.gz", "--hcop", td / "synthetic_hcop.txt.gz",
+                             "--universe", td / "universe.txt"], td / "count", pv)
+
+
+def count_only_check(tag: str, cmd: list, wd: Path, pv_full: dict) -> None:
+    """--count-only：件数だけを数え、DESeq2 を呼ばない。件数は本番（全部の実行）の「両側で LFC がある遺伝子数」と一致する"""
+    out = wd / "count_only.json"
+    code, log = run(cmd + ["--count-only", "--out", out])
+    if code != 0:
+        rec(f"{tag} --count-only が完走する", False, log[-600:]); return
+    j = json.loads(out.read_text(encoding="utf-8"))
+    r = j["count_only_result"]
+    rec(f"{tag} --count-only：両側で検出される遺伝子数が、本番の「両側で LFC がある遺伝子数」と一致し、"
+        "層の CSV を書かず、差分の記録（score）も無い",
+        r["n_both_detected_in_universe"] == pv_full["score"]["n_both_lfc"] and j["count_only"] is True
+        and "score" not in j and not list(wd.glob("*.csv")) and "DESeq2 は呼んでいない" in r["note"],
+        f"件数だけ {r['n_both_detected_in_universe']} ／本番 {pv_full['score']['n_both_lfc']}"
+        f"（疼痛側 {r['n_pain_detected_in_universe']}・精神側 {r['n_psych_detected_in_universe']}）")
+    code, log = run(cmd + ["--count-only", "--out", wd / "x.csv"])
+    rec(f"{tag}b --count-only で --out が .json でなければ止まる", code != 0 and ".json" in log)
 
 
 # ============================================================ D. L3 主解析（合成の bulk：ヒトの末梢神経に見立てる）
@@ -466,6 +489,9 @@ def test_L3_human(td: Path):
     rec("D8 全遺伝子で、点数を LFC の列から独立に計算し直すと一致する（照合する遺伝子が 100 未満なら FAIL）",
         len(bh) >= 100 and np.allclose(bh.raw_score.to_numpy(), ex_h, atol=1e-8), f"{len(bh)} 遺伝子で照合")
     rec("D8b 決定論性：同じ入力から 2 回実行して出力がバイト同一", outs[0].read_bytes() == outs[1].read_bytes())
+    count_only_check("D11", ["Rscript", HERE / "layer_L3_expression.R", "--pain-source", "human_bulk",
+                             "--pain-counts", td / "synthetic_pain_bulk.csv.gz",
+                             "--pain-series", td / "synthetic_series_matrix.txt.gz", *common], td / "count", pv)
     # 止まる条件（エラーの文言は日本語なので、ロケールに左右されない ASCII の部分で確かめる）
     code, log = l3(td / "synthetic_pain_bulk_badprefix.csv.gz", td / "synthetic_series_matrix.txt.gz",
                    td / "hbad1" / "x.csv")

@@ -45,6 +45,10 @@
 # 感度分析（マウス）：--pain-source mouse_snrna --pain-rds data/GSE154659/GSE154659_C57_Raw_counts.RDS \
 #     --hcop data/HCOP/human_mouse_hcop_fifteen_column.txt.gz … --out out/sensitivity_L3mouse/layer_L3_expression.csv
 #   出力：--out（母集団の全遺伝子 1 行ずつ）と <out>_provenance.json
+#
+# 件数だけ（--count-only）：登録文 §6-3-1 の (d)「非ゼロ見込み」を、本番と同じ読み込み・検出フィルタ・
+#   遺伝子の対応づけで数える。**DESeq2 を一度も呼ばない**（shrunk_lfc の入口で止める）ので、LFC・向き・点数は
+#   計算されない。--out は .json（件数と記録だけを書く。層の CSV は書かない）。§9-5 申告 3 と同じ範囲の集計
 # =============================================================================
 
 suppressPackageStartupMessages({
@@ -65,6 +69,7 @@ DETECT_MIN_COUNT   <- 10
 DETECT_MIN_SAMPLES <- 2
 
 stop_ <- function(...) stop(paste0(...), call. = FALSE)
+COUNT_ONLY <- "--count-only" %in% commandArgs(trailingOnly = TRUE)
 
 for (p in names(REQ_VERSIONS)) {
   if (as.character(packageVersion(p)) != REQ_VERSIONS[[p]])
@@ -82,13 +87,14 @@ SOURCE <- getarg("pain-source")
 if (!(SOURCE %in% PAIN_SOURCES)) stop_("--pain-source は ", paste(PAIN_SOURCES, collapse = " / "), " のどちらか")
 A <- list(psych_mtx = getarg("psych-mtx"), psych_genes = getarg("psych-genes"), psych_cells = getarg("psych-cells"),
           universe = getarg("universe"), out = getarg("out"))
+if (COUNT_ONLY && !endsWith(A$out, ".json")) stop_("--count-only のときの --out は .json（件数だけを書く）")
 if (SOURCE == "human_bulk") {
   A$pain_counts <- getarg("pain-counts"); A$pain_series <- getarg("pain-series"); A$hgnc <- getarg("hgnc")
 } else {
   A$pain_rds <- getarg("pain-rds"); A$hcop <- getarg("hcop")
 }
 sha256 <- function(f) sub(" .*", "", system2("sha256sum", shQuote(f), stdout = TRUE))
-prov <- list(script = "layer_L3_expression.R", pain_source = SOURCE,
+prov <- list(script = "layer_L3_expression.R", pain_source = SOURCE, count_only = COUNT_ONLY,
              run_at_utc = format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"),
              R = R.version.string,
              packages = lapply(c(DESeq2 = "DESeq2", apeglm = "apeglm", Matrix = "Matrix",
@@ -105,6 +111,8 @@ read_lines_any <- function(f) {
 detect <- function(m) rowSums(m >= DETECT_MIN_COUNT) >= DETECT_MIN_SAMPLES
 
 shrunk_lfc <- function(counts, coldata, design, coef) {
+  # 件数だけのときは DESeq2 を呼ばず、検出された遺伝子の名前だけを返す（値は NA）。差分を計算する唯一の入口がここ
+  if (COUNT_ONLY) return(setNames(rep(NA_real_, nrow(counts)), rownames(counts)))
   dds <- DESeqDataSetFromMatrix(countData = counts, colData = coldata, design = design)
   dds <- DESeq(dds, quiet = TRUE)
   if (!(coef %in% resultsNames(dds))) stop_("係数 ", coef, " がありません：", paste(resultsNames(dds), collapse = ", "))
@@ -152,6 +160,7 @@ if (SOURCE == "human_bulk") {
                         row.names = colnames(cm))
   det_pain <- detect(cm)
   lfc_pain_id <- shrunk_lfc(cm[det_pain, , drop = FALSE], cd_pain, ~ sex + group, "group_Neuroma_vs_Control")
+  pain_detected_ids <- names(lfc_pain_id)
 
   # --- Ensembl → 公式記号（HGNC complete set。曖昧な ID は対応づけない）
   h <- read_any(A$hgnc, header = TRUE, select = c("symbol", "ensembl_gene_id"), sep = "\t", quote = "")
@@ -193,6 +202,7 @@ if (SOURCE == "human_bulk") {
   # ⚠️ dt に同名の列（lfc_pain）があるので、ベクトルには別の名前を付ける。data.table の [ ] の中では列名が優先され、
   #    同名の外のベクトルは見えない（2026-10-25：同名にしていたため全遺伝子の lfc_pain が黙って NA になった）
   lfc_pain_mouse <- shrunk_lfc(pb_pain[det_pain, , drop = FALSE], cd_pain, ~ group, "group_injury_vs_Naive")
+  pain_detected_ids <- names(lfc_pain_mouse)
   prov$pain <- list(
     n_nuclei_total = ncol(x), n_nuclei_used = sum(keep),
     n_nuclei_excluded_by_sex = sum(sex != SEX_KEEP),
@@ -248,6 +258,23 @@ lfc_psych_sym <- shrunk_lfc(pb_psych[det_psych, , drop = FALSE], cd_psych, ~ bat
 prov$psych <- list(n_nuclei = length(cells), n_samples = ncol(pb_psych),
                    n_batches = nlevels(cd_psych$batch), samples = I(grp_levels),
                    n_genes = length(genes), n_genes_detected = sum(det_psych))
+
+# ============================================================ 件数だけ（--count-only）
+if (COUNT_ONLY) {
+  pain_ok  <- !is.na(dt$pain_gene_id) & dt$pain_gene_id %in% pain_detected_ids
+  psych_ok <- dt$symbol %in% names(lfc_psych_sym)
+  prov$count_only_result <- list(
+    note = "件数だけ。DESeq2 は呼んでいない（LFC・向き・点数は計算していない）",
+    n_universe = length(uni),
+    n_pain_detected_in_universe = sum(pain_ok),
+    n_psych_detected_in_universe = sum(psych_ok),
+    n_both_detected_in_universe = sum(pain_ok & psych_ok))
+  dir.create(dirname(A$out), showWarnings = FALSE, recursive = TRUE)
+  writeLines(toJSON(prov, auto_unbox = TRUE, pretty = TRUE, digits = NA), A$out)
+  cat(toJSON(prov$count_only_result, auto_unbox = TRUE), "\n")
+  cat("=== L3 COUNT-ONLY DONE ===\n")
+  quit(save = "no", status = 0)
+}
 
 # ============================================================ 層スコア
 dt[, lfc_psych := unname(lfc_psych_sym[symbol])]   # 列名と同名にしない（上の ⚠️ と同じ理由）
