@@ -20,7 +20,10 @@ l1_script_reader.py — 文献層（L1）の「読み手」と「確認役」を
   - 確認役が accept した所見の引用が本文に見つからなければ（本番と同じ照合 quote_in_text）、1 回だけ引用し直しを頼む。
     それでも見つからなければ verdict を reject にし、reason に「スクリプトの規則」と書く（行は捨てない）
   - 選別の 3 条件と eligible の関係、本文が取れない論文は不適格、は本番の check と同じ規則で機械的に決める
-  - API の失敗・拒否（refusal）・形式の崩れが続いたら、その論文で止める（飛ばして先へ進まない）
+  - 呼び出しの失敗（API の失敗・拒否・形式の崩れ・ローカル LLM の繰り返しによる打ち切り）は --retries 回まで繰り返す
+    （ollama は回ごとに seed を 1 つずつ変える）。最後まで失敗したとき：選別なら止める。抜き出しなら所見 0 件、
+    確認役ならすべて reject として先へ進み、失敗した論文と段階を script_reader_failures.jsonl に残して報告する
+    （失敗した論文の数そのものが、実行可能性の指標になる。本番のエージェントの「飛ばさない」規則とは違う）
 
 backend：
   anthropic … Claude API（ANTHROPIC_API_KEY を環境から読む）。モデルを固定するため fallbacks は使わない
@@ -138,7 +141,7 @@ class AnthropicBackend:
         self.client = anthropic.Anthropic()
         self.model, self.effort = model, effort
 
-    def call(self, system: str, user: str, schema: dict) -> tuple[dict, dict]:
+    def call(self, system: str, user: str, schema: dict, attempt: int = 1) -> tuple[dict, dict]:
         t0 = time.time()
         raw = self.client.messages.with_raw_response.create(
             model=self.model, max_tokens=16000, system=system,
@@ -167,17 +170,19 @@ class OllamaBackend:
         tags = requests.get("http://localhost:11434/api/tags", timeout=30).json().get("models", [])
         self.digest = next((m.get("digest") for m in tags if m.get("name") == model or m.get("model") == model), None)
 
-    def call(self, system: str, user: str, schema: dict) -> tuple[dict, dict]:
+    def call(self, system: str, user: str, schema: dict, attempt: int = 1) -> tuple[dict, dict]:
         t0 = time.time()
+        seed = self.seed + attempt - 1        # 再試行ごとに種を 1 つずつ変える（同じ種では同じ出力＝同じ失敗になる）
         body = {"model": self.model, "stream": False, "keep_alive": 0, "format": schema,
-                "options": {"num_ctx": self.num_ctx, "seed": self.seed},
+                "options": {"num_ctx": self.num_ctx, "seed": seed},
                 "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
         r = self.requests.post(OLLAMA_URL, json=body, timeout=7200)
-        r.raise_for_status()
+        if r.status_code != 200:
+            raise CallError(f"Ollama HTTP {r.status_code}（seed {seed}）：{r.text[:300]}")
         d = r.json()
         meta = {"model_returned": d.get("model"), "stop_reason": d.get("done_reason"), "ollama_version": self.version,
                 "model_digest": self.digest, "input_tokens": d.get("prompt_eval_count"), "output_tokens": d.get("eval_count"),
-                "num_ctx": self.num_ctx, "seconds": round(time.time() - t0, 2)}
+                "num_ctx": self.num_ctx, "seed": seed, "seconds": round(time.time() - t0, 2)}
         if d.get("done_reason") not in ("stop", None):
             raise CallError(f"done_reason={d.get('done_reason')}")
         if d.get("prompt_eval_count") and d["prompt_eval_count"] >= self.num_ctx:
@@ -240,7 +245,7 @@ def main(argv=None) -> int:
         last = None
         for attempt in range(1, a.retries + 2):
             try:
-                data, meta = be.call(system, user, schema)
+                data, meta = be.call(system, user, schema, attempt)
                 log({"pmid": pmid, "step": step, "attempt": attempt, "ok": True, **meta})
                 return data
             except Exception as e:  # 失敗も記録する
@@ -250,6 +255,7 @@ def main(argv=None) -> int:
         raise CallError(f"{step}（PMID {pmid}）が {a.retries + 1} 回とも失敗：{last}")
 
     n_screened = 0
+    failed: list[dict] = []
     for row in order:
         pmid = row["pmid"]
         if pmid in done:
@@ -283,24 +289,37 @@ def main(argv=None) -> int:
             print(f"{row['order']} PMID {pmid}：不適格（{stage}）{time.time() - t0:.0f} 秒", flush=True)
             continue
         # b 抜き出し
-        ex = call("extract", pmid, T_EXTRACT.format(pmid=pmid, text=text, fragment_min=FRAGMENT_MIN), EXTRACT_SCHEMA)
-        found = ex.get("claims", [])
+        try:
+            ex = call("extract", pmid, T_EXTRACT.format(pmid=pmid, text=text, fragment_min=FRAGMENT_MIN), EXTRACT_SCHEMA)
+            found = ex.get("claims", [])
+        except CallError as e:           # スクリプトの規則：所見 0 件として先へ進み、失敗した論文を記録・報告する
+            found = []
+            failed.append({"pmid": pmid, "step": "extract", "error": str(e)[:300]})
+            srow["reason"] += "／抜き出しの呼び出しが最後まで失敗（スクリプトの規則：所見 0 件として先へ進む）"
         new_rows = []
         if found:
             # c 確認役
             listing = "\n".join(f"[{i}] " + json.dumps(c, ensure_ascii=False) for i, c in enumerate(found))
-            cr = call("critic", pmid, T_CRITIC.format(pmid=pmid, claims=listing, text=text), CRITIC_SCHEMA)
-            verdicts = {v["index"]: v for v in cr.get("verdicts", []) if isinstance(v.get("index"), int)}
+            try:
+                cr = call("critic", pmid, T_CRITIC.format(pmid=pmid, claims=listing, text=text), CRITIC_SCHEMA)
+                verdicts = {v["index"]: v for v in cr.get("verdicts", []) if isinstance(v.get("index"), int)}
+            except CallError as e:       # スクリプトの規則：確認役が判定を返せなければ、すべて reject として記録する
+                verdicts = {}
+                failed.append({"pmid": pmid, "step": "critic", "error": str(e)[:300]})
             tnorm = norm_text(text)
             for i, c in enumerate(found):
                 v = verdicts.get(i, {"verdict": "reject", "reason": "確認役の判定が返らなかった（スクリプトの規則で reject）"})
                 verdict, why = v["verdict"], (v.get("reason") or "").strip() or "（モデルが理由を返さなかった）"
                 quote = c.get("quote", "")
                 if verdict == "accept" and not quote_in_text(quote, tnorm):
-                    rq = call("requote", pmid, T_REQUOTE.format(pmid=pmid, claim=json.dumps(c, ensure_ascii=False),
-                                                                quote=quote, text=text, fragment_min=FRAGMENT_MIN),
-                              REQUOTE_SCHEMA)
-                    q2 = (rq.get("quote") or "").strip()
+                    try:
+                        rq = call("requote", pmid, T_REQUOTE.format(pmid=pmid, claim=json.dumps(c, ensure_ascii=False),
+                                                                    quote=quote, text=text, fragment_min=FRAGMENT_MIN),
+                                  REQUOTE_SCHEMA)
+                        q2 = (rq.get("quote") or "").strip()
+                    except CallError as e:
+                        q2 = ""
+                        failed.append({"pmid": pmid, "step": "requote", "error": str(e)[:300]})
                     if q2 and quote_in_text(q2, tnorm):
                         quote, why = q2, why + "／引用をスクリプトの規則で引き直した"
                     else:
@@ -314,6 +333,12 @@ def main(argv=None) -> int:
         n_acc = sum(1 for r in new_rows if r["verdict"] == "accept")
         print(f"{row['order']} PMID {pmid}：適格 所見 {len(new_rows)}（accept {n_acc}）{time.time() - t0:.0f} 秒", flush=True)
 
+    if failed:
+        with open(in_dir / "script_reader_failures.jsonl", "a", encoding="utf-8", newline="\n") as f:
+            for x in failed:
+                f.write(json.dumps({"at_utc": now(), **x}, ensure_ascii=False) + "\n")
+    print(f"呼び出しが最後まで失敗した段階：{len(failed)} 件（論文 {len({x['pmid'] for x in failed})} 報）"
+          + (f" PMID {sorted({x['pmid'] for x in failed})}" if failed else ""))
     res = l1_check(in_dir)
     print(json.dumps({"check": "OK" if not res.get("errors") else "NG",
                       "errors": res.get("errors", [])[:10]}, ensure_ascii=False, default=str)[:2000])
