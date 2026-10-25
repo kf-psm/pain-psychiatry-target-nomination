@@ -31,7 +31,7 @@ Cross-Tissue Mining of Shared Molecular Pathways and Cell-State Programs in Chro
 
 ### Description
 
-英語 7,733 字 ／ 日本語 9,434 字。
+英語 8,034 字 ／ 日本語 9,567 字。
 
 英語：
 
@@ -50,9 +50,9 @@ Japanese title:
 
 ### 2-1. English
 
-Chronic pain and psychiatric conditions (depression, anxiety) co-occur far more often than chance, and a shared low-grade inflammatory / neuroimmune substrate has been repeatedly proposed. This project asks which molecular pathways and cell-state programs are shared across the two conditions, and which of those are druggable or repurposable.
+Chronic pain frequently co-occurs with depression and anxiety, and a shared low-grade inflammatory / neuroimmune substrate has been repeatedly proposed. This project asks which molecular pathways and cell-state programs are shared across the two conditions, and which of those are druggable or repurposable.
 
-Design. This is an entirely in-silico, secondary-data study using public resources only (PubMed / PMC OA, Open Targets, HGNC, NCBI gene2pubmed, public scRNA-seq / snRNA-seq and GWAS). An LLM multi-agent pipeline (driven by Anthropic Claude) mines a citation-verified literature corpus, builds a cross-database target map (UniProt / Reactome / ChEMBL / GEO / ClinVar), re-analyses pain-side (mouse DRG) and psychiatric-side (human cortex) single-nucleus data for direction-concordance, and emits a single ranking over the protein-coding gene universe. Species differ between the two sides: the pain-side single-nucleus data are mouse DRG from a nerve-injury model only, and no human pain-side single-cell data and no spinal dorsal horn data are used; the psychiatric side is human cortex. Cross-side direction-concordance therefore depends on ortholog mapping, which we state as a limitation. Blinding is impossible: a single PI develops, runs and reports the analysis. Procedural controls (a fixed calendar freeze date, capped evaluation runs, frozen code hashes, full deposition of logs) replace blinding and are described explicitly, including their limits. Note on the word "reproducible" in the title: it refers to the evaluation stage (frozen ranking CSV -> frozen metric code -> reported numbers), not to re-execution of the generative pipeline, whose LLM agents are not deterministic.
+Design. This is an entirely in-silico, secondary-data study using public resources only (PubMed / PMC OA, Open Targets, HGNC, NCBI gene2pubmed, public scRNA-seq / snRNA-seq and GWAS). An LLM multi-agent pipeline (driven by Anthropic Claude) mines a citation-verified literature corpus, builds a cross-database target map (UniProt / Reactome / ChEMBL / GEO / ClinVar), re-analyses pain-side (mouse DRG) and psychiatric-side (human cortex) single-nucleus data for direction-concordance, and emits a single ranking over the protein-coding gene universe. In the expression comparison, the two sides differ in species: the pain-side single-nucleus data are mouse DRG from a nerve-injury model only (no human pain-side single-cell data and no spinal dorsal horn data are used), and the psychiatric side is human cortex. To compare the direction of change between the two sides, mouse genes are therefore first mapped to their human counterparts (one-to-one orthologs). This mapping is needed only because the two sides differ in species; genes without a one-to-one counterpart drop out of the comparison, and changes in a mouse nerve-injury model are not guaranteed to match those in human chronic pain. We state these as limitations. Blinding is impossible: a single PI develops, runs and reports the analysis. Procedural controls (a fixed calendar freeze date, capped evaluation runs, frozen code hashes, full deposition of logs) replace blinding and are described explicitly, including their limits. Note on the word "reproducible" in the title: it refers to the evaluation stage (frozen ranking CSV -> frozen metric code -> reported numbers), not to re-execution of the generative pipeline, whose LLM agents are not deterministic.
 
 Confirmatory vs exploratory. Only one part of this project is confirmatory: whether the pipeline recovers a set of 20 held-out, previously known shared targets at higher recall@k (k = 50 and 100, both fixed in advance) than a frozen Open Targets baseline (dataVersion 26.06, frozen 2026-08-11). Everything else — the newly nominated targets outside the held-out set and their biological interpretation — is exploratory and has NOT been experimentally validated. The rigour of the confirmatory benchmark does not transfer to the nominated targets.
 
@@ -108,15 +108,15 @@ This is a public preregistration. It has not undergone peer review and is not a 
 
 ### 2-2. 日本語
 
-慢性疼痛と精神疾患（うつ・不安）は偶然を大きく超えて併存し、その背景に低グレードの炎症・神経免疫の共有基盤があると繰り返し提案されてきた。本研究は「両者に共有される分子経路・細胞状態プログラムは何か」「そのうち創薬可能／リポジショニング可能な標的はどれか」を問う。
+慢性疼痛と抑うつ・不安は併存することが多く、その背景に低グレードの炎症・神経免疫の共有基盤があると繰り返し提案されてきた。本研究は「両者に共有される分子経路・細胞状態プログラムは何か」「そのうち創薬可能／リポジショニング可能な標的はどれか」を問う。
 
-設計。完全に in silico の二次データ研究であり、公開データのみを用いる（PubMed / PMC OA、Open Targets、HGNC、NCBI gene2pubmed、公開 scRNA-seq / snRNA-seq、公開 GWAS）。LLM マルチエージェント（Anthropic Claude を駆動核とする）が引用検証付きの文献コーパスをマイニングし、cross-database の標的マップ（UniProt / Reactome / ChEMBL / GEO / ClinVar）を構築し、疼痛側（マウス後根神経節）と精神側（ヒト大脳皮質）の単一核データを同一パイプラインで再解析して方向一致を検証し、protein-coding gene の母集団に対するランキングを 1 本だけ出力する。両側で種が異なる——疼痛側の単一核データはマウス後根神経節の神経損傷モデルのみであり、ヒトの疼痛側の単一細胞データと脊髄後角のデータは用いない。精神側はヒト大脳皮質である。したがって両側の方向一致はオルソログ写像を介した比較に依存する。この点を限界として明記する。単独 PI が開発・実行・執筆をすべて担うため盲検化は行えない。凍結日の暦日固定・評価実行回数の上限・コードのハッシュ凍結・ログの全件寄託という手続き的統制でこれを代替し、その限界も含めて明示する。なお課題名の「再現可能（reproducible）」は評価段階（凍結ランキング CSV →凍結済み指標コード→報告数値）を指すのであって、LLM エージェントが非決定的である生成パイプラインの再実行を指すものではない。
+設計：完全に in silico の二次データ研究であり、公開データのみを用いる（PubMed / PMC OA、Open Targets、HGNC、NCBI gene2pubmed、公開 scRNA-seq / snRNA-seq、公開 GWAS）。LLM マルチエージェント（Anthropic Claude を駆動核とする）が引用検証付きの文献コーパスをマイニングし、cross-database の標的マップ（UniProt / Reactome / ChEMBL / GEO / ClinVar）を構築し、疼痛側（マウス後根神経節）と精神側（ヒト大脳皮質）の単一核データを同一パイプラインで再解析して方向一致を検証し、protein-coding gene の母集団に対するランキングを 1 本だけ出力する。発現の比較では、疼痛側と精神側で種が異なる。疼痛側の単一核データはマウス後根神経節の神経損傷モデルのみであり（ヒトの疼痛側の単一細胞データと脊髄後角のデータは用いない）、精神側はヒト大脳皮質である。そのため、両側の変化の向きを比べるときは、マウスの遺伝子をヒトの対応する遺伝子（1 対 1 のオルソログ）に読み替えてから比べる。この読み替えは両側の種が異なるために必要になる処理であり、1 対 1 の対応がない遺伝子は比較から外れる。また、マウスの神経損傷モデルでの変化がヒトの慢性疼痛での変化と同じである保証はない。これらを本研究の限界とする。単独 PI が開発・実行・執筆をすべて担うため盲検化は行えない。凍結日の暦日固定・評価実行回数の上限・コードのハッシュ凍結・ログの全件寄託という手続き的統制でこれを代替し、その限界も含めて明示する。なお課題名の「再現可能（reproducible）」は評価段階（凍結ランキング CSV →凍結済み指標コード→報告数値）を指すのであって、LLM エージェントが非決定的である生成パイプラインの再実行を指すものではない。
 
-確認的部分と探索的部分。確認的なのは 1 点のみである——すなわち、本パイプラインが held-out とした既知の共有標的 20 件を、凍結済み Open Targets baseline（dataVersion 26.06、2026-08-11 凍結）より高い recall@k（k = 50 および 100。いずれも事前固定）で回収できるか。それ以外——held-out 外の新規標的ノミネーションとその生物学的解釈——はすべて探索的であり、実験的検証はされていない。確認的ベンチマークの厳密さは、ノミネートされた標的の確からしさには転移しない。
+確認的部分と探索的部分：確認的なのは 1 点のみである——すなわち、本パイプラインが held-out とした既知の共有標的 20 件を、凍結済み Open Targets baseline（dataVersion 26.06、2026-08-11 凍結）より高い recall@k（k = 50 および 100。いずれも事前固定）で回収できるか。それ以外——held-out 外の新規標的ノミネーションとその生物学的解釈——はすべて探索的であり、実験的検証はされていない。確認的ベンチマークの厳密さは、ノミネートされた標的の確からしさには転移しない。
 
-先行研究との関係。創薬仮説生成・標的探索のためのマルチエージェント LLM、引用検証を行う文献エージェント、および LLM の標的ランキングを Open Targets に対し「上位 K 件での既知標的の回収」で評価するベンチマークは、いずれも既に報告されている。とりわけ TargetBench 1.0 は、Claude-Opus-4 を含む複数の LLM と Open Targets を、本研究とほぼ同規模の HGNC protein-coding 遺伝子の母集団上で「上位 K 件に既知の臨床段階標的をどれだけ回収できるか（precision at top K）」により比較済みである。本研究はこれらを新規とは主張しない。本研究の増分は (i) 統制条件——ランキングを 1 本も生成する前に公開登録された解析計画、held-out の根拠文献の deny-list（識別子は凍結後に全件公開する）、厳密検定、停止規則——と、(ii) 適用領域——単一疾患ではなく併存する 2 疾患という問いを、末梢組織と中枢組織、さらに種をまたいで評価する疼痛×精神の併存ペア（疼痛側はマウス後根神経節の神経損傷モデル、精神側はヒト大うつ病患者の大脳皮質。1 対 1 オルソログで結ぶ）——の 2 点に限られる。
+先行研究との関係：創薬仮説生成・標的探索のためのマルチエージェント LLM、引用検証を行う文献エージェント、および LLM の標的ランキングを Open Targets に対し「上位 K 件での既知標的の回収」で評価するベンチマークは、いずれも既に報告されている。とりわけ TargetBench 1.0 は、Claude-Opus-4 を含む複数の LLM と Open Targets を、本研究とほぼ同規模の HGNC protein-coding 遺伝子の母集団上で「上位 K 件に既知の臨床段階標的をどれだけ回収できるか（precision at top K）」により比較済みである。本研究はこれらを新規とは主張しない。本研究の増分は (i) 統制条件——ランキングを 1 本も生成する前に公開登録された解析計画、held-out の根拠文献の deny-list（識別子は凍結後に全件公開する）、厳密検定、停止規則——と、(ii) 適用領域——単一疾患ではなく併存する 2 疾患という問いを、末梢組織と中枢組織、さらに種をまたいで評価する疼痛×精神の併存ペア（疼痛側はマウス後根神経節の神経損傷モデル、精神側はヒト大うつ病患者の大脳皮質。1 対 1 オルソログで結ぶ）——の 2 点に限られる。
 
-限界を先に述べる。LLM の事前学習コーパスからの隔離は原理的に不可能である。本研究の "held-out" はパイプライン構築コーパスからの隔離に限定され、主張は「公開情報からの再構成能力の較正」であって「未知の生物学の予測」ではない。また 20 標的は当該分野で最も研究された分子を多く含むため、recall@k は文献上の知名度を部分的に測っている可能性がある。そのため PubMed 共起頻度ランキングを第 3 の baseline として事前登録し、結果の向きにかかわらず主結果と併せて報告する。ただしこの baseline を主解析で用いられるか否かは、実装の時期に依存しない事前拘束の条件規則によって決まる——凍結手続きが完了した時点で eval/pubmed_cooccurrence_baseline.py とその出力が存在しない場合、本研究は「既存アプローチを上回る」とはいかなる場合も主張せず、主張を「Open Targets を上回る」に限定し、「recall@k は文献上の知名度で説明されうる」旨を Abstract と Discussion の双方に明記する（＝「上回らなかった」場合と同じ扱いとする）。実装できなかった事実は逸脱として記録する。この判定は成果物の有無で機械的に決まり、凍結日に裁量を働かせる余地はない。
+限界を先に述べる：LLM の事前学習コーパスからの隔離は原理的に不可能である。本研究の "held-out" はパイプライン構築コーパスからの隔離に限定され、主張は「公開情報からの再構成能力の較正」であって「未知の生物学の予測」ではない。また 20 標的は当該分野で最も研究された分子を多く含むため、recall@k は文献上の知名度を部分的に測っている可能性がある。そのため PubMed 共起頻度ランキングを第 3 の baseline として事前登録し、結果の向きにかかわらず主結果と併せて報告する。ただしこの baseline を主解析で用いられるか否かは、実装の時期に依存しない事前拘束の条件規則によって決まる——凍結手続きが完了した時点で eval/pubmed_cooccurrence_baseline.py とその出力が存在しない場合、本研究は「既存アプローチを上回る」とはいかなる場合も主張せず、主張を「Open Targets を上回る」に限定し、「recall@k は文献上の知名度で説明されうる」旨を Abstract と Discussion の双方に明記する（＝「上回らなかった」場合と同じ扱いとする）。実装できなかった事実は逸脱として記録する。この判定は成果物の有無で機械的に決まり、凍結日に裁量を働かせる余地はない。
 
 隔離は宣言ではなく実装で担保する。パイプラインは検索段と全文取得段の双方で凍結済み deny-list による遮断を行い、実際に取得した文献を out/retrieved_manifest.jsonl に全件記録する。報告する検証値は「取得した識別子集合と deny-list の積集合」であり、0 件でも記載する。積集合が空でなかった場合は全件を逸脱として報告し、ランキングを作り直さない。この検証は機械的に検出可能な範囲に限られ、網羅性は主張しない。遮断は取得ツールの内部ではなく証拠コーパスの境界に置く。スコアリングはゲートを通ったコーパスのみを読み、ゲートの証印が無いレコードが 1 件でもあれば停止する。したがってゲート外で取得した文献はスコアに入りえない。ただし読むこと自体を防げるとは主張せず、その場合の検知は汚染監査に委ね、結果は内容にかかわらず報告する。
 
@@ -697,7 +697,7 @@ deny-list の 18 文献と gold の出典 14 件の関係（不整合ではな�
 
 ### Study design
 
-§4-1・§4-4・§4-5・§4-6・§4-7・§4-8。英語 24,437 字 ／ 日本語 11,014 字。
+§4-1・§4-4・§4-5・§4-6・§4-7・§4-8。英語 24,451 字 ／ 日本語 11,028 字。
 
 英語：
 
@@ -755,7 +755,7 @@ The content fixed in advance is as follows.
 - Script: eval/audit_gold_contamination.py (standard library only; SHA-256 in §10-1).
 - Search terms: the 20 gold official symbols + aliases + the 53 deny-list identifiers. The aliases are the union of 2 lists fixed in the audit script. One is the built-in list (19 entries; only those corresponding to gold symbols are used), and the other is EXTRA_ALIASES (former names and conventional names widely used in the literature, checked by hand against the 20 gold targets). The source of the aliases and the reasons are recorded in the provenance of the output. The HGNC general alias table has 50 entries for the 20 gold targets, but because many of them are short words that collide with other meanings (examples in sealed file X01), they are not added to the audit search terms. The number of search terms is stated at the end of this section as a result of the run immediately before registration (⓪).
 - Word boundaries: Python's \b is not used because it malfunctions in Japanese text; instead, lookahead/lookbehind restricted to ASCII alphanumerics and _ is implemented. Cases in which a symbol is immediately followed by a particle or the like in Japanese text are detected, and other gene symbols that contain the symbol as a substring are not detected (concrete examples in sealed file X02).
-- Output: <out>.json (provenance + all hits) and <out>.txt (human-readable, with ±120 characters of context before and after). The provenance records the SHA-256 of the gold set, of the deny-list, and of the audit script itself, the run date and time, the complete list of search terms, and the exclusion settings.
+- Output: `<out>.json` (provenance + all hits) and `<out>.txt` (human-readable, with ±120 characters of context before and after). The provenance records the SHA-256 of the gold set, of the deny-list, and of the audit script itself, the run date and time, the complete list of search terms, and the exclusion settings.
 - Exit codes: 0 = 0 hits / 1 = hits present / 2 = invalid input.
 - Run timing (3 runs in total, fixed in advance): ⓪ 1 run immediately before registration (the result is stated in this section), ① at the freeze of the primary-analysis ranking CSV (2026-11-14), and ② immediately before running recall_at_k.py. The runs in the analysis phase are the 2 runs ① and ②; ⓪ is a run separate from them that belongs to the registration procedure.
 - Audit targets: 3 locations, namely the pipeline-side repository, the folder for the agent, and the agent output folder (fixed commands below). eval/ is excluded by default (because it is natural for the evaluation components to reference the gold set).
@@ -765,12 +765,12 @@ The content fixed in advance is as follows.
 
 Targets excluded and the reasons (items that structurally always produce hits):
 
-- The preregistration documents themselves (preregistration/**; they include the sealed file and legitimately enumerate the 20 gold symbols and the 53 deny-list identifiers)
+- The preregistration documents themselves (`preregistration/**`; they include the sealed file and legitimately enumerate the 20 gold symbols and the 53 deny-list identifiers)
 - The ranking CSV and baseline CSVs covering the entire universe (because §6-3 mandates output of all entries, they structurally always contain the 20 gold targets)
 - The deny-list file and the gold file themselves
 - The retrieval manifest and the block log (which are the objects of a normalized check by a dedicated reconciliation script)
-- .git/**
-- Literature-derived files: the L1 corpus corpus_records.jsonl, the full texts fulltext/** and their index, the reading-order table, the screening table, and the claims table; the outputs of the 3 layers out/layer_L*; the rankings of the weight sensitivity analysis out/sensitivity/**; the evaluation report out/recall_report.json; and the outputs of the pilot run (literature on asthma × atopy)
+- `.git/**`
+- Literature-derived files: the L1 corpus corpus_records.jsonl, the full texts `fulltext/**` and their index, the reading-order table, the screening table, and the claims table; the outputs of the 3 layers out/layer_L*; the rankings of the weight sensitivity analysis `out/sensitivity/**`; the evaluation report out/recall_report.json; and the outputs of the pilot run (literature on asthma × atopy)
 
 Reason for excluding literature-derived files: the gene names of the gold targets naturally appear thousands of times in the pain and psychiatric literature, and the layer outputs and rankings contain all genes in the universe. String matching of names cannot distinguish "a gene name appeared in the literature" from "the list of gold targets leaked into the procedure," so the audit would always return "hits present" and lose its meaning. What this audit watches for is the latter.
 
@@ -794,7 +794,7 @@ Wording to be written in the Methods if (c) is 0 (fixed in advance, verbatim): s
 
 If (c) is 1 or more, "was 0" above is replaced with the actual count, and the deviation record under §10-3 and the impact assessment in the Discussion are always stated alongside it.
 
-Fixed commands: because the audit script examines only 1 folder in 1 run, the 3 folders (① the pipeline-side repository, ② the folder for the agent, ③ the agent output folder) are audited in 3 separate runs. The runs are executed on the GPU workstation, and the working folder is the repository (R=/mnt/ssd_models/claude-science/repo/pain-psychiatry-target-nomination). <段階> (the stage) is one of 0prereg (⓪ immediately before registration) / 1freeze (① at the freeze) / 2preeval (② immediately before evaluation). Before running, the instructions pasted into Claude Science are copied to /home/fujimoto/claude-science-agent-out/_instructions/ (so that the instructions are included in the audit targets). Only at ⓪, as ④, the clean copy of the registration text is placed in 1 folder and audited with the same script to confirm the seal. The expected value is 0 hits (not even 1 gold target name, alias, or deny-list identifier remains).
+Fixed commands: because the audit script examines only 1 folder in 1 run, the 3 folders (① the pipeline-side repository, ② the folder for the agent, ③ the agent output folder) are audited in 3 separate runs. The runs are executed on the GPU workstation, and the working folder is the repository (R=/mnt/ssd_models/claude-science/repo/pain-psychiatry-target-nomination). `<段階>` (the stage) is one of 0prereg (⓪ immediately before registration) / 1freeze (① at the freeze) / 2preeval (② immediately before evaluation). Before running, the instructions pasted into Claude Science are copied to /home/fujimoto/claude-science-agent-out/_instructions/ (so that the instructions are included in the audit targets). Only at ⓪, as ④, the clean copy of the registration text is placed in 1 folder and audited with the same script to confirm the seal. The expected value is 0 hits (not even 1 gold target name, alias, or deny-list identifier remains).
 
 ```
 COMMON="--max-bytes 20971520 --max-hits 5000"
@@ -914,7 +914,7 @@ Description（§2-1・§2-2）の増分 (i)・(ii) は、本節の増分 1・2 �
 - スクリプト：eval/audit_gold_contamination.py（標準ライブラリのみ。SHA-256 は §10-1）。
 - 検索語：gold 公式シンボル 20 ＋ 別名 ＋ deny-list 識別子 53。別名は監査スクリプトに固定した 2 つの一覧の和である。1 つは内蔵の一覧（19 件。gold の記号に対応するものだけを使う）、もう 1 つは EXTRA_ALIASES（文献で広く使われる旧名・慣用名。gold 20 標的に対して手で確認したもの）である。出力の provenance に別名の取得元と理由を記録する。HGNC の一般別名表は gold 20 標的に対して 50 件あるが、他の意味と衝突する短い語（例は封印ファイル X01）が多いため、監査の検索語には加えない。検索語の語数は、登録直前の実行（⓪）の結果として本節の末尾に記載する。
 - 語境界：Python の \b は日本語文中で誤動作するため使用せず、ASCII 英数字と _ に限定した先読み／後読みで実装する。日本語の文中で記号の直後に助詞などが続く場合は検出し、記号を部分文字列として含む別の遺伝子記号は検出しない（具体例は封印ファイル X02）。
-- 出力：<out>.json（provenance＋全ヒット）と <out>.txt（人間可読・前後 ±120 文字の文脈付き）。provenance に gold・deny-list・監査スクリプト自身の SHA-256、実行日時、検索語全リスト、除外設定を記録する。
+- 出力：`<out>.json`（provenance＋全ヒット）と `<out>.txt`（人間可読・前後 ±120 文字の文脈付き）。provenance に gold・deny-list・監査スクリプト自身の SHA-256、実行日時、検索語全リスト、除外設定を記録する。
 - 終了コード：0 = ヒット 0 件／1 = ヒットあり／2 = 入力不備。
 - 実行タイミング（計 3 回・事前固定）：⓪ 登録直前に 1 回（結果を本節に記載する）、① 主解析ランキング CSV の凍結時（2026-11-14）、② recall_at_k.py 実行の直前。解析フェーズでの実行は ①② の 2 回であり、⓪ はそれとは別の登録手続き上の実行である。
 - 監査対象：パイプライン側リポジトリ、エージェント用フォルダ、エージェントの出力フォルダの 3 つ（下記の固定コマンド）。eval/ は既定で除外する（評価系が gold を参照するのは当然のため）。
@@ -924,12 +924,12 @@ Description（§2-1・§2-2）の増分 (i)・(ii) は、本節の増分 1・2 �
 
 除外する対象と理由（構造上必ずヒットするもの）：
 
-- 事前登録文書そのもの（preregistration/**。封印ファイルを含み、gold 20 シンボルと deny-list 53 識別子を正当に列挙する）
+- 事前登録文書そのもの（`preregistration/**`。封印ファイルを含み、gold 20 シンボルと deny-list 53 識別子を正当に列挙する）
 - universe 全件のランキング CSV・baseline CSV（§6-3 が全件出力を義務づけるため、gold 20 標的を構造上必ず含む）
 - deny-list ファイルと gold ファイル自体
 - 取得マニフェストと遮断ログ（専用の突合スクリプトで正規化つき照合を行う対象）
-- .git/**
-- 文献由来のファイル：L1 のコーパス corpus_records.jsonl・全文 fulltext/** とその索引・読む順番の表・選別表・主張表、3 層の出力 out/layer_L*、weight 感度分析のランキング out/sensitivity/**、評価レポート out/recall_report.json、試走の出力（喘息×アトピーの文献）
+- `.git/**`
+- 文献由来のファイル：L1 のコーパス corpus_records.jsonl・全文 `fulltext/**` とその索引・読む順番の表・選別表・主張表、3 層の出力 out/layer_L*、weight 感度分析のランキング `out/sensitivity/**`、評価レポート out/recall_report.json、試走の出力（喘息×アトピーの文献）
 
 文献由来のファイルを除外する理由：疼痛と精神の文献には正解の遺伝子名が当然、数千回現れ、層の出力とランキングは母集団の全遺伝子を含む。名前の文字列一致では「文献に遺伝子名が出た」ことと「正解のリストが手順に漏れた」ことを区別できず、監査は必ず「ヒットあり」になって意味を失う。本監査が見張るのは後者である。
 
@@ -953,7 +953,7 @@ Description（§2-1・§2-2）の増分 (i)・(ii) は、本節の増分 1・2 �
 
 (c) が 1 件以上だった場合は、上記の「0 件であった」を実件数に置き換えたうえで、§10-3 の逸脱記録と Discussion での影響評価を必ず併記する。
 
-固定コマンド：監査スクリプトは 1 回に 1 つのフォルダしか見ないため、3 つのフォルダ（①パイプライン側リポジトリ、②エージェント用フォルダ、③エージェントの出力フォルダ）を 3 回に分けて監査する。実行場所は GPU ワークステーション、作業フォルダはリポジトリ（R=/mnt/ssd_models/claude-science/repo/pain-psychiatry-target-nomination）である。<段階> は 0prereg（⓪ 登録直前）／1freeze（① 凍結時）／2preeval（② 評価直前）のいずれかである。実行の前に、Claude Science に貼った指示文を /home/fujimoto/claude-science-agent-out/_instructions/ に写す（指示文を監査対象に含めるため）。⓪のときに限り、④として清書した登録文を 1 つのフォルダに置いて同じスクリプトで監査し、封印を確認する。期待値はヒット 0（正解標的の名前・別名・遮断リストの識別子が 1 つも残っていないこと）である。
+固定コマンド：監査スクリプトは 1 回に 1 つのフォルダしか見ないため、3 つのフォルダ（①パイプライン側リポジトリ、②エージェント用フォルダ、③エージェントの出力フォルダ）を 3 回に分けて監査する。実行場所は GPU ワークステーション、作業フォルダはリポジトリ（R=/mnt/ssd_models/claude-science/repo/pain-psychiatry-target-nomination）である。`<段階>` は 0prereg（⓪ 登録直前）／1freeze（① 凍結時）／2preeval（② 評価直前）のいずれかである。実行の前に、Claude Science に貼った指示文を /home/fujimoto/claude-science-agent-out/_instructions/ に写す（指示文を監査対象に含めるため）。⓪のときに限り、④として清書した登録文を 1 つのフォルダに置いて同じスクリプトで監査し、封印を確認する。期待値はヒット 0（正解標的の名前・別名・遮断リストの識別子が 1 つも残っていないこと）である。
 
 ```
 COMMON="--max-bytes 20971520 --max-hits 5000"
@@ -1401,7 +1401,7 @@ Not applicable (no variable is manipulated by the researchers). The comparison i
 
 ### Measured variables
 
-§6-1・§6-2・§6-4。英語 12,807 字 ／ 日本語 5,746 字。
+§6-1・§6-2・§6-4。英語 12,813 字 ／ 日本語 5,752 字。
 
 英語：
 
@@ -1424,7 +1424,7 @@ recall@k = (number of held-out positives contained in the top k) / (total number
 - Asymmetry of evidence access: the recoverable_outside_denylist judgments are yes 17 / uncertain 1 / no 2 (no = G01, G10; uncertain = G05). "no" means "not found within the search scope" and is not a proof of absence. The record of the judgments is the appendix 補遺_recoverable判定記録.md (deposited item ⑫). The corresponding column of gold_set.csv has not been rewritten, and the re-judgment table preregistration/recoverable_judgments_20261022.tsv is used for evaluation (§7-5).
 - Construction record: held-out正例セット_pain-psychiatry.md (deposited item ⑪; in the repository, preregistration/gold_set_construction_record_ja.md; SHA-256 in §10-1). Because it contains the names of the gold targets and the supporting literature, it is made public after the freeze in accordance with disclosure timing A.
 
-Procedure for judging recoverable_outside_denylist: the procedure was fixed first, and the searches were run afterwards. In Europe PMC (indexed in PubMed, preprints excluded), (<gene terms>) AND (<pain term group>) AND (<psychiatric term group>) was searched (the pain and psychiatric term groups are the same as in the registered L1 search query); the 18 papers on the deny-list were excluded, and up to 50 records were read by title and abstract, in order of relevance, to make the judgment. The search query, search date, number of hits, number read, judgment, and supporting sentence for each target are recorded in the appendix 補遺_recoverable判定記録.md and in preregistration/recoverable_search_log.jsonl (SHA-256 in §10-1). The 3 points that could not be decided from the wording of the procedure alone during the judging (measurement of nociception that is not chronic-pain pathology is not counted / studies that negated involvement are not used as support / if the gene is merely named as an enzyme of a pathway, the judgment is uncertain) are described in the appendix. Because the appendix contains the names of the gold targets, only its SHA-256 is given at registration under disclosure timing A, and it is made public after the freeze.
+Procedure for judging recoverable_outside_denylist: the procedure was fixed first, and the searches were run afterwards. In Europe PMC (indexed in PubMed, preprints excluded), (`<gene terms>`) AND (`<pain term group>`) AND (`<psychiatric term group>`) was searched (the pain and psychiatric term groups are the same as in the registered L1 search query); the 18 papers on the deny-list were excluded, and up to 50 records were read by title and abstract, in order of relevance, to make the judgment. The search query, search date, number of hits, number read, judgment, and supporting sentence for each target are recorded in the appendix 補遺_recoverable判定記録.md and in preregistration/recoverable_search_log.jsonl (SHA-256 in §10-1). The 3 points that could not be decided from the wording of the procedure alone during the judging (measurement of nociception that is not chronic-pain pathology is not counted / studies that negated involvement are not used as support / if the gene is merely named as an enzyme of a pathway, the judgment is uncertain) are described in the appendix. Because the appendix contains the names of the gold targets, only its SHA-256 is given at registration under disclosure timing A, and it is made public after the freeze.
 
 The original judgments (2026-08-11) could not be reproduced because the search query, search date, and screening criteria had not been recorded; therefore the judgments were redone on 2026-10-22 with the procedure above. Relative to the original judgments (yes 16 / uncertain 2 / no 2), only G09 changed (uncertain → yes), and that difference is recorded in §10-3.
 
@@ -1510,7 +1510,7 @@ recall@k = （上位 k 件に含まれる held-out 正例の数）/（held-out �
 - 証拠アクセスの非対称：recoverable_outside_denylist の判定は yes 17 / uncertain 1 / no 2（no = G01, G10。uncertain = G05）。no は「探索範囲内で見つからなかった」であって不在の証明ではない。判定の記録は補遺 補遺_recoverable判定記録.md（寄託物 ⑫）。gold_set.csv の当該列は書き換えておらず、評価には再判定の表 preregistration/recoverable_judgments_20261022.tsv を用いる（§7-5）。
 - 構築記録：held-out正例セット_pain-psychiatry.md（寄託物 ⑪。リポジトリでは preregistration/gold_set_construction_record_ja.md、SHA-256 は §10-1）。正解標的の名前と根拠文献を含むため、公開時期 A に従い凍結後に公開する。
 
-recoverable_outside_denylist の判定手順：手順を先に固定してから検索した。Europe PMC（PubMed 収載・プレプリント除外）で (<遺伝子の語>) AND (<疼痛の語群>) AND (<精神の語群>) を検索し（疼痛・精神の語群は L1 の登録した検索式と同じ）、遮断リストの 18 報を除き、関連度の順に最大 50 件の題名・抄録を読んで判定した。標的ごとの検索式・検索日・件数・読んだ件数・判定・根拠の文は、補遺 補遺_recoverable判定記録.md と preregistration/recoverable_search_log.jsonl に記録した（SHA-256 は §10-1）。判定の途中で手順の文面だけでは決まらなかった 3 点（慢性疼痛の病態でない痛覚の測定は数えない／関与を否定した研究は根拠にしない／経路の酵素として名前が挙がるだけなら uncertain）は補遺に記載した。補遺は正解標的の名前を含むため、公開時期 A により登録時は SHA-256 だけを載せ、凍結後に公開する。
+recoverable_outside_denylist の判定手順：手順を先に固定してから検索した。Europe PMC（PubMed 収載・プレプリント除外）で (`<遺伝子の語>`) AND (`<疼痛の語群>`) AND (`<精神の語群>`) を検索し（疼痛・精神の語群は L1 の登録した検索式と同じ）、遮断リストの 18 報を除き、関連度の順に最大 50 件の題名・抄録を読んで判定した。標的ごとの検索式・検索日・件数・読んだ件数・判定・根拠の文は、補遺 補遺_recoverable判定記録.md と preregistration/recoverable_search_log.jsonl に記録した（SHA-256 は §10-1）。判定の途中で手順の文面だけでは決まらなかった 3 点（慢性疼痛の病態でない痛覚の測定は数えない／関与を否定した研究は根拠にしない／経路の酵素として名前が挙がるだけなら uncertain）は補遺に記載した。補遺は正解標的の名前を含むため、公開時期 A により登録時は SHA-256 だけを載せ、凍結後に公開する。
 
 当初（2026-08-11）の判定は検索式・検索日・スクリーニング基準が記録されておらず再現できなかったため、上の手順で 2026-10-22 に再判定した。当初の判定（yes 16 / uncertain 2 / no 2）から変わったのは G09（uncertain → yes）だけであり、その差分は §10-3 に記録した。
 
@@ -1577,7 +1577,7 @@ G20 の行の出典：G20 の行は primary_pmid が空で、source_id に S06 �
 
 ### Indices
 
-§6-3。英語 39,901 字 ／ 日本語 19,730 字。
+§6-3。英語 39,903 字 ／ 日本語 19,732 字。
 
 英語：
 
@@ -1680,7 +1680,7 @@ How the L1 corpus is built (verbatim)
    - 1,004 records as of 2026-10-21T11:57:48Z (only the count was checked; §9-5 Declaration 3).
 3. Screening: papers that satisfy all 3 of the following on the abstract are eligible, and those that cannot be decided on the abstract are judged on the full text — ① it is a primary study ② it addresses both the pain side and the psychiatric side of supplementary rule 9 ③ it manipulates or measures a gene or protein. The screening judgment and its reason are recorded paper by paper.
 4. Reading scope: all eligible papers are read (no upper limit is set).
-5. Reading order: for each PMID, SHA-256(claude-science-directionB-L1order-20261021|<PMID>) is computed, and papers are read in ascending order of this value (so that, even if not all papers can be read by the freeze date, the papers that were read are an unbiased selection from the whole; because no random-number-generating mechanism is relied on, the order is the same in every environment).
+5. Reading order: for each PMID, `SHA-256(claude-science-directionB-L1order-20261021|<PMID>)` is computed, and papers are read in ascending order of this value (so that, even if not all papers can be read by the freeze date, the papers that were read are an unbiased selection from the whole; because no random-number-generating mechanism is relied on, the order is the same in every environment).
 6. If not all papers can be read by the freeze date (2026-11-14): papers that could not be read are not counted (the points from those papers are 0), and their number is written in the freeze record.
 7. Snapshot: the execution date-time of the production search and the SHA-256 of the resulting list of PMIDs are written in the freeze record, and nothing is added thereafter.
 8. All retrieval goes through the retrieval gate pipeline/retrieval_gate.py (§4-2-4). The identifier of each claim is copied from the retrieval record, and the correspondence between claims and the corpus and retrieval record is checked mechanically (because, in the pilot, DOIs written from memory were wrong for 9 of 10 papers).
@@ -1870,7 +1870,7 @@ L1 のコーパスの作り方（逐語）
    - 2026-10-21T11:57:48Z の時点で 1,004 件（件数のみ確認。§9-5 申告 3）。
 3. 選別：抄録で次の 3 つをすべて満たすものを適格とし、抄録で決まらないものは本文で判定する——①一次研究である ②補足 9 の疼痛側と精神側の両方を扱う ③遺伝子またはタンパク質を操作または測定している。選別の判定と理由は 1 件ずつ記録する。
 4. 読む範囲：適格な論文を全件読む（上限を設けない）。
-5. 読む順番：PMID ごとに SHA-256(claude-science-directionB-L1order-20261021|<PMID>) を計算し、その昇順に読む（凍結日までに読み切れなかった場合でも、読めた論文が全体から偏りなく選ばれたものになるようにするため。乱数を発生させる仕組みに頼らないので、どの環境でも同じ順番になる）。
+5. 読む順番：PMID ごとに `SHA-256(claude-science-directionB-L1order-20261021|<PMID>)` を計算し、その昇順に読む（凍結日までに読み切れなかった場合でも、読めた論文が全体から偏りなく選ばれたものになるようにするため。乱数を発生させる仕組みに頼らないので、どの環境でも同じ順番になる）。
 6. 凍結日（2026-11-14）までに読み切れなかった場合：読めなかった論文は数えず（その論文からの点は 0）、件数を凍結記録に書く。
 7. スナップショット：本番の検索の実行日時と、得られた PMID の一覧の SHA-256 を凍結記録に書き、以後追加しない。
 8. 取得はすべて検問所 pipeline/retrieval_gate.py を通す（§4-2-4）。主張の識別子は取得記録から写し、主張とコーパス・取得記録の対応を機械的に照合する（試走で、記憶から書いた DOI が 10 報中 9 報誤っていたため）。
@@ -2353,7 +2353,7 @@ Reporting obligation in case of non-concordance (fixed in advance): if the prima
 
 ### Context and additional information
 
-§10-1・§10-3・§10-4・§10-5・§10-6・§10-7・§10-8・§10-9・§10-10・§10-11。英語 33,588 字 ／ 日本語 17,950 字。
+§10-1・§10-3・§10-4・§10-5・§10-6・§10-7・§10-8・§10-9・§10-10・§10-11。英語 33,594 字 ／ 日本語 17,956 字。
 
 英語：
 
@@ -2452,7 +2452,7 @@ Limits of what the hashes prove: a match shows only the identity of the code and
 
 - Funding program: Anthropic's AI for Science Program (Claude Science AI for Science projects, 2026). Selected in 2026.
 - Funder: Anthropic. There is an allocation of Modal compute credits, but as of 2026-10-22 it is unused, and computation is performed on the PI's workstation. The Modal credits will be stated only if they are used.
-- Form and scale: up to $30,000 in Claude credits + up to $2,000 in Modal compute credits. This is in-kind support in the form of API credits and compute resources, not a cash grant. It does not increase or decrease depending on the results.
+- Form and scale: up to USD 30,000 in Claude credits + up to USD 2,000 in Modal compute credits. This is in-kind support in the form of API credits and compute resources, not a cash grant. It does not increase or decrease depending on the results.
 - Project period: 2026-09-01 to 2026-12-01 (fixed 3 months).
 - Role: sole PI (Koji Fujimoto, no collaborators).
 - Concurrent funding: KAKENHI Grant-in-Aid for Early-Career Scientists 26K18848 (Principal Investigator: Koji Fujimoto). The workstation used for the computations in this study was purchased with the equipment budget of this grant.
@@ -2632,7 +2632,7 @@ Details of each item in §10 are given in deposit ①.
 
 - 助成プログラム：Anthropic's AI for Science Program（Claude Science AI for Science projects, 2026）。2026 年採択。
 - 助成元：Anthropic。Modal の計算クレジットの提供枠があるが、2026-10-22 時点で未使用であり、計算は PI のワークステーションで行う。Modal のクレジットを使った場合のみ記載する。
-- 形態・規模：Claude クレジット 最大 $30,000 ＋ Modal 計算クレジット 最大 $2,000。現金交付ではなく、API クレジット・計算資源による現物助成である。結果に応じて増減しない。
+- 形態・規模：Claude クレジット 最大 30,000 米ドル ＋ Modal 計算クレジット 最大 2,000 米ドル。現金交付ではなく、API クレジット・計算資源による現物助成である。結果に応じて増減しない。
 - 実施期間：2026-09-01 〜 2026-12-01（固定 3 か月）。
 - 役割：単独 PI（藤本晃嗣、共同研究者なし）。
 - 併用助成：科研費 若手研究 26K18848（研究代表者：藤本晃嗣）。本研究の計算に用いるワークステーションを、この課題の設備備品費で購入した。
