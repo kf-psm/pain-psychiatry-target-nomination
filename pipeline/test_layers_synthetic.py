@@ -334,8 +334,8 @@ def test_L3(td: Path):
     both = df.dropna(subset=["lfc_pain", "lfc_psych"])
     same = np.sign(both.lfc_pain) == np.sign(both.lfc_psych)
     expect = np.where(same, np.minimum(both.lfc_pain.abs(), both.lfc_psych.abs()), 0.0)
-    rec("C10 全遺伝子で、点数を LFC の列から独立に計算し直すと一致する",
-        np.allclose(both.raw_score.to_numpy(), expect, atol=1e-8), f"{len(both)} 遺伝子で照合")
+    rec("C10 全遺伝子で、点数を LFC の列から独立に計算し直すと一致する（照合する遺伝子が 100 未満なら FAIL）",
+        len(both) >= 100 and np.allclose(both.raw_score.to_numpy(), expect, atol=1e-8), f"{len(both)} 遺伝子で照合")
     bgm = df.loc[[f"HG{i:03d}" for i in range(1, 150)]]
     rec("C11 変化を仕込んでいない背景遺伝子の点はごく小さい（縮小推定が効いている）",
         (bgm.raw_score > 0.5).mean() < 0.02, f"点 > 0.5 の背景遺伝子 {(bgm.raw_score > 0.5).sum()} / {len(bgm)}")
@@ -349,7 +349,7 @@ HB_SEX = {"CON": ["F", "M", "M", "M", "M", "M"], "MN": ["F", "F", "F", "F", "F",
 
 def make_L3_human(td: Path) -> None:
     """GSE250152 と同じ形の合成データ：カウント表（1 列目＝Ensembl ID・見出しは空、列名 CON_*／MN_*）と series matrix。
-    群と性別をわざと偏らせる（対照 女 1・男 5／病態 女 7・男 1）。SEXG は性別だけで変わる遺伝子で、
+    群と性別をわざと偏らせる（対照 女 1・男 5／病態 女 7・男 1）。SEXG は性別だけで変わる遺伝子（女で 8 倍）で、
     性別を共変量に入れなければ「病態で増える」ように見える。"""
     rng = np.random.default_rng(11)
     hb = [f"HG{i:03d}" for i in range(1, 151)]
@@ -370,7 +370,7 @@ def make_L3_human(td: Path) -> None:
             if grp == "MN" and g == "DNG":
                 mu *= 0.25
             if g == "SEXG" and sx == "F":
-                mu *= 4
+                mu *= 8
             col.append(int(rng.negative_binomial(10, 10 / (10 + mu))))
         cols.append(f"{grp}_{i}"); mat.append(col)
 
@@ -435,10 +435,13 @@ def test_L3_human(td: Path):
         f"UPG {u.lfc_pain:.2f}/{u.lfc_psych:.2f}→{u.raw_score:.2f}　DNG {d.lfc_pain:.2f}/{d.lfc_psych:.2f}→{d.raw_score:.2f}")
     # 性別を無視した素朴な比（試料ごとに総数で割った値の、群平均の比）。これが大きいことで、D3 が意味のある検査になる
     raw = pd.read_csv(td / "synthetic_pain_bulk.csv.gz", index_col=0)
-    cpm = raw / raw.sum()
+    pos = raw[(raw > 0).all(axis=1)]
+    lg = np.log(pos)
+    sf = np.exp((lg.sub(lg.mean(axis=1), axis=0)).median())      # DESeq2 と同じ「中央値比」の正規化係数
+    nrm = raw / sf
     ens_sexg = raw.index[150 + 4]
-    crude = float(np.log2(cpm.loc[ens_sexg, [c for c in cpm if c.startswith("MN")]].mean()
-                          / cpm.loc[ens_sexg, [c for c in cpm if c.startswith("CON")]].mean()))
+    crude = float(np.log2(nrm.loc[ens_sexg, [c for c in nrm if c.startswith("MN")]].mean()
+                          / nrm.loc[ens_sexg, [c for c in nrm if c.startswith("CON")]].mean()))
     sg = df.loc["SEXG"]
     rec("D3 性別だけで変わる遺伝子（SEXG）は、性別を共変量に入れたので「病態の差」にならない",
         crude > 1.0 and pd.notna(sg.lfc_pain) and abs(sg.lfc_pain) < 0.5,
@@ -458,7 +461,11 @@ def test_L3_human(td: Path):
     rec("D7 pain_gene_id に Ensembl ID が入る・母集団の全遺伝子が 1 行ずつ出る",
         str(df.loc["UPG", "pain_gene_id"]).startswith("ENSG") and list(df.index) == sorted(uni),
         f"{len(df)} 行（母集団 {len(uni)}）")
-    rec("D8 決定論性：同じ入力から 2 回実行して出力がバイト同一", outs[0].read_bytes() == outs[1].read_bytes())
+    bh = df.dropna(subset=["lfc_pain", "lfc_psych"])
+    ex_h = np.where(np.sign(bh.lfc_pain) == np.sign(bh.lfc_psych), np.minimum(bh.lfc_pain.abs(), bh.lfc_psych.abs()), 0.0)
+    rec("D8 全遺伝子で、点数を LFC の列から独立に計算し直すと一致する（照合する遺伝子が 100 未満なら FAIL）",
+        len(bh) >= 100 and np.allclose(bh.raw_score.to_numpy(), ex_h, atol=1e-8), f"{len(bh)} 遺伝子で照合")
+    rec("D8b 決定論性：同じ入力から 2 回実行して出力がバイト同一", outs[0].read_bytes() == outs[1].read_bytes())
     # 止まる条件（エラーの文言は日本語なので、ロケールに左右されない ASCII の部分で確かめる）
     code, log = l3(td / "synthetic_pain_bulk_badprefix.csv.gz", td / "synthetic_series_matrix.txt.gz",
                    td / "hbad1" / "x.csv")

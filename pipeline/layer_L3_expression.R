@@ -190,7 +190,9 @@ if (SOURCE == "human_bulk") {
   cd_pain <- data.frame(group = factor(ifelse(smp_cond == PAIN_CONTROL, "Naive", "injury"),
                                        levels = c("Naive", "injury")), row.names = colnames(pb_pain))
   det_pain <- detect(pb_pain)
-  lfc_pain <- shrunk_lfc(pb_pain[det_pain, , drop = FALSE], cd_pain, ~ group, "group_injury_vs_Naive")
+  # ⚠️ dt に同名の列（lfc_pain）があるので、ベクトルには別の名前を付ける。data.table の [ ] の中では列名が優先され、
+  #    同名の外のベクトルは見えない（2026-10-25：同名にしていたため全遺伝子の lfc_pain が黙って NA になった）
+  lfc_pain_mouse <- shrunk_lfc(pb_pain[det_pain, , drop = FALSE], cd_pain, ~ group, "group_injury_vs_Naive")
   prov$pain <- list(
     n_nuclei_total = ncol(x), n_nuclei_used = sum(keep),
     n_nuclei_excluded_by_sex = sum(sex != SEX_KEEP),
@@ -206,7 +208,7 @@ if (SOURCE == "human_bulk") {
   h[, nh := .N, by = human_symbol][, nm := .N, by = mouse_symbol]
   one2one <- h[nh == 1 & nm == 1, .(human_symbol, mouse_symbol)]
   dt[one2one, pain_gene_id := i.mouse_symbol, on = .(symbol = human_symbol)]
-  dt[, lfc_pain := unname(lfc_pain[pain_gene_id])]
+  dt[, lfc_pain := unname(lfc_pain_mouse[pain_gene_id])]
   prov$orthology <- list(n_pairs = nrow(h), n_one_to_one = nrow(one2one))
 }
 
@@ -241,14 +243,14 @@ cd_psych <- data.frame(batch = factor(sub("_.*", "", grp_levels)),
                        condition = factor(sub(".*_", "", grp_levels), levels = PSYCH_LEVELS),
                        row.names = grp_levels)
 det_psych <- detect(pb_psych)
-lfc_psych <- shrunk_lfc(pb_psych[det_psych, , drop = FALSE], cd_psych, ~ batch + condition,
+lfc_psych_sym <- shrunk_lfc(pb_psych[det_psych, , drop = FALSE], cd_psych, ~ batch + condition,
                         "condition_Suicide_vs_Control")
 prov$psych <- list(n_nuclei = length(cells), n_samples = ncol(pb_psych),
                    n_batches = nlevels(cd_psych$batch), samples = I(grp_levels),
                    n_genes = length(genes), n_genes_detected = sum(det_psych))
 
 # ============================================================ 層スコア
-dt[, lfc_psych := unname(lfc_psych[symbol])]
+dt[, lfc_psych := unname(lfc_psych_sym[symbol])]   # 列名と同名にしない（上の ⚠️ と同じ理由）
 concord <- with(dt, !is.na(lfc_pain) & !is.na(lfc_psych) & sign(lfc_pain) == sign(lfc_psych) & sign(lfc_pain) != 0)
 dt[, raw_score := ifelse(concord, pmin(abs(lfc_pain), abs(lfc_psych)), 0)]
 setorder(dt, symbol)
