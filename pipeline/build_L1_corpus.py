@@ -19,6 +19,16 @@ build_L1_corpus.py — 文献層（L1）のコーパスを作る（事前登録 
   fetch   読む順番どおりに Europe PMC の全文 XML を取得し、本文テキストを作る。検問所を通す。
           途中で止まっても、もう一度実行すれば続きから取得する。
 
+本文が一時的に取れないとき（2026-10-25 PI 確定。予行演習で Europe PMC の本文の配信が全体的に止まったため）:
+  一時的な失敗＝HTTP 429・5xx・通信の失敗が RETRIES 回続いたもの（404 などは従来どおり、その場で「取得できない」）。
+  ① まず**配信全体の障害か、その論文だけの問題か**を確かめる：取得済みの論文（読む順番で最初の 1 報）の本文を
+     もう一度取りに行く（保存はしない）。これも取れなければ配信の障害とみなし、**その論文の失敗には数えずに止める**
+     （日を変えて再実行する）。取得済みの論文がまだ無いときも、見分けられないので止める。
+  ② 確認用の論文が取れた（＝配信は動いている）なら、その論文の失敗として fulltext_attempts.jsonl に日付（日本時間）
+     つきで記録し、次の論文へ進む。その論文は次の実行で取り直す。
+  ③ **日を変えて 3 回**（同じ日に何度失敗しても 1 日と数える）失敗したら、「本文にアクセスできない」（基準 4③）として
+     fulltext_index.jsonl に確定し、失敗した日付を残す。該当した論文はすべて報告する。
+
 出力（--out-dir の中。本番は /home/fujimoto/claude-science-agent-out/main）:
   corpus_records.jsonl     検問所を通過した検索結果（検問所が書く。1 論文 1 行）
   denylist_blocks.jsonl    遮断の記録（検問所が書く）
@@ -28,11 +38,12 @@ build_L1_corpus.py — 文献層（L1）のコーパスを作る（事前登録 
   fulltext/<PMID>.xml      全文 XML（取得したまま）
   fulltext/<PMID>.txt      本文テキスト（XML から作る。斜体の遺伝子記号も残る）
   fulltext_index.jsonl     全文取得の結果（1 論文 1 行。XML・テキストの SHA-256 付き）
+  fulltext_attempts.jsonl  一時的な失敗の記録（1 回 1 行。日付・エラー・配信の確認の結果）。確定した結果は書かない
 
 封印（--seal-dir。2026-10-21、自動のセキュリティ点検の指摘で追加）:
   出力フォルダはエージェントが書き込める。そこに置いたスナップショットと全文の索引だけを照合の基準に
   すると、エージェントが本文と指紋を両方そろえて書き換えれば照合をすり抜けられる。そこで
-  **スナップショットと全文の索引の写しを、エージェントが書き込めない封印フォルダにも書く**
+  **スナップショットと全文の索引（と一時的な失敗の記録）の写しを、エージェントが書き込めない封印フォルダにも書く**
   （ホームの外。Claude Science のフォルダ選択はホームの下しか許可できない＝構造上エージェントに渡せない。
   本番は /mnt/ssd_models/claude-science/L1_seal）。点数を付けるとき（layer_L1_literature.py score）は
   封印側を基準にし、出力フォルダ側の写しが 1 バイトでも違えば止める。
@@ -65,7 +76,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable
 
@@ -75,7 +86,7 @@ from retrieval_gate import (DEFAULT_DENYLIST, GATE_VERSION, GateError,  # noqa: 
                             RetrievalGate, assert_gated, load_corpus)
 from jats_text import RENDERER_VERSION, jats_to_text  # noqa: E402  本文の作り方は 1 か所だけ
 
-SCRIPT_VERSION = "build_L1_corpus/1.0"
+SCRIPT_VERSION = "build_L1_corpus/1.1"
 
 # ---------------------------------------------------------------- 登録した定数
 # 検索式（逐語・1,583 文字。OSF §6-3-1 から機械的に抜き出したもの。手で書き換えない）
@@ -110,6 +121,8 @@ PAGE_SIZE = 1000          # Europe PMC の上限
 CALLER = "build_L1_corpus"
 SLEEP_BETWEEN = 0.2       # 取得の間隔（秒）。配布元に負荷をかけない
 RETRIES = 3
+FAIL_DAYS_TO_GIVE_UP = 3  # 特定の 1 報の本文が、日を変えて 3 回取れなければ「本文にアクセスできない」（2026-10-25 PI）
+JST = timezone(timedelta(hours=9))
 
 OSF_RE = re.compile(r"(osf\.io/[a-z0-9]{5,}|10\.17605/osf\.io/[a-z0-9]{5,})", re.I)
 
@@ -119,7 +132,8 @@ class CorpusError(RuntimeError):
 
 
 REQUIRE_SEAL_OUTSIDE_HOME = True     # テストだけが False にする（一時フォルダがホームの下にあるため）
-SEALED_FILES = ("L1_corpus_snapshot.json", "fulltext_index.jsonl")
+ATTEMPTS_FILE = "fulltext_attempts.jsonl"
+SEALED_FILES = ("L1_corpus_snapshot.json", "fulltext_index.jsonl", ATTEMPTS_FILE)
 
 
 def check_seal_dir(seal_dir: Path, out_dir: Path) -> Path:
@@ -176,6 +190,13 @@ def _get_with_retry(url: str) -> tuple[int, bytes]:
 
 def now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def _today_jst() -> str:
+    return datetime.now(JST).date().isoformat()
+
+
+TODAY: Callable[[], str] = _today_jst     # 一時的な失敗を数える「日」（日本時間の日付）。テストで差し替える
 
 
 def sha256_bytes(b: bytes) -> str:
@@ -404,6 +425,41 @@ def _append_index(out_dir: Path, rec: dict, seal_dir: Path) -> None:
             f.write(line)
 
 
+def _append_attempt(out_dir: Path, rec: dict, seal_dir: Path) -> None:
+    line = (json.dumps(rec, ensure_ascii=False) + "\n").encode("utf-8")
+    for d in (seal_dir, out_dir):
+        with open(d / ATTEMPTS_FILE, "ab") as f:
+            f.write(line)
+
+
+def read_fail_days(out_dir: Path) -> dict[str, set[str]]:
+    """論文ごとに、一時的な失敗を記録した日（日本時間）の集合"""
+    p = out_dir / ATTEMPTS_FILE
+    days: dict[str, set[str]] = {}
+    if p.exists():
+        for ln in p.read_text(encoding="utf-8").splitlines():
+            if ln.strip():
+                r = json.loads(ln)
+                if r.get("status") == "transient_fail":
+                    days.setdefault(r["pmid"], set()).add(r["fail_day"])
+    return days
+
+
+def probe_service(out_dir: Path, exclude: str) -> tuple[bool, str]:
+    """配信が動いているかを、取得済みの論文（読む順番で最初の 1 報）の本文を取り直して確かめる（保存しない）"""
+    ref = next((r for r in read_index(out_dir).values()
+                if r.get("status") == "ok" and r.get("pmcid") and r["pmid"] != exclude), None)
+    if ref is None:
+        return False, "取得済みの論文がまだ無いので、配信が動いているかを確かめられない"
+    try:
+        status, body = _get_with_retry(FULLTEXT_URL.format(pmcid=ref["pmcid"]))
+    except CorpusError as e:
+        return False, f"確認用に {ref['pmcid']} を取り直したが取れない（{str(e).splitlines()[0]}）"
+    if status == 200 and body.lstrip().startswith(b"<"):
+        return True, f"確認用に {ref['pmcid']} を取り直して取れた（HTTP 200）"
+    return False, f"確認用に {ref['pmcid']} を取り直したが HTTP {status}"
+
+
 def cmd_fetch(out_dir: Path, denylist: Path, seal_dir: Path, limit: int | None = None) -> dict:
     seal_dir = check_seal_dir(seal_dir, out_dir)
     verify_sealed_copies(out_dir, seal_dir)              # 前回の実行のあとで書き換えられていないか
@@ -419,7 +475,9 @@ def cmd_fetch(out_dir: Path, denylist: Path, seal_dir: Path, limit: int | None =
     def _append_index_s(od: Path, rec: dict) -> None:
         _append_index(od, rec, seal_dir)
 
-    done = {"ok": 0, "no_pmcid": 0, "unavailable": 0, "blocked": 0, "skipped_existing": 0}
+    fail_days = read_fail_days(out_dir)
+    done = {"ok": 0, "no_pmcid": 0, "unavailable": 0, "blocked": 0, "skipped_existing": 0,
+            "transient_fail": 0, "unavailable_after_retries": 0}
     n_tried = 0
     for row in order:
         pmid = row["pmid"]
@@ -444,7 +502,27 @@ def cmd_fetch(out_dir: Path, denylist: Path, seal_dir: Path, limit: int | None =
             _append_index_s(out_dir, {**base, "status": "blocked", "url": url})
             done["blocked"] += 1
             continue
-        status, body = _get_with_retry(url)
+        try:
+            status, body = _get_with_retry(url)
+        except CorpusError as e:
+            # 一時的な失敗。配信全体の障害か、この論文だけの問題かを確かめる（冒頭の説明 ①〜③）
+            up, probe = probe_service(out_dir, exclude=pmid)
+            if not up:
+                raise CorpusError(f"PMID {pmid} の本文が取れず、{probe}。Europe PMC の本文の配信の障害とみなし、"
+                                  f"この論文の失敗には数えずに止める。日を変えて再実行する。\n  {e}") from e
+            day = TODAY()
+            days = fail_days.setdefault(pmid, set())
+            days.add(day)
+            _append_attempt(out_dir, {**base, "status": "transient_fail", "url": url, "fail_day": day,
+                                      "error": str(e)[:300], "probe": probe}, seal_dir)
+            if len(days) >= FAIL_DAYS_TO_GIVE_UP:
+                _append_index_s(out_dir, {**base, "status": "unavailable", "url": url, "fail_days": sorted(days),
+                                          "reason": f"日を変えて {FAIL_DAYS_TO_GIVE_UP} 回、本文を取得できなかった（基準 4③）"})
+                done["unavailable_after_retries"] += 1
+            else:
+                done["transient_fail"] += 1
+            time.sleep(SLEEP_BETWEEN)
+            continue
         if status != 200 or not body.lstrip().startswith(b"<"):
             _append_index_s(out_dir, {**base, "status": "unavailable", "url": url, "http_status": status})
             done["unavailable"] += 1
@@ -471,8 +549,13 @@ def cmd_fetch(out_dir: Path, denylist: Path, seal_dir: Path, limit: int | None =
 
     idx = read_index(out_dir)
     remaining = sum(1 for r in order if r["pmid"] not in idx)
+    pending = sorted(r["pmid"] for r in order if r["pmid"] not in idx and r["pmid"] in fail_days)
+    given_up = sorted(p for p, r in idx.items() if r.get("fail_days"))
     return {"this_run": done, "n_in_order": len(order), "n_indexed": len(idx),
-            "n_remaining": remaining, "gate": gate.summary()}
+            "n_remaining": remaining,
+            "pending_transient": {p: sorted(fail_days[p]) for p in pending},
+            "unavailable_after_retries": {p: idx[p]["fail_days"] for p in given_up},
+            "gate": gate.summary()}
 
 
 # ---------------------------------------------------------------- CLI

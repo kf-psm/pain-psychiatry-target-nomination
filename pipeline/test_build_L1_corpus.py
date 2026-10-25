@@ -27,6 +27,11 @@ test_build_L1_corpus.py — コーパス作成スクリプトのテスト（**�
   B13 実体宣言を含む XML は読まない
   B14 封印フォルダが出力フォルダの中・ホームの下にあれば止まる
   B15 出力フォルダ側の全文の索引を書き換えると、次の fetch が止まる（封印した写しと照合）
+  B16 特定の 1 報だけ本文が取れない（配信は動いている）→ その論文だけ一時的な失敗を記録して先へ進む
+  B17 同じ日に何度失敗しても 1 日と数え、日を変えて 3 回失敗したら「本文にアクセスできない」（基準 4③）で確定
+  B18 一時的に失敗した論文も、次の日に取れれば通常どおり取得する
+  B19 配信全体の障害（確認用の論文も取れない／取得済みの論文がまだ無い）なら、失敗に数えずに止める
+  B20 出力フォルダ側の一時的な失敗の記録を書き換えると、次の fetch が止まる（封印した写しと照合）
 
 実行:  python pipeline/test_build_L1_corpus.py
 """
@@ -104,6 +109,7 @@ XML = b"""<?xml version="1.0" encoding="UTF-8"?>
 calls: list[str] = []
 sent_queries: list[str] = []
 FAIL_PAGE2 = {"on": False}
+TRANSIENT = {"pmcids": set(), "all": False}      # 本文の取得を HTTP 500 にする論文（B16〜B20）
 
 
 def fake_get(url: str):
@@ -126,6 +132,8 @@ def fake_get(url: str):
         return 200, json.dumps({"hitCount": HIT, "nextCursorMark": "c2",
                                 "resultList": {"result": []}}).encode()
     if u.path.endswith("/fullTextXML"):
+        if TRANSIENT["all"] or any(pc in u.path for pc in TRANSIENT["pmcids"]):
+            return 500, b"Internal Server Error"
         if "PMC9000006" in u.path:
             return 404, b""
         return 200, XML
@@ -256,6 +264,81 @@ def main() -> None:
         except B.CorpusError:
             ok10 = True
         rec("B10 スナップショット作成後にコーパスを書き換えると fetch が止まる", ok10)
+
+    # ---- B16〜B20 一時的な失敗 ----
+    def fresh(td):
+        out, seal = Path(td) / "main", Path(td) / "seal"
+        out.mkdir()
+        B.cmd_search(out, OSF, DEFAULT_DENYLIST, seal)
+        order = list(csv.DictReader(open(out / "L1_reading_order.csv", encoding="utf-8", newline="")))
+        cands = [r for r in order if r["pmcid"] and r["pmid"] != "90000006"]
+        pos = {r["pmid"]: i + 1 for i, r in enumerate(order)}
+        return out, seal, order, cands, pos
+
+    day = {"d": "2026-11-01"}
+    B.TODAY = lambda: day["d"]
+    with tempfile.TemporaryDirectory() as td:
+        out, seal, order, cands, pos = fresh(td)
+        X, Y = cands[1], cands[2]                       # cands[0] は先に取れて、確認用の論文になる
+        TRANSIENT["pmcids"] = {X["pmcid"], Y["pmcid"]}
+        r1 = B.cmd_fetch(out, DEFAULT_DENYLIST, seal)
+        idx = B.read_index(out)
+        att = [json.loads(x) for x in (out / B.ATTEMPTS_FILE).read_text(encoding="utf-8").splitlines()]
+        rec("B16 特定の 1 報だけ本文が取れない（配信は動いている）→ その論文だけ一時的な失敗を記録して先へ進む",
+            X["pmid"] not in idx and Y["pmid"] not in idx and len(idx) == len(order) - 2
+            and r1["this_run"]["transient_fail"] == 2 and set(r1["pending_transient"]) == {X["pmid"], Y["pmid"]}
+            and all(a["probe"].startswith(f"確認用に {cands[0]['pmcid']}") for a in att),
+            f"保留 {r1['pending_transient']}／確認 {att[0]['probe']}")
+        B.cmd_fetch(out, DEFAULT_DENYLIST, seal)       # 同じ日にもう一度
+        same_day = B.read_fail_days(out)[X["pmid"]]
+        day["d"] = "2026-11-02"
+        TRANSIENT["pmcids"] = {X["pmcid"]}               # Y は 2 日目に取れる
+        r3 = B.cmd_fetch(out, DEFAULT_DENYLIST, seal)
+        idx = B.read_index(out)
+        rec("B18 一時的に失敗した論文も、次の日に取れれば通常どおり取得する",
+            idx.get(Y["pmid"], {}).get("status") == "ok" and "fail_days" not in idx[Y["pmid"]]
+            and r3["this_run"]["ok"] == 1, f"Y：{idx.get(Y['pmid'], {}).get('status')}")
+        day["d"] = "2026-11-03"
+        r4 = B.cmd_fetch(out, DEFAULT_DENYLIST, seal)
+        idx = B.read_index(out)
+        x = idx.get(X["pmid"], {})
+        n_att_x = sum(1 for ln in (out / B.ATTEMPTS_FILE).read_text(encoding="utf-8").splitlines()
+                      if json.loads(ln)["pmid"] == X["pmid"])
+        rec("B17 同じ日に何度失敗しても 1 日と数え、日を変えて 3 回失敗したら「本文にアクセスできない」（基準 4③）で確定",
+            same_day == {"2026-11-01"} and r3["pending_transient"] == {X["pmid"]: ["2026-11-01", "2026-11-02"]}
+            and x.get("status") == "unavailable" and x.get("fail_days") == ["2026-11-01", "2026-11-02", "2026-11-03"]
+            and "基準 4③" in x.get("reason", "") and n_att_x == 4 and r4["n_remaining"] == 0
+            and r4["unavailable_after_retries"] == {X["pmid"]: x.get("fail_days")},
+            f"失敗の記録 {n_att_x} 回・数えた日 {x.get('fail_days')}")
+        ap_ = out / B.ATTEMPTS_FILE
+        ap_.write_bytes(ap_.read_bytes().replace(b"2026-11-01", b"2026-10-01", 1))
+        try:
+            B.cmd_fetch(out, DEFAULT_DENYLIST, seal); ok20 = False
+        except B.CorpusError as e:
+            ok20 = "封印した写しと一致しません" in str(e)
+        rec("B20 出力フォルダ側の一時的な失敗の記録を書き換えると、次の fetch が止まる（封印した写しと照合）", ok20)
+    msgs = []
+    with tempfile.TemporaryDirectory() as td:            # 取得済みの論文がまだ無いうちに障害
+        out, seal, order, cands, pos = fresh(td)
+        TRANSIENT["all"] = True
+        try:
+            B.cmd_fetch(out, DEFAULT_DENYLIST, seal); msgs.append("通った")
+        except B.CorpusError as e:
+            msgs.append("止まった" if "障害" in str(e) and not (out / B.ATTEMPTS_FILE).exists() else f"別の理由：{e}")
+        TRANSIENT["all"] = False
+    with tempfile.TemporaryDirectory() as td:            # 取得済みの論文があるが、確認用の論文も取れない
+        out, seal, order, cands, pos = fresh(td)
+        B.cmd_fetch(out, DEFAULT_DENYLIST, seal, limit=pos[cands[0]["pmid"]])
+        TRANSIENT["all"] = True
+        try:
+            B.cmd_fetch(out, DEFAULT_DENYLIST, seal); msgs.append("通った")
+        except B.CorpusError as e:
+            msgs.append("止まった" if "障害" in str(e) and "取り直したが" in str(e)
+                        and not (out / B.ATTEMPTS_FILE).exists() else f"別の理由：{e}")
+        TRANSIENT["all"] = False
+    TRANSIENT["pmcids"] = set()
+    rec("B19 配信全体の障害（取得済みの論文がまだ無い／確認用の論文も取れない）なら、失敗に数えずに止める",
+        msgs == ["止まった", "止まった"], str(msgs))
 
     # ---- B12 ----
     with tempfile.TemporaryDirectory() as td:
