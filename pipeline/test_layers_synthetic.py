@@ -12,7 +12,8 @@ test_layers_synthetic.py — L2・L3 スクリプトを**合成データだけ�
   A. L2 点数の段   10 遺伝子の合成世界。期待値は手計算（下の EXPECT_L2）
   B. L2 MAGMA 段   本物の参照データ（g1000_eur・GWAS ではない）に、22 番染色体だけの
                    合成 GWAS を流す。仕込んだ遺伝子だけがアンカーになるか
-  C. L3            合成の単一核データ。除外・方向・オーソログ・検出フィルタの各規則
+  C. L3            合成の単一核データ。除外・方向・オーソログ・検出フィルタの各規則（感度分析＝マウス）
+  D. L3（主解析）  合成の bulk（ヒトの末梢神経に見立てる）。群と性別・性別の共変量・Ensembl→記号・止まる条件
   Z. 引数監査      起動した全サブプロセスの引数に実データのファイル名が 1 つも無いこと
 
 実行（WS で）:
@@ -38,7 +39,7 @@ PY = sys.executable
 results: list[tuple[str, bool, str]] = []
 COMMANDS: list[list[str]] = []
 DATA = Path.home() / "work/claude-science/data"
-REAL_DATA_MARKERS = ["GSE154659", "GSE144136", "GWAS_Johnston", "GWAS_Howard", "chronic_pain-bgen",
+REAL_DATA_MARKERS = ["GSE154659", "GSE144136", "GSE250152", "GWAS_Johnston", "GWAS_Howard", "chronic_pain-bgen",
                      "PGC_UKB", "gold_set", "human_mouse_hcop", "NCBI2Reactome", "human_reviewed_interactions",
                      "hgnc_complete_set", "universe_protein_coding"]
 
@@ -291,7 +292,7 @@ def test_L3(td: Path):
     outs = []
     for k in (1, 2):
         out = td / f"run{k}" / "layer_L3_expression.csv"
-        code, log = run(["Rscript", HERE / "layer_L3_expression.R",
+        code, log = run(["Rscript", HERE / "layer_L3_expression.R", "--pain-source", "mouse_snrna",
                          "--pain-rds", td / "synthetic_pain.RDS", "--psych-mtx", td / "synthetic_psych.mtx.gz",
                          "--psych-genes", td / "synthetic_psych_genes.csv.gz",
                          "--psych-cells", td / "synthetic_psych_cells.csv.gz", "--hcop", td / "synthetic_hcop.txt.gz",
@@ -322,7 +323,7 @@ def test_L3(td: Path):
     rec("C5 向きが逆 → 0（疼痛で増加・精神で減少）", dc.lfc_pain > 0 and dc.lfc_psych < 0 and dc.raw_score == 0,
         f"{dc.lfc_pain:.2f} / {dc.lfc_psych:.2f} → {dc.raw_score}")
     rec("C6 オーソログが多対 1（FAMG ← Mfam1・Mfam2）→ 対応なし・0",
-        pd.isna(df.loc["FAMG", "mouse_symbol"]) and pd.isna(df.loc["FAMG", "lfc_pain"]) and df.loc["FAMG", "raw_score"] == 0)
+        pd.isna(df.loc["FAMG", "pain_gene_id"]) and pd.isna(df.loc["FAMG", "lfc_pain"]) and df.loc["FAMG", "raw_score"] == 0)
     rec("C7 検出フィルタ：カウントの少ない遺伝子（LOWG ← Mlow）は疼痛側で欠測・0",
         pd.isna(df.loc["LOWG", "lfc_pain"]) and df.loc["LOWG", "raw_score"] == 0)
     rec("C8 除外の効き目：雌・CFA・Paclitaxel にだけ現れる遺伝子は検出されない（雌・Paclitaxel は 2 試料に仕込んだので含めていれば検出される。CFA は 1 試料なので C1 の試料数で確認）",
@@ -341,6 +342,134 @@ def test_L3(td: Path):
     rec("C12 決定論性：同じ入力から 2 回実行して出力がバイト同一", outs[0].read_bytes() == outs[1].read_bytes())
 
 
+# ============================================================ D. L3 主解析（合成の bulk：ヒトの末梢神経に見立てる）
+
+HB_SEX = {"CON": ["F", "M", "M", "M", "M", "M"], "MN": ["F", "F", "F", "F", "F", "F", "F", "M"]}
+
+
+def make_L3_human(td: Path) -> None:
+    """GSE250152 と同じ形の合成データ：カウント表（1 列目＝Ensembl ID・見出しは空、列名 CON_*／MN_*）と series matrix。
+    群と性別をわざと偏らせる（対照 女 1・男 5／病態 女 7・男 1）。SEXG は性別だけで変わる遺伝子で、
+    性別を共変量に入れなければ「病態で増える」ように見える。"""
+    rng = np.random.default_rng(11)
+    hb = [f"HG{i:03d}" for i in range(1, 151)]
+    planted = ["UPG", "DNG", "DISC", "LOWG", "SEXG", "AMBG"]
+    syms = hb + planted
+    ens = {g: f"ENSG{90000000000 + i:011d}" for i, g in enumerate(syms)}
+    base = dict(zip(syms, rng.gamma(2.0, 30.0, len(syms))))
+    base.update({"UPG": 200, "DNG": 200, "DISC": 200, "LOWG": 0.3, "SEXG": 200, "AMBG": 200})
+    samples = [(grp, i, sx) for grp in ("CON", "MN") for i, sx in enumerate(HB_SEX[grp], 1)]
+    cols, mat = [], []
+    for grp, i, sx in samples:
+        sfac = rng.lognormal(0, 0.15, len(syms))
+        col = []
+        for gi, g in enumerate(syms):
+            mu = base[g] * sfac[gi]
+            if grp == "MN" and g in ("UPG", "DISC"):
+                mu *= 4
+            if grp == "MN" and g == "DNG":
+                mu *= 0.25
+            if g == "SEXG" and sx == "F":
+                mu *= 4
+            col.append(int(rng.negative_binomial(10, 10 / (10 + mu))))
+        cols.append(f"{grp}_{i}"); mat.append(col)
+
+    def counts(path, names):
+        with gzip.open(path, "wt", encoding="utf-8") as f:
+            f.write("," + ",".join(names) + "\n")
+            for gi, g in enumerate(syms):
+                f.write(ens[g] + "," + ",".join(str(m[gi]) for m in mat) + "\n")
+    counts(td / "synthetic_pain_bulk.csv.gz", cols)
+    counts(td / "synthetic_pain_bulk_badprefix.csv.gz", cols[:-1] + ["XX_1"])   # 想定外の接頭辞（止まるはず）
+
+    sex_of = {f"{grp}_{i}": sx for grp, i, sx in samples}
+    q = lambda xs: "\t".join(f'"{x}"' for x in xs)
+    def series(path, with_sex):
+        lines = ['!Series_title\t"synthetic"', '!Series_summary\t"this line must not be read"',
+                 f"!Sample_title\t{q(cols)}", f"!Sample_characteristics_ch1\t{q(['tissue: nerve'] * len(cols))}"]
+        if with_sex:
+            lines.append(f"!Sample_characteristics_ch1\t{q(['Sex: ' + sex_of[c] for c in cols])}")
+        lines += ["!series_matrix_table_begin", "!series_matrix_table_end"]
+        with gzip.open(path, "wt", encoding="utf-8") as f:
+            f.write("\n".join(lines) + "\n")
+    series(td / "synthetic_series_matrix.txt.gz", True)
+    series(td / "synthetic_series_matrix_nosex.txt.gz", False)
+
+    # HGNC：AMBG の ID は 2 つの記号（AMBG・AMBG2）に結びつく＝曖昧なので対応づけない。HG149 の ID は HGNC に無い
+    rows = [("symbol", "ensembl_gene_id", "locus_group")]
+    rows += [(g, ens[g], "protein-coding gene") for g in syms if g not in ("HG149", "AMBG")]
+    rows += [("AMBG", ens["AMBG"], "protein-coding gene"), ("AMBG2", ens["AMBG"], "protein-coding gene")]
+    (td / "synthetic_hgnc.txt").write_text("\n".join("\t".join(r) for r in rows) + "\n", encoding="utf-8")
+
+
+def test_L3_human(td: Path):
+    uni = make_L3(td) + ["SEXG", "AMBG"]      # 精神側の合成データは C と同じものを使う
+    (td / "universe.txt").write_text("\n".join(uni) + "\n")
+    make_L3_human(td)
+    common = ["--psych-mtx", td / "synthetic_psych.mtx.gz", "--psych-genes", td / "synthetic_psych_genes.csv.gz",
+              "--psych-cells", td / "synthetic_psych_cells.csv.gz", "--hgnc", td / "synthetic_hgnc.txt",
+              "--universe", td / "universe.txt"]
+    def l3(counts, series, out):
+        return run(["Rscript", HERE / "layer_L3_expression.R", "--pain-source", "human_bulk",
+                    "--pain-counts", counts, "--pain-series", series, *common, "--out", out])
+    outs = []
+    for k in (1, 2):
+        out = td / f"hrun{k}" / "layer_L3_expression.csv"
+        code, log = l3(td / "synthetic_pain_bulk.csv.gz", td / "synthetic_series_matrix.txt.gz", out)
+        if code != 0:
+            rec(f"D0 L3（human_bulk）が完走する（{k} 回目）", False, log[-800:])
+            return
+        outs.append(out)
+    rec("D0 L3（human_bulk）が完走する（2 回）", True)
+    df = pd.read_csv(outs[0], keep_default_na=True).set_index("symbol")
+    pv = json.loads(outs[0].with_name("layer_L3_expression_provenance.json").read_text(encoding="utf-8"))
+    p = pv["pain"]
+    rec("D1 疼痛側の試料：対照 6（女 1・男 5）／病態 8（女 7・男 1）",
+        pv["pain_source"] == "human_bulk" and (p["n_samples_control"], p["n_samples_case"]) == (6, 8)
+        and p["sex_control"] == {"F": 1, "M": 5} and p["sex_case"] == {"F": 7, "M": 1},
+        f"対照 {p['n_samples_control']} {p['sex_control']} / 病態 {p['n_samples_case']} {p['sex_case']}")
+    u, d = df.loc["UPG"], df.loc["DNG"]
+    rec("D2 両側で同じ向き → 点が付き、点＝縮小 LFC の小さい方の絶対値",
+        u.lfc_pain > 0 and u.lfc_psych > 0 and close(u.raw_score, min(abs(u.lfc_pain), abs(u.lfc_psych)), 1e-8)
+        and d.lfc_pain < 0 and d.lfc_psych < 0 and close(d.raw_score, min(abs(d.lfc_pain), abs(d.lfc_psych)), 1e-8),
+        f"UPG {u.lfc_pain:.2f}/{u.lfc_psych:.2f}→{u.raw_score:.2f}　DNG {d.lfc_pain:.2f}/{d.lfc_psych:.2f}→{d.raw_score:.2f}")
+    # 性別を無視した素朴な比（試料ごとに総数で割った値の、群平均の比）。これが大きいことで、D3 が意味のある検査になる
+    raw = pd.read_csv(td / "synthetic_pain_bulk.csv.gz", index_col=0)
+    cpm = raw / raw.sum()
+    ens_sexg = raw.index[150 + 4]
+    crude = float(np.log2(cpm.loc[ens_sexg, [c for c in cpm if c.startswith("MN")]].mean()
+                          / cpm.loc[ens_sexg, [c for c in cpm if c.startswith("CON")]].mean()))
+    sg = df.loc["SEXG"]
+    rec("D3 性別だけで変わる遺伝子（SEXG）は、性別を共変量に入れたので「病態の差」にならない",
+        crude > 1.0 and pd.notna(sg.lfc_pain) and abs(sg.lfc_pain) < 0.5,
+        f"性別を無視した素朴な log2 比 {crude:.2f} → 共変量を入れた縮小 LFC {sg.lfc_pain:.3f}")
+    rec("D4 曖昧な Ensembl ID（AMBG：2 つの記号に結びつく）は対応づけない",
+        pd.isna(df.loc["AMBG", "lfc_pain"]) and pd.isna(df.loc["AMBG", "pain_gene_id"])
+        and df.loc["AMBG", "raw_score"] == 0 and pv["id_mapping"]["n_ensembl_ambiguous_dropped"] == 1,
+        f"曖昧で落とした ID {pv['id_mapping']['n_ensembl_ambiguous_dropped']} 個")
+    h149 = df.loc["HG149"]
+    rec("D5 HGNC に無い ID（HG149）は疼痛側だけ欠測・0（精神側の LFC は残る）",
+        pd.isna(h149.lfc_pain) and pd.notna(h149.lfc_psych) and h149.raw_score == 0)
+    dc = df.loc["DISC"]
+    rec("D6 向きが逆（DISC：疼痛で増加・精神で減少）→ 0、検出フィルタ（LOWG）→ 疼痛側で欠測・0",
+        dc.lfc_pain > 0 and dc.lfc_psych < 0 and dc.raw_score == 0
+        and pd.isna(df.loc["LOWG", "lfc_pain"]) and df.loc["LOWG", "raw_score"] == 0,
+        f"DISC {dc.lfc_pain:.2f}/{dc.lfc_psych:.2f}→{dc.raw_score}")
+    rec("D7 pain_gene_id に Ensembl ID が入る・母集団の全遺伝子が 1 行ずつ出る",
+        str(df.loc["UPG", "pain_gene_id"]).startswith("ENSG") and list(df.index) == sorted(uni),
+        f"{len(df)} 行（母集団 {len(uni)}）")
+    rec("D8 決定論性：同じ入力から 2 回実行して出力がバイト同一", outs[0].read_bytes() == outs[1].read_bytes())
+    # 止まる条件（エラーの文言は日本語なので、ロケールに左右されない ASCII の部分で確かめる）
+    code, log = l3(td / "synthetic_pain_bulk_badprefix.csv.gz", td / "synthetic_series_matrix.txt.gz",
+                   td / "hbad1" / "x.csv")
+    rec("D9 列名の接頭辞が想定外（XX_1）なら止まる", code != 0 and "XX" in log and not (td / "hbad1" / "x.csv").exists(),
+        log.strip().splitlines()[-1][:120] if log.strip() else "")
+    code, log = l3(td / "synthetic_pain_bulk.csv.gz", td / "synthetic_series_matrix_nosex.txt.gz",
+                   td / "hbad2" / "x.csv")
+    rec("D10 series matrix に「Sex:」の行が無ければ止まる", code != 0 and "Sex:" in log
+        and not (td / "hbad2" / "x.csv").exists(), log.strip().splitlines()[-1][:120] if log.strip() else "")
+
+
 # ============================================================ main
 
 def main():
@@ -352,7 +481,7 @@ def main():
     a = ap.parse_args()
     with tempfile.TemporaryDirectory(prefix="layers_synth_") as tds:
         td = Path(tds)
-        for sub in ("A", "B", "C"):
+        for sub in ("A", "B", "C", "D"):
             (td / sub).mkdir()
         test_L2_score(td / "A")
         if a.skip_magma:
@@ -360,6 +489,7 @@ def main():
         else:
             test_L2_magma(td / "B", Path(a.magma), Path(a.bfile), Path(a.gene_loc))
         test_L3(td / "C")
+        test_L3_human(td / "D")
     off = [(i, p) for i, c in enumerate(COMMANDS) for p in c if any(m in p for m in REAL_DATA_MARKERS)]
     rec("Z 引数監査：起動した全サブプロセスの引数に実データのファイル名が 1 つも無い",
         not off, f"起動 {len(COMMANDS)} 本" if not off else f"★違反 {off[:3]}")
