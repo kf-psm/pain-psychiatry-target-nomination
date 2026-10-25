@@ -6,7 +6,7 @@ closed_book_llm_baseline.py — 記憶だけで答えさせる LLM の baseline�
 答えた順位を、本研究のパイプライン（文献を読ませて根拠を抜き出す）と同じ物差しで比べる。
 TargetBench 1.0（Leung ら 2026）や LORE（Li ら 2025）が行った「資料なしの LLM」に当たる。
 
-  run    … モデルに同じ質問を --runs 回尋ね、答えをそのまま JSONL に保存する（あとで点を付け直せるように）
+  run    … モデルに同じ質問を --runs 回（登録値 10）尋ね、答えをそのまま JSONL に保存する（あとで点を付け直せるように）
   score  … 保存した答えを HGNC の公式記号にそろえ、全遺伝子（母集団）の順位にする
 
 点の付け方（決定的）：
@@ -236,7 +236,8 @@ def main(argv=None) -> int:
     r.add_argument("--model", required=True)
     r.add_argument("--topic", choices=sorted(TOPICS), required=True)
     r.add_argument("--top-k", type=int, default=100)
-    r.add_argument("--runs", type=int, default=5)
+    r.add_argument("--runs", type=int, default=10,
+                   help="同じ質問を尋ねる回数。登録値は 10（2026-10-25 PI：予行演習で回ごとに上位の約半分が入れ替わったため。TargetBench 1.0 は 5）")
     r.add_argument("--effort", default="high", help="anthropic のみ（output_config.effort）")
     r.add_argument("--out-dir", required=True)
     r.add_argument("--osf-registration", default="")
