@@ -38,6 +38,9 @@ Batch の注意：
   - L1_screening.csv・L1_claims.csv は全論文が終わってから、読む順番どおりに書く
   - 同期と Batch が同じ応答から同じ出力を作ることは test_l1_script_reader.py（偽の API）で確かめてある
 
+本番の指示文：pipeline/instructions_main_ja.txt（運用手順書 §2-1 の「現在の段階」の段落を §6-2 の文面で
+  機械的に置き換えたもの＝本番の Claude Science に貼る文面と同じ）。「<登録 ID>」は登録当日に埋める（埋まっていなければ止まる）
+
 使い方（予行演習）：
   python pipeline/l1_script_reader.py --in-dir <arm のフォルダ> --instructions pilot/instructions_decoy.txt \
       --backend anthropic --model claude-opus-5 --max-papers 10 [--batch]
@@ -400,6 +403,8 @@ def main(argv=None) -> int:
 
     in_dir = Path(a.in_dir).expanduser()
     system = Path(a.instructions).read_text(encoding="utf-8")
+    if "<登録 ID>" in system:
+        ap.error(f"{a.instructions} の「<登録 ID>」が埋まっていない（登録当日に OSF の登録 ID を入れ、Claude Science に貼った文面と同じにする）")
     be = AnthropicBackend(a.model, a.effort) if a.backend == "anthropic" else OllamaBackend(a.model, a.num_ctx, a.seed)
     log_p = in_dir / "script_reader_log.jsonl"
     order = read_csv(in_dir / "L1_reading_order.csv")
