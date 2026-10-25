@@ -27,11 +27,20 @@ l1_script_reader.py — 文献層（L1）の「読み手」と「確認役」を
 
 backend：
   anthropic … Claude API（ANTHROPIC_API_KEY を環境から読む）。モデルを固定するため fallbacks は使わない
+              --batch で Message Batches API（料金は半額）。依頼の中身は同期と同じ関数（params）が作り、
+              1 報ごとの手順も同期と同じ paper_flow を通る。違うのは送り方だけ
+              （同期：1 回ずつ送る／Batch：全論文の「次の呼び出し」を波ごとに 1 つの batch にまとめる）
   ollama    … 手元の Ollama。num_ctx を明示（本文を切り捨てない）・keep_alive=0（毎回読み込み直す＝再現性のため）・seed 固定
+
+Batch の注意：
+  - 送った batch の ID と結果は <in-dir>/script_reader_batch/ に、受け取った時点で書く。途中で止まったら、
+    **同じ引数のまま**再実行する（同じ依頼なら前回の batch を使い直す＝二重に払わない）。--max-papers を変えると別の依頼になる
+  - L1_screening.csv・L1_claims.csv は全論文が終わってから、読む順番どおりに書く
+  - 同期と Batch が同じ応答から同じ出力を作ることは test_l1_script_reader.py（偽の API）で確かめてある
 
 使い方（予行演習）：
   python pipeline/l1_script_reader.py --in-dir <arm のフォルダ> --instructions pilot/instructions_decoy.txt \
-      --backend anthropic --model claude-opus-5 --max-papers 10
+      --backend anthropic --model claude-opus-5 --max-papers 10 [--batch]
 ⚠️ このスクリプトは gold_set.csv を開かない。
 """
 from __future__ import annotations
