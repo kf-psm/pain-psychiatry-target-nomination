@@ -50,7 +50,7 @@ sys.path.insert(0, str(HERE))
 from layer_L1_literature import (CLAIM_COLS, ENUMS, SCREEN_COLS, FRAGMENT_MIN,  # noqa: E402
                                  check as l1_check, norm_text, quote_in_text)
 
-SCRIPT_VERSION = "l1_script_reader/1.0"
+SCRIPT_VERSION = "l1_script_reader/1.1"
 OLLAMA_URL = "http://localhost:11434/api/chat"
 YN = {"type": "string", "enum": ["yes", "no"]}
 
@@ -141,24 +141,103 @@ class AnthropicBackend:
         self.client = anthropic.Anthropic()
         self.model, self.effort = model, effort
 
+    def params(self, system: str, user: str, schema: dict) -> dict:
+        """1 回の呼び出しの中身。同期でも Batch でもこの関数だけが作る（＝両者で依頼の中身が同じ）"""
+        return {"model": self.model, "max_tokens": 16000, "system": system,
+                "output_config": {"effort": self.effort, "format": {"type": "json_schema", "schema": schema}},
+                "messages": [{"role": "user", "content": user}]}
+
+    @staticmethod
+    def parse(msg: dict) -> dict:
+        """返ってきた message（dict）を判定して JSON を取り出す。同期と Batch で同じ規則"""
+        if msg.get("stop_reason") != "end_turn":
+            raise CallError(f"stop_reason={msg.get('stop_reason')}")
+        return json.loads("".join(b.get("text", "") for b in msg.get("content", []) if b.get("type") == "text"))
+
+    @staticmethod
+    def usage_meta(msg: dict) -> dict:
+        u = msg.get("usage") or {}
+        return {"model_returned": msg.get("model"), "stop_reason": msg.get("stop_reason"),
+                "input_tokens": u.get("input_tokens"), "output_tokens": u.get("output_tokens"),
+                "cache_read_input_tokens": u.get("cache_read_input_tokens"),
+                "cache_creation_input_tokens": u.get("cache_creation_input_tokens")}
+
     def call(self, system: str, user: str, schema: dict, attempt: int = 1) -> tuple[dict, dict]:
         t0 = time.time()
-        raw = self.client.messages.with_raw_response.create(
-            model=self.model, max_tokens=16000, system=system,
-            output_config={"effort": self.effort, "format": {"type": "json_schema", "schema": schema}},
-            messages=[{"role": "user", "content": user}],
-        )
-        msg = raw.parse()
-        u = msg.usage
-        meta = {"model_returned": msg.model, "stop_reason": msg.stop_reason, "request_id": raw.headers.get("request-id"),
-                "input_tokens": u.input_tokens, "output_tokens": u.output_tokens,
-                "cache_read_input_tokens": getattr(u, "cache_read_input_tokens", None),
-                "cache_creation_input_tokens": getattr(u, "cache_creation_input_tokens", None),
+        raw = self.client.messages.with_raw_response.create(**self.params(system, user, schema))
+        msg = raw.parse().model_dump(mode="json")
+        meta = {**self.usage_meta(msg), "request_id": raw.headers.get("request-id"), "transport": "sync",
                 "seconds": round(time.time() - t0, 2)}
-        if msg.stop_reason != "end_turn":
-            raise CallError(f"stop_reason={msg.stop_reason}")
-        text = "".join(b.text for b in msg.content if b.type == "text")
-        return json.loads(text), meta
+        return self.parse(msg), meta
+
+    def batch(self, system: str, items: list[tuple[str, str, dict]], attempt: int, work: Path,
+              poll_seconds: int) -> dict[str, tuple[dict | None, dict, str | None]]:
+        """Message Batches API で items（custom_id, user, schema）をまとめて送る。
+        返り値：custom_id → (取り出した JSON または None, 記録用の meta, 失敗の理由または None)
+
+        途中で止まっても二重に払わない：依頼の中身（と試行回数）の SHA-256 を鍵に batch ID を
+        work/batches.jsonl に、結果を work/results/<batch_id>.jsonl に、受け取った時点で書く。
+        同じ鍵で再実行すると、同じ batch を待ち直す（または保存した結果を読む）。"""
+        import hashlib
+        reqs = [{"custom_id": cid, "params": self.params(system, user, schema)} for cid, user, schema in items]
+        key = hashlib.sha256(json.dumps({"attempt": attempt, "requests": reqs}, sort_keys=True,
+                                        ensure_ascii=False).encode("utf-8")).hexdigest()
+        work.mkdir(parents=True, exist_ok=True)
+        (work / "results").mkdir(exist_ok=True)
+        state_p = work / "batches.jsonl"
+        known = {}
+        if state_p.exists():
+            for l in state_p.read_text(encoding="utf-8").splitlines():
+                if l.strip():
+                    r = json.loads(l); known[r["key"]] = r
+        if key in known:
+            batch_id = known[key]["batch_id"]
+            print(f"  （前回送った batch {batch_id} を使う：{len(reqs)} 件）", flush=True)
+        else:
+            b = self.client.messages.batches.create(requests=reqs)
+            batch_id = b.id
+            with open(state_p, "a", encoding="utf-8", newline="\n") as f:
+                f.write(json.dumps({"key": key, "batch_id": batch_id, "attempt": attempt, "n_requests": len(reqs),
+                                    "steps": sorted({cid.split("-")[0] for cid, _, _ in items}),
+                                    "created_at_utc": now()}, ensure_ascii=False) + "\n")
+            print(f"  batch {batch_id} を送った：{len(reqs)} 件（試行 {attempt}）", flush=True)
+        res_p = work / "results" / f"{batch_id}.jsonl"
+        if not res_p.exists():
+            t0 = time.time()
+            while True:
+                b = self.client.messages.batches.retrieve(batch_id)
+                if b.processing_status == "ended":
+                    break
+                c = b.request_counts
+                print(f"  … 処理中 {c.processing}・成功 {c.succeeded}・失敗 {c.errored}（{(time.time() - t0) / 60:.0f} 分）",
+                      flush=True)
+                time.sleep(poll_seconds)
+            lines = [json.dumps(e.model_dump(mode="json"), ensure_ascii=False)
+                     for e in self.client.messages.batches.results(batch_id)]
+            tmp = res_p.with_suffix(".part")
+            tmp.write_text("\n".join(lines) + "\n", encoding="utf-8")
+            tmp.replace(res_p)
+            print(f"  batch {batch_id} 終了（待ち {(time.time() - t0) / 60:.1f} 分）", flush=True)
+        out = {}
+        for l in res_p.read_text(encoding="utf-8").splitlines():
+            if not l.strip():
+                continue
+            e = json.loads(l)
+            r = e.get("result") or {}
+            meta = {"transport": "batch", "batch_id": batch_id, "custom_id": e["custom_id"], "result_type": r.get("type")}
+            if r.get("type") != "succeeded":
+                out[e["custom_id"]] = (None, meta, f"batch の結果 {r.get('type')}：{json.dumps(r.get('error'), ensure_ascii=False)[:300]}")
+                continue
+            msg = r["message"]
+            meta.update(self.usage_meta(msg))
+            try:
+                out[e["custom_id"]] = (self.parse(msg), meta, None)
+            except Exception as ex:  # 形式の崩れ・stop_reason
+                out[e["custom_id"]] = (None, meta, f"{type(ex).__name__}: {str(ex)[:300]}")
+        for cid, _, _ in items:          # 結果に現れなかった依頼も失敗として扱う
+            out.setdefault(cid, (None, {"transport": "batch", "batch_id": batch_id, "custom_id": cid},
+                                 "batch の結果に現れなかった"))
+        return out
 
 
 class OllamaBackend:
@@ -206,6 +285,91 @@ def read_csv(path: Path) -> list[dict]:
         return list(csv.DictReader(f))
 
 
+def paper_flow(pmid: str, rec: dict, text: str | None):
+    """1 報ぶんの手順 a〜c。呼び出しは yield で外へ出す（同期でも Batch でも、この同じ手順を通る）。
+      yield するもの：[(step, user, schema), ...]（同時に送ってよい呼び出しの並び）
+      受け取るもの　：同じ長さの並び。各要素は取り出した JSON（dict）か、最後まで失敗した CallError
+      返すもの　　　：(選別の行, 所見の行の並び, 失敗の記録の並び)
+    選別が最後まで失敗したら CallError を投げる（＝実行を止める。選別を飛ばすと読む順番が崩れるため）"""
+    failed: list[dict] = []
+    title = rec.get("title", "")
+    # a 選別
+    [s] = yield [("screen_abstract", T_SCREEN_ABS.format(pmid=pmid, title=title, abstract=rec.get("abstract", "")),
+                  SCREEN_SCHEMA)]
+    if isinstance(s, CallError):
+        raise s
+    stage = "abstract"
+    if not s.get("decided") and text is not None:
+        [s] = yield [("screen_fulltext", T_SCREEN_FULL.format(pmid=pmid, title=title, text=text), SCREEN_SCHEMA)]
+        if isinstance(s, CallError):
+            raise s
+        stage = "fulltext"
+    all_yes = all(s[k] == "yes" for k in ("primary", "both_sides", "gene_measured"))
+    reason = (s.get("reason") or "").strip() or "（モデルが理由を返さなかった）"
+    if all_yes and text is None:
+        eligible, reason = "no", (reason + "／本文にアクセスできない（基準 4③）").strip("／")
+    else:
+        eligible = "yes" if all_yes else "no"
+    srow = {"pmid": pmid, "primary": s["primary"], "both_sides": s["both_sides"], "gene_measured": s["gene_measured"],
+            "eligible": eligible, "stage": stage, "reason": reason, "claims_done": "yes" if eligible == "yes" else ""}
+    if eligible != "yes":
+        return srow, [], failed
+    # b 抜き出し
+    [ex] = yield [("extract", T_EXTRACT.format(pmid=pmid, text=text, fragment_min=FRAGMENT_MIN), EXTRACT_SCHEMA)]
+    if isinstance(ex, CallError):        # スクリプトの規則：所見 0 件として先へ進み、失敗した論文を記録・報告する
+        found = []
+        failed.append({"pmid": pmid, "step": "extract", "error": str(ex)[:300]})
+        srow["reason"] += "／抜き出しの呼び出しが最後まで失敗（スクリプトの規則：所見 0 件として先へ進む）"
+    else:
+        found = ex.get("claims", [])
+    if not found:
+        return srow, [], failed
+    # c 確認役
+    listing = "\n".join(f"[{i}] " + json.dumps(c, ensure_ascii=False) for i, c in enumerate(found))
+    [cr] = yield [("critic", T_CRITIC.format(pmid=pmid, claims=listing, text=text), CRITIC_SCHEMA)]
+    if isinstance(cr, CallError):        # スクリプトの規則：確認役が判定を返せなければ、すべて reject として記録する
+        verdicts = {}
+        failed.append({"pmid": pmid, "step": "critic", "error": str(cr)[:300]})
+    else:
+        verdicts = {v["index"]: v for v in cr.get("verdicts", []) if isinstance(v.get("index"), int)}
+    tnorm = norm_text(text)
+    rows = []
+    for i, c in enumerate(found):
+        v = verdicts.get(i, {"verdict": "reject", "reason": "確認役の判定が返らなかった（スクリプトの規則で reject）"})
+        rows.append({"pmid": pmid, "gene": c.get("gene", "").strip(), "species": c["species"], "side": c["side"],
+                     "kind": c["kind"], "evidence_type": c["evidence_type"], "direction": c.get("direction", ""),
+                     "quote": c.get("quote", ""), "location": c.get("location", ""), "verdict": v["verdict"],
+                     "reason": (v.get("reason") or "").strip() or "（モデルが理由を返さなかった）"})
+    # 引用し直し（accept なのに引用が本文に見つからない所見だけ。所見どうしは独立なので同時に送ってよい）
+    need = [i for i, r in enumerate(rows) if r["verdict"] == "accept" and not quote_in_text(r["quote"], tnorm)]
+    if need:
+        res = yield [("requote", T_REQUOTE.format(pmid=pmid, claim=json.dumps(found[i], ensure_ascii=False),
+                                                  quote=rows[i]["quote"], text=text, fragment_min=FRAGMENT_MIN),
+                      REQUOTE_SCHEMA) for i in need]
+        for i, rq in zip(need, res):
+            if isinstance(rq, CallError):
+                q2 = ""
+                failed.append({"pmid": pmid, "step": "requote", "error": str(rq)[:300]})
+            else:
+                q2 = (rq.get("quote") or "").strip()
+            if q2 and quote_in_text(q2, tnorm):
+                rows[i]["quote"], rows[i]["reason"] = q2, rows[i]["reason"] + "／引用をスクリプトの規則で引き直した"
+            else:
+                rows[i]["verdict"] = "reject"
+                rows[i]["reason"] += "／スクリプトの規則：引用を本文で照合できなかったため reject"
+    return srow, rows, failed
+
+
+def drive(gen, fulfil):
+    """手順（generator）を最後まで進める。fulfil：呼び出しの並び → 結果の並び"""
+    try:
+        reqs = next(gen)
+        while True:
+            reqs = gen.send(fulfil(reqs))
+    except StopIteration as st:
+        return st.value
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--in-dir", required=True, help="コーパス一式（読む順番・corpus_records・fulltext・索引）を写したフォルダ")
@@ -213,11 +377,17 @@ def main(argv=None) -> int:
     ap.add_argument("--backend", choices=["anthropic", "ollama"], required=True)
     ap.add_argument("--model", required=True)
     ap.add_argument("--effort", default="high", help="anthropic のみ")
+    ap.add_argument("--batch", action="store_true",
+                    help="anthropic のみ。Message Batches API で送る（料金は半額。依頼の中身は同期と同じ）")
+    ap.add_argument("--poll-seconds", type=int, default=60, help="--batch のとき、終わったかを確かめる間隔")
     ap.add_argument("--num-ctx", type=int, default=131072, help="ollama のみ。本文を切り捨てない長さ")
     ap.add_argument("--seed", type=int, default=1, help="ollama のみ")
-    ap.add_argument("--max-papers", type=int, default=None, help="この実行で選別する論文の上限")
+    ap.add_argument("--max-papers", type=int, default=None,
+                    help="この実行で選別する論文の上限（--batch で途中から再開するときは、前回と同じ値を渡す）")
     ap.add_argument("--retries", type=int, default=2, help="形式の崩れ・一時的な失敗のときに同じ呼び出しを繰り返す回数")
     a = ap.parse_args(argv)
+    if a.batch and a.backend != "anthropic":
+        ap.error("--batch は --backend anthropic のときだけ使える")
 
     in_dir = Path(a.in_dir).expanduser()
     system = Path(a.instructions).read_text(encoding="utf-8")
@@ -235,108 +405,60 @@ def main(argv=None) -> int:
     done = {r["pmid"] for r in screen if r.get("eligible") == "no" or r.get("claims_done") == "yes"}
     if any(r.get("eligible") == "yes" and r.get("claims_done") != "yes" for r in screen):
         print("適格だが未読了の論文が残っている（前回の途中で止まった）。その行を消してから再実行する。"); return 2
+    todo = [row for row in order if row["pmid"] not in done]
+    if a.max_papers is not None:
+        todo = todo[:a.max_papers]
+
+    def text_of(pmid: str) -> str | None:
+        return (in_dir / "fulltext" / f"{pmid}.txt").read_text(encoding="utf-8") \
+            if idx.get(pmid, {}).get("status") == "ok" else None
 
     def log(rec: dict) -> None:
         with open(log_p, "a", encoding="utf-8", newline="\n") as f:
             f.write(json.dumps({"at_utc": now(), "script": SCRIPT_VERSION, "backend": a.backend, "model": a.model, **rec},
                                ensure_ascii=False) + "\n")
 
-    def call(step: str, pmid: str, user: str, schema: dict) -> dict:
-        last = None
-        for attempt in range(1, a.retries + 2):
-            try:
-                data, meta = be.call(system, user, schema, attempt)
-                log({"pmid": pmid, "step": step, "attempt": attempt, "ok": True, **meta})
-                return data
-            except Exception as e:  # 失敗も記録する
-                last = f"{type(e).__name__}: {str(e)[:300]}"
-                log({"pmid": pmid, "step": step, "attempt": attempt, "ok": False, "error": last})
-                time.sleep(2 ** attempt)
-        raise CallError(f"{step}（PMID {pmid}）が {a.retries + 1} 回とも失敗：{last}")
-
-    n_screened = 0
     failed: list[dict] = []
-    for row in order:
-        pmid = row["pmid"]
-        if pmid in done:
-            continue
-        if a.max_papers is not None and n_screened >= a.max_papers:
-            break
-        rec = corpus.get(pmid, {})
-        ft = idx.get(pmid, {})
-        text = (in_dir / "fulltext" / f"{pmid}.txt").read_text(encoding="utf-8") if ft.get("status") == "ok" else None
-        t0 = time.time()
-        # a 選別
-        s = call("screen_abstract", pmid, T_SCREEN_ABS.format(pmid=pmid, title=rec.get("title", ""),
-                                                               abstract=rec.get("abstract", "")), SCREEN_SCHEMA)
-        stage = "abstract"
-        if not s.get("decided") and text is not None:
-            s = call("screen_fulltext", pmid, T_SCREEN_FULL.format(pmid=pmid, title=rec.get("title", ""), text=text),
-                     SCREEN_SCHEMA)
-            stage = "fulltext"
-        all_yes = all(s[k] == "yes" for k in ("primary", "both_sides", "gene_measured"))
-        reason = (s.get("reason") or "").strip() or "（モデルが理由を返さなかった）"
-        if all_yes and text is None:
-            eligible, reason = "no", (reason + "／本文にアクセスできない（基準 4③）").strip("／")
-        else:
-            eligible = "yes" if all_yes else "no"
-        srow = {"order": row["order"], "pmid": pmid, "primary": s["primary"], "both_sides": s["both_sides"],
-                "gene_measured": s["gene_measured"], "eligible": eligible, "stage": stage, "reason": reason,
-                "claims_done": "no" if eligible == "yes" else ""}
-        screen.append(srow); write_csv(in_dir / "L1_screening.csv", SCREEN_COLS, screen)
-        n_screened += 1
-        if eligible != "yes":
-            print(f"{row['order']} PMID {pmid}：不適格（{stage}）{time.time() - t0:.0f} 秒", flush=True)
-            continue
-        # b 抜き出し
-        try:
-            ex = call("extract", pmid, T_EXTRACT.format(pmid=pmid, text=text, fragment_min=FRAGMENT_MIN), EXTRACT_SCHEMA)
-            found = ex.get("claims", [])
-        except CallError as e:           # スクリプトの規則：所見 0 件として先へ進み、失敗した論文を記録・報告する
-            found = []
-            failed.append({"pmid": pmid, "step": "extract", "error": str(e)[:300]})
-            srow["reason"] += "／抜き出しの呼び出しが最後まで失敗（スクリプトの規則：所見 0 件として先へ進む）"
-        new_rows = []
-        if found:
-            # c 確認役
-            listing = "\n".join(f"[{i}] " + json.dumps(c, ensure_ascii=False) for i, c in enumerate(found))
-            try:
-                cr = call("critic", pmid, T_CRITIC.format(pmid=pmid, claims=listing, text=text), CRITIC_SCHEMA)
-                verdicts = {v["index"]: v for v in cr.get("verdicts", []) if isinstance(v.get("index"), int)}
-            except CallError as e:       # スクリプトの規則：確認役が判定を返せなければ、すべて reject として記録する
-                verdicts = {}
-                failed.append({"pmid": pmid, "step": "critic", "error": str(e)[:300]})
-            tnorm = norm_text(text)
-            for i, c in enumerate(found):
-                v = verdicts.get(i, {"verdict": "reject", "reason": "確認役の判定が返らなかった（スクリプトの規則で reject）"})
-                verdict, why = v["verdict"], (v.get("reason") or "").strip() or "（モデルが理由を返さなかった）"
-                quote = c.get("quote", "")
-                if verdict == "accept" and not quote_in_text(quote, tnorm):
-                    try:
-                        rq = call("requote", pmid, T_REQUOTE.format(pmid=pmid, claim=json.dumps(c, ensure_ascii=False),
-                                                                    quote=quote, text=text, fragment_min=FRAGMENT_MIN),
-                                  REQUOTE_SCHEMA)
-                        q2 = (rq.get("quote") or "").strip()
-                    except CallError as e:
-                        q2 = ""
-                        failed.append({"pmid": pmid, "step": "requote", "error": str(e)[:300]})
-                    if q2 and quote_in_text(q2, tnorm):
-                        quote, why = q2, why + "／引用をスクリプトの規則で引き直した"
-                    else:
-                        verdict, why = "reject", why + "／スクリプトの規則：引用を本文で照合できなかったため reject"
-                new_rows.append({"pmid": pmid, "gene": c.get("gene", "").strip(), "species": c["species"],
-                                 "side": c["side"], "kind": c["kind"], "evidence_type": c["evidence_type"],
-                                 "direction": c.get("direction", ""), "quote": quote, "location": c.get("location", ""),
-                                 "verdict": verdict, "reason": why})
-        claims.extend(new_rows); write_csv(in_dir / "L1_claims.csv", CLAIM_COLS, claims)
-        srow["claims_done"] = "yes"; write_csv(in_dir / "L1_screening.csv", SCREEN_COLS, screen)
-        n_acc = sum(1 for r in new_rows if r["verdict"] == "accept")
-        print(f"{row['order']} PMID {pmid}：適格 所見 {len(new_rows)}（accept {n_acc}）{time.time() - t0:.0f} 秒", flush=True)
 
-    if failed:
-        with open(in_dir / "script_reader_failures.jsonl", "a", encoding="utf-8", newline="\n") as f:
-            for x in failed:
-                f.write(json.dumps({"at_utc": now(), **x}, ensure_ascii=False) + "\n")
+    def finish(row: dict, srow: dict, rows: list[dict], f: list[dict], secs: float | None) -> None:
+        """1 報ぶんの結果を書く（選別の行と所見を、読み終えた時点でまとめて）"""
+        screen.append({"order": row["order"], **srow}); claims.extend(rows); failed.extend(f)
+        write_csv(in_dir / "L1_claims.csv", CLAIM_COLS, claims)
+        write_csv(in_dir / "L1_screening.csv", SCREEN_COLS, screen)
+        t = f" {secs:.0f} 秒" if secs is not None else ""
+        if srow["eligible"] != "yes":
+            print(f"{row['order']} PMID {row['pmid']}：不適格（{srow['stage']}）{t}", flush=True)
+        else:
+            n_acc = sum(1 for r in rows if r["verdict"] == "accept")
+            print(f"{row['order']} PMID {row['pmid']}：適格 所見 {len(rows)}（accept {n_acc}）{t}", flush=True)
+
+    try:
+        if not a.batch:
+            def call_sync(step: str, pmid: str, user: str, schema: dict):
+                last = None
+                for attempt in range(1, a.retries + 2):
+                    try:
+                        data, meta = be.call(system, user, schema, attempt)
+                        log({"pmid": pmid, "step": step, "attempt": attempt, "ok": True, **meta})
+                        return data
+                    except Exception as e:  # 失敗も記録する
+                        last = f"{type(e).__name__}: {str(e)[:300]}"
+                        log({"pmid": pmid, "step": step, "attempt": attempt, "ok": False, "error": last})
+                        time.sleep(2 ** attempt)
+                return CallError(f"{step}（PMID {pmid}）が {a.retries + 1} 回とも失敗：{last}")
+
+            for row in todo:
+                pmid, t0 = row["pmid"], time.time()
+                res = drive(paper_flow(pmid, corpus.get(pmid, {}), text_of(pmid)),
+                            lambda reqs, p=pmid: [call_sync(st, p, u, sc) for st, u, sc in reqs])
+                finish(row, *res, time.time() - t0)
+        else:
+            run_batch(a, be, system, todo, corpus, text_of, log, finish, in_dir / "script_reader_batch")
+    finally:
+        if failed:
+            with open(in_dir / "script_reader_failures.jsonl", "a", encoding="utf-8", newline="\n") as f:
+                for x in failed:
+                    f.write(json.dumps({"at_utc": now(), **x}, ensure_ascii=False) + "\n")
     print(f"呼び出しが最後まで失敗した段階：{len(failed)} 件（論文 {len({x['pmid'] for x in failed})} 報）"
           + (f" PMID {sorted({x['pmid'] for x in failed})}" if failed else ""))
     res = l1_check(in_dir)
@@ -344,6 +466,58 @@ def main(argv=None) -> int:
                       "errors": res.get("errors", [])[:10]}, ensure_ascii=False, default=str)[:2000])
     print("=== DONE ===")
     return 0 if not res.get("errors") else 1
+
+
+def run_batch(a, be: AnthropicBackend, system: str, todo: list[dict], corpus: dict, text_of, log, finish,
+              work: Path) -> None:
+    """全論文の手順を「波」に分けて進める。各波で、どの論文も次に要る呼び出しを 1 つの batch にまとめて送る
+    （第 1 波＝全論文の抄録選別、第 2 波＝本文選別と抜き出し、…）。論文ごとの手順は同期と同じ paper_flow。
+    書き出しは全論文が終わってから、読む順番どおりに行う（途中で止まったら、同じ引数で再実行すれば
+    保存した batch の結果から同じ所まで戻り、続きを送る）。"""
+    active, results = {}, {}
+    for row in todo:
+        g = paper_flow(row["pmid"], corpus.get(row["pmid"], {}), text_of(row["pmid"]))
+        active[row["pmid"]] = (g, next(g))
+    wave = 0
+    while active:
+        wave += 1
+        items = {f"{st}-{pmid}-{k}": (pmid, st, u, sc)
+                 for pmid, (g, reqs) in active.items() for k, (st, u, sc) in enumerate(reqs)}
+        steps = {}
+        for pmid, st, _, _ in items.values():
+            steps[st] = steps.get(st, 0) + 1
+        print(f"第 {wave} 波：{len(items)} 件 {steps}（論文 {len(active)} 報）", flush=True)
+        got, last, pending = {}, {}, list(items)
+        for attempt in range(1, a.retries + 2):
+            if not pending:
+                break
+            res = be.batch(system, [(cid, items[cid][2], items[cid][3]) for cid in pending], attempt, work,
+                           a.poll_seconds)
+            nxt = []
+            for cid in pending:
+                data, meta, err = res[cid]
+                pmid, st = items[cid][0], items[cid][1]
+                if err is None:
+                    log({"pmid": pmid, "step": st, "attempt": attempt, "ok": True, **meta}); got[cid] = data
+                else:
+                    log({"pmid": pmid, "step": st, "attempt": attempt, "ok": False, "error": err, **meta})
+                    last[cid] = err; nxt.append(cid)
+            pending = nxt
+        for cid in pending:
+            got[cid] = CallError(f"{items[cid][1]}（PMID {items[cid][0]}）が {a.retries + 1} 回とも失敗：{last[cid]}")
+        for pmid in list(active):
+            g, reqs = active[pmid]
+            try:
+                active[pmid] = (g, g.send([got[f"{st}-{pmid}-{k}"] for k, (st, _, _) in enumerate(reqs)]))
+            except StopIteration as stp:
+                results[pmid] = stp.value; del active[pmid]
+            except CallError as e:
+                results[pmid] = e; del active[pmid]
+    for row in todo:                     # 読む順番どおりに書く。選別が最後まで失敗した論文で止める（同期と同じ）
+        r = results[row["pmid"]]
+        if isinstance(r, CallError):
+            raise r
+        finish(row, *r, None)
 
 
 if __name__ == "__main__":
