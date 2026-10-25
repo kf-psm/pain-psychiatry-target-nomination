@@ -37,13 +37,13 @@ Cross-Tissue Mining of Shared Molecular Pathways and Cell-State Programs in Chro
 
 ### 2-1. English
 
-Chronic pain and psychiatric conditions (depression, anxiety) co-occur far more often than chance, and a shared low-grade inflammatory / neuroimmune substrate has been repeatedly proposed. This project asks which molecular pathways and cell-state programs are shared across the two conditions, and which of those are druggable or repurposable.
+Chronic pain frequently co-occurs with depression and anxiety, and a shared low-grade inflammatory / neuroimmune substrate has been repeatedly proposed. This project asks which molecular pathways and cell-state programs are shared across the two conditions, and which of those are druggable or repurposable.
 
-Design. This is an entirely in-silico, secondary-data study using public resources only (PubMed / PMC OA, Open Targets, HGNC, NCBI gene2pubmed, public scRNA-seq / snRNA-seq and GWAS). An LLM multi-agent pipeline (driven by Anthropic Claude) mines a citation-verified literature corpus, builds a cross-database target map (UniProt / Reactome / ChEMBL / GEO / ClinVar), re-analyses pain-side (mouse DRG) and psychiatric-side (human cortex) single-nucleus data for direction-concordance, and emits a single ranking over the protein-coding gene universe. Species differ between the two sides: the pain-side single-nucleus data are mouse DRG from a nerve-injury model only, and no human pain-side single-cell data and no spinal dorsal horn data are used; the psychiatric side is human cortex. Cross-side direction-concordance therefore depends on ortholog mapping, which we state as a limitation. Blinding is impossible: a single PI develops, runs and reports the analysis. Procedural controls (a fixed calendar freeze date, capped evaluation runs, frozen code hashes, full deposition of logs) replace blinding and are described explicitly, including their limits. Note on the word "reproducible" in the title: it refers to the evaluation stage (frozen ranking CSV -> frozen metric code -> reported numbers), not to re-execution of the generative pipeline, whose LLM agents are not deterministic.
+Design. This is an entirely in-silico, secondary-data study using public resources only (PubMed / PMC OA, Open Targets, HGNC, NCBI gene2pubmed, public bulk and single-nucleus RNA-seq, and GWAS). An LLM multi-agent pipeline (driven by Anthropic Claude) mines a citation-verified literature corpus, builds a cross-database target map (UniProt / Reactome / ChEMBL / GEO / ClinVar), re-analyses pain-side (human peripheral nerve, bulk RNA-seq) and psychiatric-side (human cortex, single-nucleus) expression data for direction-concordance, and emits a single ranking over the protein-coding gene universe. In the primary analysis, both sides of the expression comparison are human. The pain side is human peripheral nerve (Morton's neuroma resected for pain, and control nerves), not dorsal root ganglion (where the neuronal cell bodies are). Because we found no public human data comparing dorsal root ganglia with and without pain, a mouse dorsal root ganglion nerve-injury model is used as a sensitivity analysis. In that sensitivity analysis, mouse genes are first mapped to their human counterparts (one-to-one orthologs) before the direction of change is compared; this mapping is needed only in the sensitivity analysis, where the two sides differ in species. Genes without a one-to-one counterpart drop out of that comparison, and changes in a mouse nerve-injury model are not guaranteed to match those in human chronic pain. On the primary-analysis pain side, group and sex are imbalanced (the neuroma group is mostly female), so sex is included as a covariate. We state these as limitations. Blinding is impossible: a single PI develops, runs and reports the analysis. Procedural controls (a fixed calendar freeze date, capped evaluation runs, frozen code hashes, full deposition of logs) replace blinding and are described explicitly, including their limits. Note on the word "reproducible" in the title: it refers to the evaluation stage (frozen ranking CSV -> frozen metric code -> reported numbers), not to re-execution of the generative pipeline, whose LLM agents are not deterministic.
 
 Confirmatory vs exploratory. Only one part of this project is confirmatory: whether the pipeline recovers a set of 20 held-out, previously known shared targets at higher recall@k (k = 50 and 100, both fixed in advance) than a frozen Open Targets baseline (dataVersion 26.06, frozen 2026-08-11). Everything else — the newly nominated targets outside the held-out set and their biological interpretation — is exploratory and has NOT been experimentally validated. The rigour of the confirmatory benchmark does not transfer to the nominated targets.
 
-Relation to prior work. Multi-agent LLM systems for therapeutic hypothesis generation and target discovery, citation-verifying literature agents, and benchmarking of LLM target rankings against Open Targets by top-K recovery of known targets have all been reported previously. In particular, TargetBench 1.0 has already compared a panel of LLMs — including Claude-Opus-4 — against Open Targets by how many known clinical-stage targets they recover in their top K (precision at top K) over an HGNC protein-coding gene universe of comparable size to the one used here. This project does not claim any of these as new. Its increments are (i) the controlled conditions — a publicly registered analysis plan fixed before any ranking is generated, a deny-list of the evidence sources behind the held-out set whose identifiers are published in full after the freeze, exact inference, and a stopping rule — and (ii) the application domain, the pain-psychiatry comorbid pair (a co-occurring pair of conditions rather than a single disease) evaluated across peripheral and central tissue and across species (mouse DRG in a nerve-injury model on the pain side, human cerebral cortex from patients with major depressive disorder on the psychiatric side, linked by one-to-one orthologs).
+Relation to prior work. Multi-agent LLM systems for therapeutic hypothesis generation and target discovery, citation-verifying literature agents, and benchmarking of LLM target rankings against Open Targets by top-K recovery of known targets have all been reported previously. In particular, TargetBench 1.0 has already compared a panel of LLMs — including Claude-Opus-4 — against Open Targets by how many known clinical-stage targets they recover in their top K (precision at top K) over an HGNC protein-coding gene universe of comparable size to the one used here. This project does not claim any of these as new. Its increments are (i) the controlled conditions — a publicly registered analysis plan fixed before any ranking is generated, a deny-list of the evidence sources behind the held-out set whose identifiers are published in full after the freeze, exact inference, and a stopping rule — and (ii) the application domain, the pain-psychiatry comorbid pair (a co-occurring pair of conditions rather than a single disease) evaluated across peripheral and central tissue (in the primary analysis, human peripheral nerve from Morton's neuroma on the pain side and human cerebral cortex from patients with major depressive disorder on the psychiatric side; in a sensitivity analysis, the pain side is replaced by mouse DRG in a nerve-injury model, linked by one-to-one orthologs).
 
 Limits stated up front. Isolation from an LLM's pre-training corpus is impossible in principle. "Held-out" here means held out from the pipeline-construction corpus only, so the claim is calibration of reconstruction from public information, not prediction of unknown biology. Because the 20 targets are among the most-studied molecules in the field, recall@k may partly measure literature prominence; a PubMed co-occurrence ranking is therefore registered as a third baseline and will be reported alongside the main result regardless of outcome. Whether this baseline is available for the main analysis is fixed in advance by a pre-committed rule that does not depend on when it is implemented: if the script eval/pubmed_cooccurrence_baseline.py and its outputs do not exist at the time the freeze procedure is completed, we will under no circumstance claim to outperform "existing approaches"; the claim will be restricted to outperforming Open Targets, and the statement that recall@k may be explained by literature prominence will be placed in both the Abstract and the Discussion - that is, the same treatment as if the co-occurrence baseline had not been outperformed. The failure to implement will be recorded as a deviation. The rule is mechanical: no discretion is exercised at the freeze date.
 
@@ -55,11 +55,11 @@ This is a public preregistration. It has not undergone peer review and is not a 
 
 慢性疼痛と抑うつ・不安は併存することが多く、その背景に低グレードの炎症・神経免疫の共有基盤があると繰り返し提案されてきた。本研究は「両者に共有される分子経路・細胞状態プログラムは何か」「そのうち創薬可能／リポジショニング可能な標的はどれか」を問う。
 
-設計：完全に in silico の二次データ研究であり、公開データのみを用いる（PubMed / PMC OA、Open Targets、HGNC、NCBI gene2pubmed、公開 scRNA-seq / snRNA-seq、公開 GWAS）。LLM マルチエージェント（Anthropic Claude を駆動核とする）が引用検証付きの文献コーパスをマイニングし、cross-database の標的マップ（UniProt / Reactome / ChEMBL / GEO / ClinVar）を構築し、疼痛側（マウス後根神経節）と精神側（ヒト大脳皮質）の単一核データを同一パイプラインで再解析して方向一致を検証し、protein-coding gene の母集団に対するランキングを 1 本だけ出力する。発現の比較では、疼痛側と精神側で種が異なる。疼痛側の単一核データはマウス後根神経節の神経損傷モデルのみであり（ヒトの疼痛側の単一細胞データと脊髄後角のデータは用いない）、精神側はヒト大脳皮質である。そのため、両側の変化の向きを比べるときは、マウスの遺伝子をヒトの対応する遺伝子（1 対 1 のオルソログ）に読み替えてから比べる。この読み替えは両側の種が異なるために必要になる処理であり、1 対 1 の対応がない遺伝子は比較から外れる。また、マウスの神経損傷モデルでの変化がヒトの慢性疼痛での変化と同じである保証はない。これらを本研究の限界とする。単独 PI が開発・実行・執筆をすべて担うため盲検化は行えない。凍結日の暦日固定・評価実行回数の上限・コードのハッシュ凍結・ログの全件寄託という手続き的統制でこれを代替し、その限界も含めて明示する。なお課題名の「再現可能（reproducible）」は評価段階（凍結ランキング CSV →凍結済み指標コード→報告数値）を指すのであって、LLM エージェントが非決定的である生成パイプラインの再実行を指すものではない。
+設計：完全に in silico の二次データ研究であり、公開データのみを用いる（PubMed / PMC OA、Open Targets、HGNC、NCBI gene2pubmed、公開 RNA-seq〔bulk・単一核〕、公開 GWAS）。LLM マルチエージェント（Anthropic Claude を駆動核とする）が引用検証付きの文献コーパスをマイニングし、cross-database の標的マップ（UniProt / Reactome / ChEMBL / GEO / ClinVar）を構築し、疼痛側（ヒト末梢神経の bulk RNA-seq）と精神側（ヒト大脳皮質の単一核データ）の発現データを同一パイプラインで再解析して方向一致を検証し、protein-coding gene の母集団に対するランキングを 1 本だけ出力する。発現の比較は、主解析では両側ともヒトである。疼痛側はヒトの末梢神経（痛みのために切除されたモートン神経腫と対照神経）であり、後根神経節（神経細胞の細胞体がある所）のデータではない。後根神経節で痛みあり／なしを比べたヒトの公開データは見つからなかったため、マウス後根神経節の神経損傷モデルを感度分析として用いる。感度分析では、両側の変化の向きを比べるときに、マウスの遺伝子をヒトの対応する遺伝子（1 対 1 のオルソログ）に読み替えてから比べる。この読み替えは両側の種が異なる感度分析でだけ必要になる処理であり、1 対 1 の対応がない遺伝子は比較から外れる。また、マウスの神経損傷モデルでの変化がヒトの慢性疼痛での変化と同じである保証はない。主解析の疼痛側は群と性別が偏る（神経腫は女性が多い）ため、性別を共変量に入れて差を求める。これらを本研究の限界とする。単独 PI が開発・実行・執筆をすべて担うため盲検化は行えない。凍結日の暦日固定・評価実行回数の上限・コードのハッシュ凍結・ログの全件寄託という手続き的統制でこれを代替し、その限界も含めて明示する。なお課題名の「再現可能（reproducible）」は評価段階（凍結ランキング CSV →凍結済み指標コード→報告数値）を指すのであって、LLM エージェントが非決定的である生成パイプラインの再実行を指すものではない。
 
 確認的部分と探索的部分：確認的なのは 1 点のみである——すなわち、本パイプラインが held-out とした既知の共有標的 20 件を、凍結済み Open Targets baseline（dataVersion 26.06、2026-08-11 凍結）より高い recall@k（k = 50 および 100。いずれも事前固定）で回収できるか。それ以外——held-out 外の新規標的ノミネーションとその生物学的解釈——はすべて探索的であり、実験的検証はされていない。確認的ベンチマークの厳密さは、ノミネートされた標的の確からしさには転移しない。
 
-先行研究との関係：創薬仮説生成・標的探索のためのマルチエージェント LLM、引用検証を行う文献エージェント、および LLM の標的ランキングを Open Targets に対し「上位 K 件での既知標的の回収」で評価するベンチマークは、いずれも既に報告されている。とりわけ TargetBench 1.0 は、Claude-Opus-4 を含む複数の LLM と Open Targets を、本研究とほぼ同規模の HGNC protein-coding 遺伝子の母集団上で「上位 K 件に既知の臨床段階標的をどれだけ回収できるか（precision at top K）」により比較済みである。本研究はこれらを新規とは主張しない。本研究の増分は (i) 統制条件——ランキングを 1 本も生成する前に公開登録された解析計画、held-out の根拠文献の deny-list（識別子は凍結後に全件公開する）、厳密検定、停止規則——と、(ii) 適用領域——単一疾患ではなく併存する 2 疾患という問いを、末梢組織と中枢組織、さらに種をまたいで評価する疼痛×精神の併存ペア（疼痛側はマウス後根神経節の神経損傷モデル、精神側はヒト大うつ病患者の大脳皮質。1 対 1 オルソログで結ぶ）——の 2 点に限られる。
+先行研究との関係：創薬仮説生成・標的探索のためのマルチエージェント LLM、引用検証を行う文献エージェント、および LLM の標的ランキングを Open Targets に対し「上位 K 件での既知標的の回収」で評価するベンチマークは、いずれも既に報告されている。とりわけ TargetBench 1.0 は、Claude-Opus-4 を含む複数の LLM と Open Targets を、本研究とほぼ同規模の HGNC protein-coding 遺伝子の母集団上で「上位 K 件に既知の臨床段階標的をどれだけ回収できるか（precision at top K）」により比較済みである。本研究はこれらを新規とは主張しない。本研究の増分は (i) 統制条件——ランキングを 1 本も生成する前に公開登録された解析計画、held-out の根拠文献の deny-list（識別子は凍結後に全件公開する）、厳密検定、停止規則——と、(ii) 適用領域——単一疾患ではなく併存する 2 疾患という問いを、末梢組織と中枢組織をまたいで評価する疼痛×精神の併存ペア（主解析の疼痛側はヒト末梢神経のモートン神経腫、精神側はヒト大うつ病患者の大脳皮質。感度分析では疼痛側をマウス後根神経節の神経損傷モデルに替え、1 対 1 オルソログで結ぶ）——の 2 点に限られる。
 
 限界を先に述べる：LLM の事前学習コーパスからの隔離は原理的に不可能である。本研究の "held-out" はパイプライン構築コーパスからの隔離に限定され、主張は「公開情報からの再構成能力の較正」であって「未知の生物学の予測」ではない。また 20 標的は当該分野で最も研究された分子を多く含むため、recall@k は文献上の知名度を部分的に測っている可能性がある。そのため PubMed 共起頻度ランキングを第 3 の baseline として事前登録し、結果の向きにかかわらず主結果と併せて報告する。ただしこの baseline を主解析で用いられるか否かは、実装の時期に依存しない事前拘束の条件規則によって決まる——凍結手続きが完了した時点で eval/pubmed_cooccurrence_baseline.py とその出力が存在しない場合、本研究は「既存アプローチを上回る」とはいかなる場合も主張せず、主張を「Open Targets を上回る」に限定し、「recall@k は文献上の知名度で説明されうる」旨を Abstract と Discussion の双方に明記する（＝「上回らなかった」場合と同じ扱いとする）。実装できなかった事実は逸脱として記録する。この判定は成果物の有無で機械的に決まり、凍結日に裁量を働かせる余地はない。
 
@@ -148,7 +148,7 @@ deny-list の 18 文献と gold の出典 14 件の関係（不整合ではな�
 
 検証は機械的に検出可能な範囲に限定される。逸脱が判明した場合は全件を逸脱として報告し、ランキングを作り直さない。
 
-隔離の原理的限界：LLM の事前学習コーパスからの隔離は原理的に不可能であり、本研究の held-out は「パイプライン構築コーパスからの隔離」に限定される。
+隔離の原理的限界：LLM の事前学習コーパスからの隔離は原理的に不可能であり、本研究の held-out は「パイプライン構築コーパスからの隔離」に限定される。また、遮断できるのは指定した根拠論文だけであり、同じ所見を引用した総説・後続論文と、LLM がもともと持つ知識は残る。したがって遮断は根拠論文からの漏れを減らすが、防ぐものではない。本研究が測るのは「一次の根拠論文を除いても、残りの文献から既知の共有標的を回収できるか」であり、前向きの発見力ではない。比較対象の Open Targets の点数には、遮断を受けない論文の自動抽出（Europe PMC）由来の証拠が入っている（§7-5 ⑩ の感度分析で確かめる）。
 
 ### 4-4. 先行研究との関係（新規性を過大に主張しない）
 
@@ -157,16 +157,20 @@ deny-list の 18 文献と gold の出典 14 件の関係（不整合ではな�
 - マルチエージェント LLM による標的探索・創薬仮説生成：Co-Scientist（Nature 2026, 10.1038/s41586-026-10644-y）／Robin（Nature 2026, 10.1038/s41586-026-10652-y）／Biomni（10.1101/2025.05.30.656746）。新規と主張しない。
 - 引用検証を行う文献エージェント：PaperQA2（10.48550/arXiv.2409.13740）。新規と主張しない。
 - LLM ランキング × Open Targets を「上位 K 件での既知標的の回収」で比較するベンチマーク：TargetBench 1.0（Sci Rep 2026, 10.1038/s41598-026-47765-3／preprint 10.1101/2025.08.06.668866）。新規と主張しない。母集団規模（HGNC protein-coding ≒ 19,291）も本研究とほぼ同一である。
+- LLM に文献から遺伝子–疾患の所見を抜き出させて遺伝子を順位づけ、既知の正例で評価する方式と、資料を与えない LLM への直接の質問との比較：LORE（Li ら, Brief Bioinform 2025, 10.1093/bib/bbaf070。遺伝子–疾患の病原性。抜き出し係を小さいオープンウェイトのモデルに替えても成績がほぼ同じだったことも報告）。文献から取得した根拠だけで全遺伝子を採点する方式（創薬標的）：R2E（Patel ら, ACL 2025, 10.18653/v1/2025.acl-long.167）。新規と主張しない。
+- 商用のクラウド LLM と手元で動かすオープンウェイト LLM の抽出性能の比較：臨床文書（Dorfner ら, Radiology 2024, 10.1148/radiol.241139／Grothey ら, Commun Med 2025, 10.1038/s43856-025-00808-8／Yoshihara ら, JMIR Form Res 2026, 10.2196/84974）と生物医学文献の情報抽出（Chen ら, Nat Commun 2025, 10.1038/s41467-025-56989-2）。新規と主張しない。
 - held-out 既知正例による順位法の較正：ENDEAVOUR（Nat Biotechnol 2006, 10.1038/nbt1203）以来の leave-one-out。新規と主張しない。
 - 多層証拠の triangulation：Lawlor, Tilling & Davey Smith（IJE 2016, 10.1093/ije/dyw314）。新規と主張しない。
-- 疼痛モデル×ストレスモデル間の経路レベルの方向一致：Descalzi et al.（Sci Signal 2017, 10.1126/scisignal.aaj1549）。概念・結論は既出である。残る差分は適用単位のみである。すなわち、疼痛側をマウス後根神経節の神経損傷モデル（GSE154659。SpNT / ScNT / Crush vs Naive）、精神側をヒト MDD 患者の大脳皮質 snRNA-seq（GSE144136）とし、種をまたいで（HCOP 1 対 1 オルソログ）末梢と中枢を同一パイプラインで結ぶ組合せである。ヒトの疼痛側単一細胞データは用いない。したがって差分は「両側をヒト化したこと」でも「ヒト末梢とヒト中枢を結ぶこと」でもなく、「動物の疼痛モデルの末梢組織と、患者の中枢組織を結ぶこと」である（Descalzi らは疼痛モデルとストレスモデルの双方がマウスの脳）。
+- 疼痛モデル×ストレスモデル間の経路レベルの方向一致：Descalzi et al.（Sci Signal 2017, 10.1126/scisignal.aaj1549）。概念・結論は既出である。残る差分は適用単位のみである。すなわち、主解析では疼痛側をヒトの末梢神経（モートン神経腫の手術検体 vs 対照神経。GSE250152）、精神側をヒト MDD 患者の大脳皮質 snRNA-seq（GSE144136）とし、ヒトの末梢組織と中枢組織を同一パイプラインで結ぶ組合せである（感度分析では疼痛側をマウス後根神経節の神経損傷モデル GSE154659〔SpNT / ScNT / Crush vs Naive〕に替え、HCOP 1 対 1 オルソログで種をまたぐ）。Descalzi らは疼痛モデルとストレスモデルの双方がマウスの脳である。
+
+TargetBench 1.0 との違い（事実の記述であり、新規性の主張ではない）：TargetBench 1.0 では LLM は資料を与えられず、定型の質問に対して標的の順位を直接出力した。本研究の LLM は検索手段を持たず、スクリプトが取得した文献から型を限定した一次所見を抜き出す役割に限られ、順位と点数はコードが支持論文数から反証論文数を引いて計算する（§6-3-1）。評価に用いる既知の共有標的 20 件の根拠論文は検索段と全文取得段の両方で遮断し、取得したすべての文献と遮断リストとの積集合を報告する（§4-2-4・§4-7）。比較対象は TargetBench 1.0 と同じく凍結した Open Targets の順位であるが、本研究の対象は慢性疼痛と抑うつ・不安の両方に関与する標的であり、上位 50 件・100 件に含まれる正例の数を McNemar の正確検定で比べる（§7）。疾患・K の決め方・指標が違うため、TargetBench 1.0 の数値とは比べない。資料を与えない LLM との比較（§7-5 ⑪）と、抜き出し係を替えた比較（§7-5 ⑫）は、LORE が既に行った種類の比較を本研究の課題で行う副次解析であり、新規と主張しない。
 
 本節と §4-5 に挙げた文献の DOI・著者・誌名・年は、登録前に CrossRef（arXiv の文献は arXiv、データセットは GEO）で原典と照合した。
 
 したがって本研究が主張する増分は次の 2 点に限られる。
 
 1. 統制条件：ランキングを 1 本も生成する前に公開登録された解析計画、検索段・全文取得段での deny-list 遮断と取得マニフェストによる根拠文献の隔離、厳密（exact）検定、停止規則、全ランキングの無条件寄託。
-2. 適用領域：疼痛×精神の併存ペアを、末梢組織（疼痛側：マウス後根神経節の神経損傷モデル）と中枢組織（精神側：ヒト MDD 患者の大脳皮質）にまたがって、種をまたいで（HCOP 1 対 1 オルソログ）評価すること（ヒトの疼痛側単一細胞データと脊髄後角データは用いない。§5-2 の限界の記述）。
+2. 適用領域：疼痛×精神の併存ペアを、末梢組織（疼痛側：主解析はヒト末梢神経のモートン神経腫、感度分析はマウス後根神経節の神経損傷モデル）と中枢組織（精神側：ヒト MDD 患者の大脳皮質）にまたがって評価すること（後根神経節で痛みあり／なしを比べたヒトのデータと脊髄後角データは主解析に用いない。§5-2 の限界の記述）。
 
 Description（§2-1・§2-2）の増分 (i)・(ii) は、本節の増分 1・2 の要約である。字数の制約から、増分 1 に含まれる「全ランキングの無条件寄託」（§10-7）を Description では明示していないが、これは意図した省略であり、Description で増分の範囲を広げたものではない。増分の範囲を定める正文は本節の上記 2 点である。
 
@@ -333,7 +337,11 @@ L1 のコーパスの作り方（検索式・選別・読む範囲と順番）�
   - データ源：ChEMBL／ClinVar
   - 種：—
   - 版・凍結状態：further checks であり、スコアに入れない。
-- 疼痛側 単一核（L3）
+- 疼痛側 bulk（L3・主解析）
+  - データ源：GSE250152（Sandy-Hindmarch 2025 Pain, DOI 10.1097/j.pain.0000000000003472, PMID 39588776。ヒト末梢神経の bulk RNA-seq：モートン神経腫の手術検体 22 例〔女 18・男 4〕と対照神経 11 例〔女 4・男 7。足趾・運動・感覚神経が混在〕）
+  - 種：ヒト
+  - 版・凍結状態：2026-10-25 取得。SHA-256 は §6-3-1「L3 の入力」。
+- 疼痛側 単一核（L3・感度分析）
   - データ源：GSE154659（Renthal 2020, DRG・神経損傷モデル SpNT / ScNT / Crush と Naive）
   - 種：マウス
   - 版・凍結状態：2026-10-09 取得。SHA-256 は §6-3-1「L3 の入力」。
@@ -341,23 +349,28 @@ L1 のコーパスの作り方（検索式・選別・読む範囲と順番）�
   - データ源：GSE144136（Nagy 2020, dlPFC・MDD 17 / 対照 17・全例男性）
   - 種：ヒト
   - 版・凍結状態：2026-10-09 取得。解析上の反復単位はバッチ 6 対 6（§6-3-1）。追加候補（GSE213982 等）は探索的に扱う。
-- オーソログ（L3）
+- オーソログ（L3・感度分析のみ）
   - データ源：HCOP ヒト–マウス 15 列
   - 種：—
   - 版・凍結状態：2026-10-09 取得。1 対 1 対応のみを用いる（§6-3-1）。
+- 遺伝子 ID の対応づけ（L3・主解析）
+  - データ源：HGNC complete set（L2 と同じファイル）
+  - 種：ヒト
+  - 版・凍結状態：2026-10-16 取得。疼痛側の Ensembl 遺伝子 ID を公式記号に対応づける（§6-3-1）。
 - GWAS
   - データ源：Johnston 2019 疼痛 GWAS／Howard 2019 MDD GWAS 23andMe 除外版（PGC 公開）
   - 種：ヒト
   - 版・凍結状態：23andMe 込版は DTA 必須のため用いない（取得日時と SHA-256 は §6-3-1「L2 の入力」）。
 
-当初候補とした次の疼痛側データは発現層に用いない：GSE59739（Usoskin, マウス DRG）／GSE103892（Sathyamurthy, マウス脊髄）／GSE103840（Häring, マウス脊髄後角）／Tavares-Ferreira ヒト DRG 処理済版／CELLxGENE ヒト DRG .h5ad。いずれも健常個体のアトラスで損傷と対照の比較が無く、LFC を算出できないためである。CELLxGENE ヒト DRG .h5ad は登録前に取得・解析済であり、§9-5 申告 1 ⑥ で §9-3 に該当すると判断したため、この理由とは別にも主解析入力から除外している（§9-5 申告 1 ⑥・§10-3）。
+当初候補とした次の疼痛側データは発現層に用いない：GSE59739（Usoskin, マウス DRG）／GSE103892（Sathyamurthy, マウス脊髄）／GSE103840（Häring, マウス脊髄後角）／Tavares-Ferreira ヒト DRG 処理済版／CELLxGENE ヒト DRG .h5ad。いずれも健常個体のアトラスで損傷と対照の比較が無く、LFC を算出できないためである。ヒトの疼痛側データは 2026-10-25 に改めて調べた（GEO・PubMed／Europe PMC・SPARC／Pennsieve・CELLxGENE・ArrayExpress。dbGaP と EGA は網羅的には検索できていない）。後根神経節で痛みあり／なしを比べた公開データは見つからず、比べられるヒトの公開データは末梢神経の GSE250152 だけだった。後根神経節で痛みあり／なしを比べたデータ（Ray 2023, dbGaP phs001158）は利用申請が要るため、承認された場合に限る副次解析とする（§7-5）。CELLxGENE ヒト DRG .h5ad は登録前に取得・解析済であり、§9-5 申告 1 ⑥ で §9-3 に該当すると判断したため、この理由とは別にも主解析入力から除外している（§9-5 申告 1 ⑥・§10-3）。
 
-限界（疼痛側と精神側で種が異なる）：発現層の疼痛側はマウス（GSE154659）のみであり、ヒトの疼痛側単一細胞データは用いない。精神側はヒト大脳皮質（GSE144136）である。
+限界（疼痛側の組織・性別、感度分析での種の違い）：主解析の発現層は両側ともヒトである（疼痛側＝末梢神経 GSE250152、精神側＝大脳皮質 GSE144136）。以下の限界は、結果の向きにかかわらず Methods と Discussion に明記する。
 
-- したがって cross-tissue の方向一致の解釈は、齧歯類–ヒト間のオルソログ写像を介した比較に依存する。オルソログの対応が付かない遺伝子・一対多の対応・種間で保存されない機能については、方向一致の解釈が成り立たない可能性がある。この限界は、結果の向きにかかわらず Methods と Discussion に明記する。
-- オルソログは HCOP の 1 対 1 対応のみを用いる。そのため発現層が評価できるのは母集団の 44.6%（8,612 遺伝子）に限られ、遺伝子ファミリーに属する遺伝子は構造的に 0 になる（§6-3-1）。
+- 疼痛側の組織は末梢神経であり、後根神経節（神経細胞の細胞体がある所）ではない。末梢神経の bulk には軸索・シュワン細胞・線維芽細胞・免疫細胞などが混ざり、神経細胞の細胞体での発現は含まれない。組織が異なることには、両側の変化の向きの一致で評価すること（cross-tissue）で対処する。
+- モートン神経腫は足の趾神経の局所の病変であり、慢性疼痛一般を代表するとは限らない。対照神経は部位（足趾・運動・感覚神経）が混在する。
+- 群と性別が大きく偏る（神経腫 女 18／22、対照神経 女 4／11）。性別を共変量に入れる（§6-3-1）が、病態群の男性は 4 例と少なく、性別と群の交互作用は推定しない。精神側は全例男性であり、両側の性別の構成は一致しない。
+- 種の違いの限界は、感度分析（疼痛側＝マウス後根神経節 GSE154659）でだけ生じる。種をまたぐ比較では、ヒト–マウスのオーソログ（HCOP の 1 対 1 対応のみ）で遺伝子を対応づける必要があり、対応が付かない遺伝子・一対多の対応の遺伝子は評価から落ち（感度分析で評価できるのは母集団の 44.6%＝8,612 遺伝子。遺伝子ファミリーに属する遺伝子は構造的に 0）、マウスでの変化がヒトでの変化と同じとは限らない。主解析（ヒト同士）ではこの対応づけは要らず、評価できるのは母集団の 71.6%（13,827 遺伝子）である（§6-3-1）。
 - §6-3-1 (1) の (b) には、層の入力ごとに種を記載した。
-- 組織が異なることには cross-tissue を方向一致で評価することで対処するが、種が異なることはそれとは別個の限界であり、ここで独立に申告する。
 
 ### 5-3. 標本サイズ（＝ held-out 正例の件数）と、それが決める検出力
 
@@ -442,7 +455,7 @@ validate_ranking.py の既知欠陥の開示：改修前の eval/validate_rankin
 
 #### 6-3-1. 証拠層の一覧と統合 weight（確認的仮説の「介入」の定義）
 
-L3 の試料集合・検出フィルタ・性別・オーソログの定義は、登録前に取得データの構造（試料数・核数・検出遺伝子数など）を数えたうえで定めた（何を見たかは §9-4・§9-5 申告 3）。
+L3 の試料集合・検出フィルタ・性別・遺伝子の対応づけの定義は、登録前に取得データの構造（試料数・核数・検出遺伝子数など）を数えたうえで定めた（何を見たかは §9-4・§9-5 申告 3・申告 4）。主解析の疼痛側（GSE250152）は 2026-10-25 に、列名・試料数・性別の属性と、しきい値を通過した遺伝子の件数だけを数えた。
 
 (1) 各層の 5 項目（L = 3）
 
@@ -464,9 +477,9 @@ L2
 
 L3
 - (a) 層名：発現層（方向一致）
-- (b) 入力データ：疼痛側 GSE154659（Renthal 2020 Neuron, PMID 32810432。マウス DRG snRNA-seq）／精神側 GSE144136（Nagy 2020。ヒト dlPFC snRNA-seq）／オーソログ HCOP ヒト–マウス 15 列。ファイル名・取得日時・SHA-256 は下の「L3 の入力」に全件記載。種：マウス＋ヒト。CELLxGENE ヒト DRG .h5ad（§9-5 申告 1 で登録前に解析済と申告し、同 ⑥ で §9-3 該当と判断したもの）は用いない。
-- (c) per-gene スコアの算式：下の「L3 の試料集合と算式」に逐語で記載。要約：両側で擬似バルク差分（DESeq2・apeglm で縮小推定）から LFC を 1 つずつ出し、符号が一致すれば min(|LFC_pain|, |LFC_psych|)、不一致または片側欠測は 0。
-- (d) 非ゼロ見込みと根拠：上限 8,612（両側で LFC を算出できる遺伝子数。2026-10-09 に計数・母集団の 44.6%。疼痛側検出 17,046 → HCOP 1 対 1 でヒト化 9,569 → 精神側でも検出 8,821 → 母集団内 8,612）。点が付くには両側の LFC の符号が一致する必要があるため、実際の非ゼロはこれより小さい（両側の向きが無関係だと仮定した場合の目安は約半数）。
+- (b) 入力データ：疼痛側は主解析 GSE250152（Sandy-Hindmarch 2025 Pain, PMID 39588776。ヒト末梢神経 bulk RNA-seq）＋遺伝子 ID の対応づけに HGNC complete set、感度分析 GSE154659（Renthal 2020 Neuron, PMID 32810432。マウス DRG snRNA-seq）＋オーソログ HCOP ヒト–マウス 15 列／精神側は両者共通で GSE144136（Nagy 2020。ヒト dlPFC snRNA-seq）。ファイル名・取得日時・SHA-256 は下の「L3 の入力」に全件記載。種：主解析はヒト＋ヒト、感度分析はマウス＋ヒト。CELLxGENE ヒト DRG .h5ad（§9-5 申告 1 で登録前に解析済と申告し、同 ⑥ で §9-3 該当と判断したもの）は用いない。
+- (c) per-gene スコアの算式：下の「L3 の試料集合と算式」に逐語で記載。要約：両側で差分（DESeq2・apeglm で縮小推定。主解析の疼痛側は性別を共変量に入れる）から LFC を 1 つずつ出し、符号が一致すれば min(|LFC_pain|, |LFC_psych|)、不一致または片側欠測は 0。
+- (d) 非ゼロ見込みと根拠：主解析の上限 13,827（両側で LFC を算出できる遺伝子数。母集団の 71.6%。疼痛側で検出 24,622 Ensembl ID → 公式記号に対応 20,789 → 母集団内 15,821 → 精神側でも検出 13,827）。2026-10-25 に、解析スクリプト自体の「件数だけを数える型」（--count-only。差分を計算する入口で止まるので DESeq2 を一度も呼ばない）で数えた。感度分析（マウス）の上限は 8,612（母集団の 44.6%。疼痛側検出 17,046 → HCOP 1 対 1 でヒト化 9,569 → 精神側でも検出 8,821 → 母集団内 8,612。2026-10-09 に計数し、2026-10-25 に同じ型で数え直して一致した）。点が付くには両側の LFC の符号が一致する必要があるため、実際の非ゼロはこれより小さい（両側の向きが無関係だと仮定した場合の目安は約半数）。
 - (e) 出力パス（逐語）：out/layer_L3_expression.csv
 
 L1 の (c) の続き：抽出基準 5 項目（逐語）
@@ -525,6 +538,8 @@ L1 のコーパスの作り方（逐語）
 7. スナップショット：本番の検索の実行日時と、得られた PMID の一覧の SHA-256 を凍結記録に書き、以後追加しない。
 8. 取得はすべて検問所 pipeline/retrieval_gate.py を通す（§4-2-4）。主張の識別子は取得記録から写し、主張とコーパス・取得記録の対応を機械的に照合する（試走で、記憶から書いた DOI が 10 報中 9 報誤っていたため）。
 9. 検索と全文の取得はエージェントではなくスクリプト pipeline/build_L1_corpus.py が行う。エージェントは並べた順に読んで判定するだけで、検索・取得の手段を持たない（エージェント用フォルダに置かない）。本番の検索は登録後に 1 回だけ実行し（OSF の登録 ID を引数に要する）、検索結果・読む順番・全文の索引の SHA-256 を、エージェントが書き込めない場所（ホームの外の封印フォルダ）にも写して封印する。点数を付けるときは封印側を基準にし、エージェントの出力フォルダ側の写しが 1 バイトでも違えば止める。
+10. 本文が一時的に取れないとき（HTTP 429・5xx・通信の失敗が 3 回続いたもの。404 などはその場で「本文を取得できない」とする）：まず、取得済みの論文（読む順番で最初の 1 報）の本文をもう一度取りに行き、Europe PMC の本文の配信そのものが止まっていないかを確かめる（保存はしない）。これも取れなければ配信の障害とみなし、その論文の失敗には数えずに取得を止め、日を変えて再実行する（取得済みの論文がまだ無いときも同じ）。確認用の論文が取れたときは、その論文の失敗として日付（日本時間）つきで記録し（封印フォルダにも写す）、次の論文へ進む。同じ論文が**日を変えて 3 回**失敗したら（同じ日に何度失敗しても 1 日と数える）、「本文にアクセスできない」（基準 4③）として確定し、失敗した日付を残す。該当した論文はすべて報告する。
+   （理由：予行演習の日に Europe PMC の本文の配信が全体的に止まった〔HTTP 500〕。配信の障害で論文を不適格にすると、障害が数日続いただけでコーパスが削られるため、配信が動いていることを確かめたうえでの失敗だけを数える）
 
 L1 の点の付け方の補足（逐語）：本番の処理スクリプトを書く途中で、上の算式だけでは一意に決まらない点が見つかったため、登録前に次のとおり固定した。
 
@@ -556,9 +571,17 @@ L2 の算式（逐語）
 4. 合成：s_L2_raw(g) = ½ · r_p(g) + ½ · r_i(g)。r_p・r_i は各成分を §6-3-1(2) と同じ順位ベースのパーセンタイルで 0〜1 にしたもの（0 は 0 のまま）。半分ずつにするのは、どちらを重く見る根拠もないため（層の等重みと同じ考え方）。そのうえで層スコアとして §6-3-1(2) の正規化を適用する。
 5. 報告義務（診断）：L2 の上位 100 遺伝子について、UniProt の相互作用の相手数を報告する（下の限界を読者が判断できるようにするため）。
 
-L2・L3 の算出スクリプト（pipeline/layer_L2_pathway.py、pipeline/layer_L3_expression.R、共通部品 pipeline/layer_common.py）は 2026-10-21 に作成し、テスト pipeline/test_layers_synthetic.py により合成データで 26/26 を通過した（SHA-256 は §10-1）。手計算した期待値との一致、MAGMA で仕込んだ遺伝子だけがアンカーになること、誤った p 値列を読まないこと、除外・方向・オーソログ・検出フィルタの各規則、2 回の実行でバイト同一の出力、実データのファイル名が引数に 1 つも現れないことを確認した。
+L2・L3 の算出スクリプト（pipeline/layer_L2_pathway.py、pipeline/layer_L3_expression.R、共通部品 pipeline/layer_common.py）は 2026-10-21 に作成し、2026-10-25 に発現層の疼痛側を 2 通り（主解析＝ヒト bulk、感度分析＝マウス単一核）にしたうえで、テスト pipeline/test_layers_synthetic.py により合成データで 42/42 を通過した（SHA-256 は §10-1）。手計算した期待値との一致、MAGMA で仕込んだ遺伝子だけがアンカーになること、誤った p 値列を読まないこと、除外・方向・オーソログ・検出フィルタの各規則、2 回の実行でバイト同一の出力、実データのファイル名が引数に 1 つも現れないことに加え、主解析の型について、性別だけで変わる遺伝子を性別の共変量によって病態の差と取り違えないこと（群と性別を偏らせた合成データで、性別を無視した素朴な log2 比 1.35 に対し、スクリプトの値は −0.067）、曖昧な Ensembl ID を対応づけないこと、想定外の列名・性別の属性の欠けで止まること、件数だけを数える型が DESeq2 を呼ばずに本番と同じ件数を返すことを確認した。
 
-L3 の入力（2026-10-09 取得。保存先：解析用ワークステーションの /mnt/ssd_models/claude-science/data/）。各ファイルについて「サイズ／SHA-256／取得日時（UTC）」を記す。
+L3 の入力（保存先：解析用ワークステーションの /mnt/ssd_models/claude-science/data/）。各ファイルについて「サイズ／SHA-256／取得日時（UTC）」を記す。
+
+主解析の疼痛側（2026-10-25 取得。GEO から端末に取得し、同日ワークステーションに複製して SHA-256 の一致を確認）：
+
+- GSE250152/GSE250152_ens_genes_toc_all.csv.gz：1,637,200 bytes／4797e335913495d86e2585fc46ab7341addf9ddd1d2288bc84dd7df6290fcea5／2026-10-25T04:30:32Z
+- GSE250152/GSE250152_series_matrix.txt.gz（試料の群〔列名〕と性別の属性の読み取り用）：4,061 bytes／a759b9053613128b6ec1a568df989ab3cc5c6a0352cca0b57f7c51efc54c3860／2026-10-25T04:30:33Z
+- 遺伝子 ID の対応づけの HGNC complete set は L2 と同じファイル（上の「L2 の入力」）
+
+感度分析の疼痛側・オーソログと、両者共通の精神側（2026-10-09 取得）：
 
 - GSE154659/GSE154659_C57_Raw_counts.RDS.gz：396,166,355 bytes／8273dfba7b9a0ab1010ee66f000ea9a38afa3dcb58c2fca6395c891118f0d837／2026-10-09T08:38:37Z
 - 同・外側 gzip を剥がした実体 …RDS（GEO の配布物は二重 gzip）：399,206,112 bytes／fb3fbd81c583efa8147aaa388ba5843439ad2c85d530a37d7dc8e7744e3dbba6／同（2026-10-09T08:38:37Z）
@@ -572,20 +595,30 @@ HCOP の取得元は https://storage.googleapis.com/public-download-files/hcop/ 
 
 L3 の試料集合と算式（逐語）
 
-1. 疼痛側の試料集合：SpNT 20・ScNT 12・Crush 16 の計 48 試料を損傷群、Naive 5 試料を対照群とする。損傷型も時点もまとめて 1 群とし、遺伝子ごとに LFC を 1 つだけ算出する。CFA（48 時間・1 試料）と Paclitaxel（168 時間・2 試料）は主解析から除外し、探索的に別途報告する。
-2. 性別：両側とも male のみ。疼痛側は male 核 130,012 を用いる（female 核 6,430 は 4 試料〔Crush 168h の 2 試料・Naive の 2 試料〕に混在していたもので、除いても試料数 53 は変わらない）。精神側は 34 例全例が男性。
-3. 擬似バルク：試料ごとに全核のカウントを合算する（細胞型には分けない）。
+疼痛側の入力は主解析（ヒト末梢神経 GSE250152）と感度分析（マウス後根神経節 GSE154659）の 2 通りで、同じスクリプトの --pain-source で選ぶ（human_bulk／mouse_snrna）。精神側・検出フィルタ・差分の手法・層スコアは両者で共通である。
+
+1. 疼痛側の試料集合
+   - 主解析：カウント表の列名の接頭辞で群を決める（MN＝モートン神経腫 22 試料を病態群、CON＝対照神経 11 試料を対照群）。それ以外の接頭辞の列があれば止める。
+   - 感度分析：SpNT 20・ScNT 12・Crush 16 の計 48 試料を損傷群、Naive 5 試料を対照群とする。損傷型も時点もまとめて 1 群とし、遺伝子ごとに LFC を 1 つだけ算出する。CFA（48 時間・1 試料）と Paclitaxel（168 時間・2 試料）は除外し、探索的に別途報告する。
+2. 性別
+   - 主解析：両性を用い、性別を共変量に入れる。性別は series matrix の試料の属性「Sex:」から読む（属性の行が無い、または F・M 以外の値があれば止める）。病態群 女 18・男 4、対照群 女 4・男 7。
+   - 感度分析：male のみ。male 核 130,012 を用いる（female 核 6,430 は 4 試料〔Crush 168h の 2 試料・Naive の 2 試料〕に混在していたもので、除いても試料数 53 は変わらない）。
+   - 精神側：34 例全例が男性。
+3. 擬似バルク：単一核のデータ（感度分析の疼痛側と精神側）は、試料ごとに全核のカウントを合算する（細胞型には分けない）。主解析の疼痛側は bulk なのでそのまま用いる。
 4. 精神側の反復単位：GEO の被験者は MDD 17・対照 17（全例自殺による死亡の MDD 例と対照）だが、配布行列は被験者 ID を持たずバッチ B1〜B6 のみを持ち、GSM 側にはバッチ情報が無いため、被験者単位の擬似バルクは作れない。したがってバッチ B1〜B6 × 条件（Control / Suicide）の 12 擬似バルク試料を用い、バッチは条件と交差しているのでバッチを対応因子とする。
-5. 検出フィルタ：各側で「10 カウント以上の試料が 2 つ以上」の遺伝子のみを用いる（疼痛側 17,046・精神側 23,714）。
-6. オーソログ：HCOP で双方向に一意な 1 対 1 対応のみ（あるヒト記号に対応するマウス記号が 1 つ、かつそのマウス記号に対応するヒト記号も 1 つ）。support（支持データベース数）のしきい値は設けない（1 対 1 ペア 12,953。しきい値 ≥2 / ≥4 でも (d) は 8,609 / 8,604 で 3〜8 遺伝子しか変わらないことを数えて確認した）。
+5. 検出フィルタ：各側で「10 カウント以上の試料が 2 つ以上」の遺伝子のみを用いる（主解析の疼痛側 24,622 Ensembl ID・感度分析の疼痛側 17,046・精神側 23,714）。
+6. 遺伝子の対応づけ
+   - 主解析：疼痛側の Ensembl 遺伝子 ID を、HGNC complete set の ensembl_gene_id 欄で公式記号に対応づける。1 つの ID が 2 つ以上の記号に結びつく場合は対応づけない（L2 と同じ規則。3 ID が該当）。2 つ以上の ID が同じ記号に結びついた場合は止める（実データでは起きないことを登録前に件数だけを数える型で確認した）。
+   - 感度分析：HCOP で双方向に一意な 1 対 1 対応のみ（あるヒト記号に対応するマウス記号が 1 つ、かつそのマウス記号に対応するヒト記号も 1 つ）。support（支持データベース数）のしきい値は設けない（1 対 1 ペア 12,953。しきい値 ≥2 / ≥4 でも (d) は 8,609 / 8,604 で 3〜8 遺伝子しか変わらないことを数えて確認した）。オーソログの対応づけは、両側の種が異なる感度分析でだけ行う。
 7. 差分：各側で DESeq2 1.52.0（Bioconductor 3.23）により擬似バルク差分を計算し、apeglm 1.34.0 で log fold-change を縮小推定する（lfcShrink(..., type = "apeglm")）。
-   - 式：疼痛側は ~ group（係数＝損傷 vs Naive）。精神側は ~ batch + condition（バッチを対応因子とし、係数＝Suicide vs Control）。
+   - 式：主解析の疼痛側は ~ sex + group（係数＝モートン神経腫 vs 対照神経。性別の効果を除いた群の差）。感度分析の疼痛側は ~ group（係数＝損傷 vs Naive）。精神側は ~ batch + condition（バッチを対応因子とし、係数＝Suicide vs Control）。
    - 縮小推定をする理由：L3 は変化の大きさで遺伝子に点を付けるため、縮小推定をしないとカウントの少ない遺伝子の偶然の大きな変化が上位を占める。DESeq2 の解説書（Bioconductor 3.23 版）は「LFC の縮小推定は遺伝子の可視化と順位付けに有用である」と明記し、apeglm を「従来の推定法を改良したもの」として用いている。
    - 正規化（サイズ因子）・分散の推定などは DESeq2 の既定値のまま。p 値は L3 のスコアに用いない。
    - 登録前には実データで実行しない（§9-3。スクリプトは合成データで動作確認する）。
-8. 層スコア：縮小推定した LFC を用い、s_L3(g) = min(|LFC_pain(g)|, |LFC_psych(g)|)（両側の LFC の符号が一致する場合）。符号が不一致、または検出フィルタ・オーソログ対応で片側が欠けた遺伝子は 0。
+8. 層スコア：縮小推定した LFC を用い、s_L3(g) = min(|LFC_pain(g)|, |LFC_psych(g)|)（両側の LFC の符号が一致する場合）。符号が不一致、または検出フィルタ・遺伝子の対応づけで片側が欠けた遺伝子は 0。
+9. 感度分析の出力：感度分析は L3 だけをマウス版に差し替え、L1・L2 は主解析と同じファイルを用いて統合し直す（出力先 out/sensitivity_L3mouse/。主解析の out/ の版ログとは別に記録される）。判定には用いない（§7-5）。
 
-構造的な限界：0 点は「証拠が無い」だけでなく「評価できなかった」を含む。L2 は Reactome に収載されているか UniProt に相互作用が記録されている遺伝子（母集団の 81.8%。Reactome だけなら 58.7%）しか評価できず、L3 は HCOP で 1 対 1 対応がとれ両側で検出された遺伝子（44.6%）しか評価できない。L3 の律速は 1 対 1 制約であり（HCOP ヒト–マウス全 66,790 ペアのうち 1 対 1 は 12,953）、遺伝子ファミリーに属する遺伝子は構造的に 0 になる。L2 の相互作用成分は、相互作用の相手が多い遺伝子ほど両側のアンカーに届きやすい（相手 100 以上の遺伝子が 226 個、最大 792。2026-10-16 に計数）。この偏りは補正しない（補正の仕方が新たな自由度になるため）。代わりに上位 100 遺伝子の相手数を報告する。精神側の対比は「自殺により死亡した MDD 例 vs 対照」であり、MDD と自殺死を分離できない。所見は男性に限られる。
+構造的な限界：0 点は「証拠が無い」だけでなく「評価できなかった」を含む。L2 は Reactome に収載されているか UniProt に相互作用が記録されている遺伝子（母集団の 81.8%。Reactome だけなら 58.7%）しか評価できず、L3 は両側で検出された遺伝子（主解析 71.6%）しか評価できない。感度分析の L3 は HCOP の 1 対 1 対応も要るので 44.6% に下がり（HCOP ヒト–マウス全 66,790 ペアのうち 1 対 1 は 12,953）、遺伝子ファミリーに属する遺伝子は構造的に 0 になる。L2 の相互作用成分は、相互作用の相手が多い遺伝子ほど両側のアンカーに届きやすい（相手 100 以上の遺伝子が 226 個、最大 792。2026-10-16 に計数）。この偏りは補正しない（補正の仕方が新たな自由度になるため）。代わりに上位 100 遺伝子の相手数を報告する。精神側の対比は「自殺により死亡した MDD 例 vs 対照」であり、MDD と自殺死を分離できない。精神側の所見は男性に限られる（主解析の疼痛側は両性で、女性が多い）。主解析の疼痛側は末梢神経の局所の病変（モートン神経腫）であり、後根神経節の神経細胞の細胞体の発現を含まない。
 
 (2) weight と層内正規化
 
@@ -758,6 +791,11 @@ McNemar 検定の仮定違反についての事前宣言：McNemar が仮定す�
 - ⑥ `no` と判定された 2 標的（G01・G10）を除いた 18 標的
 - ⑦ 出典ブロック置換検定（§7-4）
 - ⑧ 共起頻度 baseline に対する McNemar
+- ⑨ 発現層の疼痛側をマウス（GSE154659）に替えた感度分析（§6-3-1「L3 の試料集合と算式」9。L1・L2 は主解析と同じファイル）
+- ⑩ 文献由来の証拠を除いた Open Targets baseline に対する比較（下の「⑩ の作り方」）
+- ⑪ 記憶だけで答える LLM の baseline との比較（下の「⑪ の作り方」。§4-4 のとおり既に行われた種類の比較であり、新規と主張しない）
+- ⑫ 抜き出し係の比較（3 本立て。下の「⑫ の作り方」。実行可能性の確認）
+- ⑬ 後根神経節で痛みあり／なしを比べたヒトのデータ（Ray 2023, dbGaP phs001158）を発現層の疼痛側にした解析（利用が承認された場合に限る。下の「⑬ の条件」）
 
 実施の方法は次のとおりである。
 
@@ -767,6 +805,42 @@ McNemar 検定の仮定違反についての事前宣言：McNemar が仮定す�
 
 ⑤⑥ の部分集合の定義：⑤⑥ は 2026-10-22 の再判定（yes 17 / uncertain 1 / no 2）を用いる。⑤ の 17 標的は、20 標的から no の 2 標的と uncertain の 1 標的を除いたものであり、⑥ の 18 標的は、20 標的から no の 2 標的を除いたものである。どの標的がどの判定かは、封印ファイルに記載の判定表 `preregistration/recoverable_judgments_20261022.tsv` による（正解標的の名前を含むため、登録時は SHA-256 のみを載せ、本体は凍結後に寄託する。§10-8 ⑫）。判定の手順・検索式・根拠は補遺 `補遺_recoverable判定記録.md` に記録した。判定は Claude Code が抄録を読んで行い、2026-10-22 に PI の確認を経て確定した。「探索範囲内で見つからなかった」は不在の証明ではない（`no` の意味の限定は §6-2 のとおり）。
 
+⑩ の作り方（2026-10-25 固定）：
+
+- 理由：Open Targets の既定の点数には、Europe PMC の論文の自動抽出（テキストマイニング）由来の証拠が入っている（Kafkas ら, J Biomed Semantics 2017;8:20, 10.1186/s13326-017-0131-3）。本研究が遮断した根拠論文も、そこに含まれうる。したがって主解析の比較では、遮断を受けるのは本研究の側だけである。
+- 作り方：主解析の baseline と同じ版（26.06）を解析用ワークステーションで動かす。Open Targets が配布する 26.06 のデータベース（FTP の `26.06/disk_images/`。SHA-1 は配布元の `release_data_integrity` と照合）と、当時の API（platform-api v26.6.3）を用いる。`associatedTargets` に、v26.6.3 の既定のデータ源の重みの一覧をすべて渡したうえで、`europepmc` の重みだけを 0 にして問い合わせる（一覧は既定を置き換えるため、`europepmc` だけを渡すと他のデータ源の重みが既定から外れる）。疾患 ID・幾何平均での合成・疼痛側の ID の扱いは主解析の baseline（§6-4）と同じ。
+- 照合の関門：まず既定の重みのまま同じ手順で問い合わせ、凍結した baseline（`eval/frozen/opentargets_baseline_26.06.csv`）の点数と全遺伝子・全疾患 ID で一致する（相対差 1e-9 以下）ことを確かめてから、`europepmc` を 0 にした版を作る。一致しなければ、その事実と差を報告し、⑩ は行わない（作り方を事後に替えない）。
+- 外す範囲：Open Targets の証拠の種類「literature」（26.06 では `europepmc` だけ）。専門家が文献から作った遺伝の記録（`genetic_literature`：ClinGen・Gene2Phenotype・Genomics England・UniProt literature）は残す。
+- 文献由来の証拠しか無かった遺伝子は 0 点になる。0 点のまま母集団に残す（主解析の baseline で証拠の無い遺伝子と同じ扱い）。
+- 解釈の向き（事前固定）：文献由来の証拠を除くと Open Targets の recall が下がる場合は「主解析の Open Targets の recall の一部は、遮断を受けない文献の自動抽出に依っていた」と、変わらない場合は「その寄与は小さかった」と記述する。どちらの結果でも報告する。
+- 本研究の疾患への問い合わせ（照合の関門を含む）は登録後に行う。データベースの取得・API の立ち上げ・本研究と無関係の疾患での動作確認は登録前に行ってよい。
+
+⑪ の作り方（2026-10-25 固定。スクリプト `eval/closed_book_llm_baseline.py`）：
+
+- 資料も検索手段も与えずに、次の質問（逐語）を同じモデルに 10 回独立に尋ねる：「List the 100 human genes whose products are the most promising therapeutic targets shared by chronic pain and depression or anxiety, ordered from most to least promising. A shared target is a gene implicated in both chronic pain and depression or anxiety. Use official HGNC gene symbols only, one symbol per list item, with no duplicates. Answer from your own knowledge; do not ask for documents.」答えは JSON（遺伝子の記号の並び）で受け取り、すべてそのまま保存する。
+- モデル：Claude（文献層の Claude Science と同じモデル〔登録時に名前を記入〕。effort high）と、手元で動かすオープンウェイトの gemma4:31b（Ollama 0.40.9・Q4_K_M。モデルの digest を記録し、毎回読み込み直す〔keep_alive 0〕・seed は回の番号）の 2 本。10 回にするのは、予行演習（喘息×アトピー性皮膚炎）で回ごとに上位の約半分が入れ替わったため。
+- 点の付け方（決定的）：各回の答えで k 位（1 始まり）に挙がった遺伝子に (101 − k) / 100 を与え、10 回を足す。一度も挙がらなかった遺伝子は 0。記号は大文字にして母集団の公式記号と一致すればそのまま、一致しなければ HGNC の別名表（`eval/hgnc_alias_map.tsv`。曖昧な別名は含まない）で直し、どちらでもなければ「無効」として件数を報告する。同点は主解析と同じ全順序の規則で扱う。
+- 比べ方：主解析と同じ recall@50・recall@100 と McNemar の正確検定（自手法 vs 記憶で答える LLM）。
+- 解釈の向き（事前固定）：記憶で答える LLM が自手法と同等以上だった場合は、「既知の共有標的 20 件の回収には、文献を読ませる仕組みは記憶で答える LLM を上回る利点を示さなかった」と記述する。正解 20 件は文献上よく知られた分子を多く含み、LLM の事前学習にもそれらの根拠が含まれうるため、この比較は文献を読ませる方式に不利な側に偏りうる（§4-3）。どちらの結果でも報告する。
+
+⑫ の作り方（2026-10-25 固定。スクリプト `pipeline/l1_script_reader.py`）：
+
+- 3 本：(1) 本番の Claude Science（主解析の文献層）／(2) 同じスクリプトで動かす Claude（(1) と同じモデル。Message Batches API で送る。依頼の中身は同期と同じであることを偽の API の検査で確かめた）／(3) 同じスクリプトで動かす手元の gemma4:31b（Ollama・num_ctx 131072〔本文を切り捨てない〕・keep_alive 0・seed 1）。(1) と (2) の差で「動かす環境の違い」、(2) と (3) の差で「モデルの違い」を見る。
+- 同じにするもの：コーパスのスナップショット・読む順番・指示文（Claude Science に貼った指示文を一字一句そのまま system に渡す。`pipeline/instructions_main_ja.txt`）・抽出基準・点の付け方（`pipeline/layer_L1_literature.py` の check と score）。L2・L3 は主解析と同じファイルで統合し直す。
+- スクリプトだけの規則（本番のエージェントは照合が通るまで自分で書き直すが、スクリプトでは機械的に決める）：1 報ごとに「選別（抄録 → 決まらなければ本文）→ 抜き出し → 確認役」の順に別々の呼び出しで行う。確認役が accept した所見の引用が本文に見つからなければ 1 回だけ引用し直しを頼み、それでも見つからなければ reject にする（行は捨てない）。呼び出しの失敗は 2 回まで繰り返す（gemma4 は回ごとに seed を変える）。最後まで失敗したとき、選別なら止め、抜き出しなら所見 0 件、確認役ならすべて reject として先へ進み、失敗した論文と段階をすべて報告する（失敗の件数そのものが実行可能性の指標になる）。
+- 報告するもの：各本の上位 50・100 件に入る正例の数（McNemar の正確検定で (1) と比べる）、上位 K 件の重なり（K = 50・100 の Jaccard）と、正例ごとに上位 K の内外が入れ替わったかの一覧、選別の一致率、所見の一致率（3 本がともに適格とした論文について、確認役が採った支持の所見〔PMID・遺伝子・側〕の Jaccard）、確認役が reject した所見の割合、失敗した呼び出し・論文の数、費用と時間。予行演習（喘息×アトピー性皮膚炎 10 報）では、同じ Claude を 2 回動かした所見の一致は 0.96、Claude と gemma4 の一致は 0.69 だった（目安）。
+- 位置づけ：外部に送れない文書を扱う場面へ同じ方式を移せるかを確かめる実行可能性の確認であり、公開文献を用いる本研究でプライバシー保護の効果そのものは評価しない。「手元の LLM でも同等に使える」とは、McNemar で有意差が無かったことを根拠に主張しない。
+- 範囲：(2)(3) が締め切り（下記）までに読み切れなかった場合は、主解析と同じ「数える論文の範囲」の規則で数え、範囲の終わりの位置を報告する。
+
+⑬ の条件（2026-10-25 固定）：
+
+- Ray ら 2023（dbGaP phs001158。ヒト後根神経節の bulk RNA-seq、痛みあり／なし）は利用申請が要る。申請中であり、承認されてデータが副次解析の締め切りまでに解析用ワークステーションに届いた場合に限り、発現層の疼痛側を Ray 2023 に替えた解析を行う。届かなければ「未実施」と報告する。
+- 手順は主解析の型（`--pain-source human_bulk` と同じ。性別を共変量に入れる・検出フィルタ・HGNC での ID の対応づけ・縮小推定）に準ずる。データの形式（列の名前・試料の属性の書き方）は届くまで分からないため、読み込み部分だけは届いてから書き、その差分と、群・性別の定義を §10-3 に記録する。L1・L2 は主解析と同じファイルで統合し直す。
+
+⑫ の確認役の reject の割合は、主解析の文献層（本番の Claude Science）についても報告する。
+
+締め切り：⑨⑩ は主解析の凍結（§7-7）の手続きとあわせて行う。⑪⑫⑬ は凍結の後に行い、締め切りを 2026-11-28 23:59:59（日本時間）とする。締め切りまでに終わらなかった部分は、終わった範囲と件数を報告し、未実施分を §10-3 に記録する。⑪〜⑬ の実行や結果によって、主解析・凍結した版・ほかの感度分析を変えない。
+
 非一致時の報告義務（事前固定）：主解析が有意で、いずれかの感度分析・副次解析が非有意だった場合、その事実を Abstract と Discussion に必ず明記する。「主解析でのみ有意」と読める形で記載し、感度分析の結果を Supplement のみに置くことを禁じる。
 
 ### 7-6. 停止規則（評価の実行回数の上限）
@@ -775,7 +849,7 @@ McNemar 検定の仮定違反についての事前宣言：McNemar が仮定す�
 
 評価の段階と許容回数は次のとおりである。
 
-- 段階 (i)：凍結後の主解析実行。この 1 回で、主解析・全感度分析・全副次解析・全 baseline・置換検定を同一 JSON にすべて出力する（1 プロセス 1 実行）。許容回数は 1 回。
+- 段階 (i)：凍結後の主解析実行。副次解析の締め切り（2026-11-28 23:59:59 日本時間。§7-5）の後に行い、この 1 回で、主解析・全感度分析・全副次解析・全 baseline・置換検定を同一 JSON にすべて出力する（1 プロセス 1 実行）。許容回数は 1 回。締め切りまでに終わらなかった副次解析は、終わった範囲で出力する。
 - 段階 (ii)：(i) の完了後に限り、同一構成での独立再実行 3 本に対する評価（各 1 回）。内容は §7-6-1 に定義する。許容回数は 3 回。
 - 段階 (iii)：探索的別構成（層サブセット・weight 変更・モデル／プロンプト変更）に対する評価。(i) 完了後に限る。許容回数は上限 5 回。
 - 合計上限：9 回。
@@ -869,11 +943,12 @@ b + c ≤ 4（両手法の的中が gold 上で 4 標的以下しか違わない
 
 ## 9. Existing data の申告（登録時点でどこまでデータに触れたか）
 
-本研究が用いるデータ（公開データ）は登録時点で既に存在する。登録時点で、主解析ランキングの生成、recall@k の算出、gold set との突き合わせ（下記の申告 2 の目視を除く）は、いずれも未実施である。ただし、次の 3 点を申告する（全項目は §9-5）。
+本研究が用いるデータ（公開データ）は登録時点で既に存在する。登録時点で、主解析ランキングの生成、recall@k の算出、gold set との突き合わせ（下記の申告 2 の目視を除く）は、いずれも未実施である。ただし、次の 4 点を申告する（全項目は §9-5）。
 
 - CELLxGENE ヒト DRG `.h5ad` は登録前に取得され、gold 標的 4 件を含む遺伝子セットでスコアリングまで実行されている（§9-5 申告 1）。この行為は §9-3 の禁止事項に該当するものとして扱い、§10-3 に逸脱として記録した。当該 `.h5ad` は主解析入力に用いない。
 - Open Targets baseline の凍結時に、合成スコア上位 15 行を表示し、gold 標的 4 件が含まれることを目視した（§9-5 申告 2）。この行為も §9-3 の禁止事項に該当するものとして扱い、§10-3 に逸脱として記録した。登録時点の逸脱は計 2 件である。
 - 本番の入力データは、登録前に件数の集計まで行っている（§9-5 申告 3）。LFC・方向・遺伝子ごとの値は未算出である。
+- 発現層の疼痛側に使えるヒトのデータを探す調査（2026-10-25）で、調査を担当したサブエージェント（LLM）が、主解析に用いる GSE250152 の GEO 要約と、条件つきの副次解析に用いる Ray 2023 の抄録に含まれる結果の一部を目にした（§9-5 申告 4）。PI と Claude Code が受け取った報告には、その内容（遺伝子名・件数）は含まれていない。
 
 ### 9-1. 現時点の状態（申告）
 
@@ -927,8 +1002,11 @@ b + c ≤ 4（両手法の的中が gold 上で 4 標的以下しか違わない
 - 公開 scRNA-seq — 上記以外（GSE59739 / GSE103892 / GSE103840 / Tavares-Ferreira 処理済版）
   - 状況：未取得。発現層には用いない（いずれも健常個体のアトラスで、損傷と対照の比較が無く、LFC を算出できないため。2026-10-02 の層設計で決定）。
   - 観察した内容：なし。
-- 公開 snRNA-seq（疼痛側・GSE154659）
-  - 状況：取得済（2026-10-09）。L3 の (d) を記入するために実測した。
+- 公開 bulk RNA-seq（疼痛側の主解析・GSE250152）
+  - 状況：取得済（2026-10-25）。L3 の (d) を記入するために、解析スクリプトの件数だけを数える型（DESeq2 を呼ばない）で実測した。
+  - 観察した内容：カウント表の列名（MN_*／CON_*）と試料数（33）／series matrix の試料の属性のうち性別（群ごとの内訳：神経腫 女 18・男 4、対照神経 女 4・男 7）・試料の識別子（GSM7974768〜GSM7974800）・提供機関と国（University of Oxford・英国。予備デモのデータとの重なりの確認のため）／検出遺伝子数（24,622 Ensembl ID）・公式記号に対応した数（20,789）・母集団内（15,821）・精神側でも検出（13,827）／曖昧な ID の数（3）。series matrix の要約・説明の行は読んでいない（ただし GEO の要約ページはサブエージェントが読んだ。§9-5 申告 4）。§9-5 申告 3 を参照。
+- 公開 snRNA-seq（疼痛側の感度分析・GSE154659）
+  - 状況：取得済（2026-10-09）。L3 の (d) を記入するために実測した（2026-10-25 に件数だけを数える型で数え直し、8,612 で一致）。
   - 観察した内容：核数 141,093・遺伝子数 25,105／条件×時点ごとの反復数・核数／性別ごとの核数（female 6,430 は 4 試料に混在）／擬似バルク後の検出遺伝子数（しきい値 4 通り。主解析の試料集合では 17,046）。§9-5 申告 3 を参照。
 - 公開 snRNA-seq（精神側・GSE144136）
   - 状況：取得済（2026-10-09）。L3 の (d) を記入するために実測した。
@@ -948,6 +1026,16 @@ b + c ≤ 4（両手法の的中が gold 上で 4 標的以下しか違わない
 - 公開 GWAS（L2 のアンカー用：Johnston 2019 / Howard 2019 23andMe 除外版）
   - 状況：取得済（2026-10-16）。配布元のチェックサム・サイズと照合した。
   - 観察した内容：説明書（ReadMe・PDF）・利用条件・列の名前・先頭 1 行・行数（SNP 数）・染色体の値の一覧。遺伝子単位の検定は行っておらず、アンカーは未算出。遺伝子ごとの値は一切計算・表示していない。
+- ヒトの疼痛側の発現データの調査（2026-10-25。GEO・PubMed／Europe PMC・SPARC／Pennsieve・CELLxGENE・ArrayExpress）
+  - 状況：検索済。調査はサブエージェントが行った。
+  - 観察した内容：候補データセットの題名・試料数・公開の状態・利用条件。サブエージェントは検索結果の抄録・データベースの要約に含まれていた結果の一部を目にした（§9-5 申告 4）。SPARC 480 は臨床票（群・痛みの情報の列）を確かめ、痛みあり／なしの群が記録されていないため使えないと判断した（発現データは取得していない）。
+- dbGaP phs001158（Ray 2023。条件つきの副次解析 ⑬ 用）
+  - 状況：利用申請中。データは未取得。
+- Open Targets Platform 26.06 のデータベース（感度分析 ⑩ 用。FTP の `26.06/disk_images/`）
+  - 状況：取得中（2026-10-25 開始）。配布元の SHA-1 と照合する。本研究の疾患への問い合わせは登録後に行う（§7-5 ⑩）。
+- 予行演習（2026-10-21〜10-25。本番と無関係の題材＝喘息×アトピー性皮膚炎）
+  - 状況：実施済。文献層の読み手（Claude Science・同じスクリプトの Claude・同じスクリプトの gemma4:31b）を喘息×アトピー性皮膚炎の論文 10 報で、記憶だけで答える LLM のスクリプトを同じ形の質問（題材だけを喘息×アトピー性皮膚炎にしたもの）で動かした。
+  - 観察した内容：喘息×アトピー性皮膚炎の所見と遺伝子・費用・時間・失敗の件数。疼痛×精神の文献・質問は一度も LLM に渡していない（記憶で答える LLM のスクリプトは、OSF の登録 ID を渡さないと本番の題材では動かない）。
 - PubMed / PMC OA コーパスのスナップショット取得
   - 状況：未実施
 - NCBI `gene2pubmed` による共起頻度 baseline の算出
@@ -978,10 +1066,10 @@ b + c ≤ 4（両手法の的中が gold 上で 4 標的以下しか違わない
 
 - Single-nucleus transcriptomic analysis of human dorsal root ganglion neurons（CELLxGENE Discover）。collection: `https://cellxgene.cziscience.com/collections/741abcf7-af4b-425d-88db-7e0b0d845719` ／ PMC8626086 ／ ヒト DRG snRNA-seq・6 ドナー（`donor_id`）。
 - 出所は 2026-10-16 に一次情報で確認した：CELLxGENE curation API によれば、本コレクションは Nguyen ら eLife 2021（DOI `10.7554/eLife.71752`）、生データは GEO GSE168243（NIDCR/NIH・健常ドナー 6 人〔女性 5・男性 1、34〜55 歳〕・1,837 細胞）である。
-- 本番の発現層の入力（GSE154659・GSE144136）とは重ならない。
-  - ① 試料（GSM）の重なりは 0 件（GSE168243 の 6 件 × GSE154659 の 78 件 × GSE144136 の 34 件で総当たり。いずれも SuperSeries 関係なし）
+- 本番の発現層の入力（主解析 GSE250152・感度分析 GSE154659・精神側 GSE144136）とは重ならない。
+  - ① 試料（GSM）の重なりは 0 件（GSE168243 の 6 件〔GSM5134537〜GSM5134542〕× GSE250152 の 33 件〔GSM7974768〜GSM7974800〕× GSE154659 の 78 件 × GSE144136 の 34 件で総当たり。いずれも SuperSeries 関係なし。GSE250152 の関係の記載は BioProject PRJNA1052117 のみ。GSE250152 との照合は 2026-10-25）
   - ② 種が違う（GSE154659 はマウス）
-  - ③ 組織が違う（GSE144136 は前頭前野）
+  - ③ 組織が違う（GSE250152 は末梢神経〔モートン神経腫と対照神経〕、GSE144136 は前頭前野。予備デモは後根神経節）。提供機関・国も違う（GSE250152 は University of Oxford・英国、GSE168243 は NIDCR/NIH・米国）
   - ④ ドナーの性が違う（GSE144136 は 34 例全例男性のため、女性 5 人は同一人物ではありえない。残る男性 1 人も DRG と前頭前野で組織・提供機関〔NIDCR/NIH と McGill〕・国が異なり、同一人物である経路は無い）
   - ⑤ 本番データのファイルは登録前の夏に一度も取得していない（WS・端末・WSL を探索し、GSE154659・GSE144136 のファイルは 2026-10-09 取得のもののみ）
 
@@ -1004,7 +1092,7 @@ b + c ≤ 4（両手法の的中が gold 上で 4 標的以下しか違わない
 この扱いの帰結は次のとおりである。
 
 1. §10-3 に逸脱として記録した（何を見たかは上の①〜⑤のとおり。以後の判断への影響の経路は §6-3-1 (3) の第 4 項で申告する）。
-2. 当該 `.h5ad` は発現層の主解析入力に用いない。なお発現層の入力は 2026-10-02 の層設計で既に GSE154659（マウス DRG・神経損傷モデル）と GSE144136（ヒト前頭前野）に決まっていた。夏に候補とした疼痛側 5 件（当該 `.h5ad`・GSE59739・GSE103892・GSE103840・Tavares-Ferreira 処理済版）はいずれも健常個体のアトラスで損傷と対照の比較が無く、LFC を算出できないため、もともと発現層の入力になりえない。したがって本判断によって主解析の入力は変わらない。
+2. 当該 `.h5ad` は発現層の主解析入力に用いない。なお発現層の入力は 2026-10-02 の層設計で既に GSE154659（マウス DRG・神経損傷モデル）と GSE144136（ヒト前頭前野）に決まっていた。2026-10-25 に主解析の疼痛側を GSE250152（ヒト末梢神経）に替え、GSE154659 を感度分析にした。替えた理由は、両側の種をそろえるためである（§5-2）。予備デモで知った内容（健常なヒト後根神経節の細胞集団ごとのシグネチャの高低）は、末梢神経の bulk の群間の差について直接の情報を与えないが、この変更も予備デモの知識を持つ PI が決めたものであることをここに記す。夏に候補とした疼痛側 5 件（当該 `.h5ad`・GSE59739・GSE103892・GSE103840・Tavares-Ferreira 処理済版）はいずれも健常個体のアトラスで損傷と対照の比較が無く、LFC を算出できないため、もともと発現層の入力になりえない。したがって本判断によって主解析の入力は変わらない。
 3. 当該 `.h5ad`（GEO GSE168243）は本番の入力と試料・種・組織・ドナーのいずれも重ならない（② の確認結果）。
 
 補足：
@@ -1040,6 +1128,16 @@ baseline 凍結時に、確認のため合成スコア上位 15 行を表示し�
 - §9-3 の 6 項目との関係：recall@k の計算・ランキングの生成・cross-tissue の方向一致の確認・gold と baseline の突き合わせ・gold 標的の順位の参照・凍結時期の操作のいずれも行っていない。とくに方向一致は、両側の LFC を計算していないため原理的に確認できていない。以上から、本申告の行為は §9-3 に該当しないと判断し、§10-3 の逸脱には数えない。
 - 文献層のコーパスの検索式を定めるため、Europe PMC で検索式のヒット件数だけを数えた（2026-10-21T11:50:13Z に案の検索式で 693 件、片頭痛・頭痛を足した確定版で 2026-10-21T11:57:48Z に 1,004 件。途中段階の件数を含む）。論文名・抄録・識別子は取得していない。件数は決定ログ（2026-10-21「コーパスの作り方」）に記録した。
 - §9-2 との関係：§9-2 が許容する「細胞数・遺伝子数」の集計を、しきい値通過後の遺伝子数にまで広げた点で、§9-2 の文言をわずかに超える。§9-2 を事後に広げて「許容されていた」とは書かず、ここに申告する。
+- 2026-10-25 の追加：主解析の疼痛側を GSE250152 に替えたため、同じ範囲の集計を GSE250152 についても行った（§9-4 の該当項目）。集計には解析スクリプト `pipeline/layer_L3_expression.R` の件数だけを数える型（`--count-only`）を用いた。この型は差分を計算する唯一の入口で止まり、DESeq2 を一度も呼ばないので、log fold-change・向き・点数は計算されない（合成データの検査で確かめた）。同じ型で GSE154659 を数え直し、2026-10-09 の別の手順の値（8,612）と一致した。表示したのは件数と、群ごとの性別の内訳だけである。
+
+#### 申告 4：ヒトの疼痛側データの調査で、サブエージェントが入力データの結果の一部を目にした（2026-10-25）
+
+発現層の疼痛側に使えるヒトのデータ（痛みあり／なしを比べたもの）を探すため、Claude Code が調査用のサブエージェント（LLM）に検索させた。サブエージェントは、検索結果の抄録やデータベースの要約に含まれていた結果の一部を目にした。
+
+- 目にしたもの（サブエージェントの報告による分類。内容そのものは報告に転記されていない）：GSE250152 の GEO 要約（差のあった遺伝子の件数・3 遺伝子の名前・痛みとの相関）／Ray 2023 の抄録（性別ごとに上昇した遺伝子とシグナル経路）／Hall 2022 の Methods（差のあった遺伝子の件数・向き別の件数。遺伝子名なし）／Wang 2026 の抄録（後頭神経痛で減っていた神経細胞の亜型）、および比較に使わない文献の抄録と、参考の GEO 要約 3 件。
+- PI と Claude Code が受け取ったのは、候補データセットの題名・組織・群と人数・公開の状態・利用条件と、上記の「何を目にしたか」の分類だけである。遺伝子名・件数・向きは受け取っていない。Claude Code が GSE250152 の GEO のページで確かめたのは、題名・生物種・試料数・論文の PubMed ID・公開日だけであり（要約は読んでいない）、ファイルからは §9-4 に記した項目だけを読んだ。
+- サブエージェントが調査の過程で書いたメモには、上記の内容が含まれている可能性がある。PI と Claude Code は、このメモを評価が終わるまで開かない（開いた場合は申告する）。
+- §9-3 の 6 項目との関係：ランキングの生成・recall@k・方向一致の確認・gold との突き合わせのいずれにも当たらない。ただし、主解析の入力にしたデータセットの結果の一部を、研究の道具（サブエージェント）が登録前に目にしたことは、§9-2 の「構造の知識」の範囲を超えるので、ここに申告する。§10-3 の逸脱には数えない（PI と Claude Code が結果の内容を知らないため）。
 
 ### 9-6. なぜこの線引きを置くか
 
@@ -1069,6 +1167,7 @@ baseline 凍結時に、確認のため合成スコア上位 15 行を表示し�
 - `eval/test_smoke_full_universe.py`：universe 全件での通し確認（スモークテスト）。2026-10-09 作成。10/10 PASS（PI の端末とワークステーションの両方）。合成 gold を用い、`gold_set.csv` を読まない（§7-6 の評価回数の計数対象外）。SHA-256 `6c56abb16b392686688373caefd9ba30ee1958e1b6a5ef43d81ee1999a7a62b7`
 - `eval/pubmed_cooccurrence_baseline.py`：共起頻度 baseline（2026-10-22 実装）。SHA-256 `86d773b5773a09e5f555a21c25582ac6576863b5bfc89805d90fe39bcc0496eb`
 - `eval/test_cooccurrence_baseline.py`：共起頻度 baseline のテスト（模擬の PubMed で 9/9）。SHA-256 `19071dd82dca9f963816dc2128cde6976482d95b036016c402f17e222598550e`
+- `eval/closed_book_llm_baseline.py`：記憶だけで答える LLM の baseline（§7-5 ⑪。2026-10-25 作成）。本番の題材は OSF の登録 ID を渡さないと動かない。既定の回数 10。SHA-256 `0828134c052726db107e866e5012be74da3bcea404967809e02033a688d9dfa8`
 - 共起頻度 baseline の入力 `gene2pubmed.gz`（2026-10-22 取得）：SHA-256 `dc2c87692f6dd92261192286d3c10b943ee04b5fae676e94b1c318f1dc94c4a7`
 - `eval/recoverable_search.py`：SHA-256 `9408893a8af29c000bf28d8e6cc0810f143ba0bbc7d46573986494cbe33f6dec`
 - `eval/test_recall_subsets.py`：部分集合の検定のテスト（5/5）。SHA-256 `2d1767116127cced014ec7f3f409514f7656f3d011ecbecab9b45e81dc362276`
@@ -1086,16 +1185,19 @@ baseline 凍結時に、確認のため合成スコア上位 15 行を表示し�
 - `pipeline/build_agent_view.py`：エージェント用フォルダの作成（2026-10-21 作成・同日改訂）。Claude Science には repo ではなくこのフォルダだけを見せる。改訂で主張の照合の道具（`layer_L1_literature.py`・`jats_text.py`）を加えた。検索・取得をする `build_L1_corpus.py` はこのフォルダに置かない。SHA-256 `b8ea6c5eb1dbfb5d55eb9f6a4f67cf289c66f54bcfdae2da0b3d7faaa55d48b7`
 - `pipeline/layer_common.py`：2026-10-21 作成・同日改訂。改訂で、正規化を分数で正確に計算し、最後に 1 度だけ小数に直すようにした（§6-3-1(2)）。SHA-256 `72f2e001413b4dd961c648630fc63c27a47acb52db6be5129f7375cc776e9fcd`
 - `pipeline/layer_L2_pathway.py`：2026-10-21 作成・同日改訂。改訂で、経路成分と相互作用成分の合成を分数で計算するようにした。SHA-256 `539d9ceccce2470121bc03487f27239d6ba4a4434b5078b9848d85f916857a8b`
-- `pipeline/layer_L3_expression.R`：2026-10-21 作成。SHA-256 `13e84750115999b5fc66ac212205cddd65d891830c6e6943f342dabad5fbbd79`
-- `pipeline/test_layers_synthetic.py`：2026-10-21 作成。26/26 PASS。SHA-256 `922c714746501b2ec1fdb7deff2933055f155916e5e7d7cfa3349f546493cb6b`
-- `pipeline/build_L1_corpus.py`：L1 のコーパスを作る（2026-10-21 作成）。逐語の検索式（1,583 文字）を定数として持ち、1 文字でも違えば止まる。本番の検索は OSF の登録 ID が無いと動かず、1 回だけ実行する。読む順番・スナップショット・全文 XML の取得を行い、照合の基準を封印フォルダにも書く。SHA-256 `9d3432fbf7e05a57c949be46e79e633f4a50b6ec918ecfc308a0ac41f04a570e`
+- `pipeline/layer_L3_expression.R`：2026-10-21 作成。2026-10-25 に疼痛側を 2 通り（主解析＝ヒト bulk GSE250152、感度分析＝マウス GSE154659）にし、件数だけを数える型（`--count-only`）を足した。あわせて、マウスの型で疼痛側の LFC が黙って欠測になる不具合（列と同じ名前の変数が見えなくなる）を、合成データの検査で見つけて直した。SHA-256 `07c32d879903a62cbdaed1985060e47b0e6312d5412ca88fb803c6e2104cd82b`
+- `pipeline/test_layers_synthetic.py`：2026-10-21 作成。2026-10-25 に主解析の型の検査（D）と件数だけの型の検査を足した。42/42 PASS。SHA-256 `471f9cca819157e4e9e541bd772634bdd508a933170bc9c48630061f6170545c`
+- `pipeline/build_L1_corpus.py`：L1 のコーパスを作る（2026-10-21 作成）。逐語の検索式（1,583 文字）を定数として持ち、1 文字でも違えば止まる。本番の検索は OSF の登録 ID が無いと動かず、1 回だけ実行する。読む順番・スナップショット・全文 XML の取得を行い、照合の基準を封印フォルダにも書く。2026-10-25 に、本文が一時的に取れないときの規則（§6-3-1「L1 のコーパスの作り方」10）を足した。SHA-256 `d412b32726ea89d94af1f3c95574b0f7c54d77759c92796a257e577876aa6482`
 - 上記の逐語の検索式（1,583 文字）：SHA-256 `4298f04773e43442092fcd5e6a9f9359de808d5b7a7a04f55ff2ad57e355a7fb`
 - `pipeline/jats_text.py`：全文 XML から本文テキストを作る（2026-10-21 作成）。取得時と照合時の両方が使う唯一の実装である。SHA-256 `a18c59e2834a5c26017940a9e02c621f1c0beea56ad76c52bfede755eec2828f`
 - `pipeline/layer_L1_literature.py`：文献層の点数（2026-10-21 作成）。§6-3-1「L1 の点の付け方の補足」1〜5 を実装する。照合が合わなければ点を付けずに止める。SHA-256 `3160456b72b18ab0960c5659b20d8fa7968533ab8d177bad83fe8d23b7b70140`
 - `pipeline/combine_layers.py`：3 層の統合・weight 感度分析（2026-10-21 作成）。§6-3-1(2) の 1/3 ずつの weight・感度分析 6 通り・§7-7 の層クローズ規則を実装する。2026-10-22 の改訂で、主解析ランキングを書くたびに版ログへ自動で 1 行追記するようにした（§4-2-1）。SHA-256 `041b733c6b361474903ac1e9f04605531bf0608d02a14d972de5842682775801`
-- `pipeline/test_build_L1_corpus.py`：2026-10-21 作成。模擬の通信・作り物のデータのみを用いる（15/15 PASS）。SHA-256 `be32558b33f6bc854337310b09bef067e811e91c13454c491e57bc853774aa63`
+- `pipeline/test_build_L1_corpus.py`：2026-10-21 作成。模擬の通信・作り物のデータのみを用いる。2026-10-25 に一時的な失敗の規則の検査（B16〜B20）を足した（20/20 PASS）。SHA-256 `f0bd501e2a025cf4158391268bacb79b3a88e7dcc9fe03adbb6715c885006430`
 - `pipeline/test_layer_L1.py`：2026-10-21 作成。模擬の通信・作り物のデータのみを用いる（13/13 PASS）。SHA-256 `781a0c4e5b672107f94928171a9959d3cde65143a7ceb0ee16d173d24f02e1d4`
 - `pipeline/test_combine_layers.py`：2026-10-21 作成。模擬の通信・作り物のデータのみを用いる（8/8 PASS）。SHA-256 `6dcc1c04bf669ee3418daa00cd08b145d6acd48c4afb0567e6798fab94bc30cb`
+- `pipeline/l1_script_reader.py`：抜き出し係の比較（§7-5 ⑫）の読み手（2026-10-25 作成）。指示文を逐語で system に渡し、1 報ごとに選別・抜き出し・確認役を別々の呼び出しで行う。Claude（Message Batches API でも送れる。依頼の中身は同期と同じ）と手元の Ollama に対応。SHA-256 `c7f00c21c9cbddc06d8419bbbdb8af58618c4f222981105f1941a034df4cfb30`
+- `pipeline/test_l1_script_reader.py`：上の読み手の検査（2026-10-25 作成。偽の API のみ。モデルを呼ばない）。同期と Batch で同じ応答から同じ出力になること・送り直し・途中で止まった後の再開・引用し直しの規則など 9/9 PASS。SHA-256 `10a4fe490ea988dc3b2136a3b56db436b5430cd34a6abf46f1d2b04bee8a6dd6`
+- `pipeline/instructions_main_ja.txt`：抜き出し係の比較で、スクリプトの読み手に渡す本番の指示文（Claude Science に貼る文面と同じ。運用手順書から機械的に作った）。「<登録 ID>」は登録当日に埋める（埋めた後の SHA-256 を凍結記録に書く）。登録時点の SHA-256 `876e456e6f28282417dc9bcd0470eca6e8fb5eb88992c6cd055cd0834d888d83`
 
 実行環境の記録（`env/`。2026-10-22 作成）：
 
