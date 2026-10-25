@@ -40,6 +40,10 @@ def main(argv=None) -> int:
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--seal-dir", required=True)
     ap.add_argument("--denylist", default=str(REPO / "eval" / "denylist_gold_sources.txt"))
+    ap.add_argument("--fulltext-source", choices=["europepmc", "ncbi"], default="europepmc",
+                    help="予行演習だけの代替。Europe PMC の本文の配信が止まっているとき ncbi（NCBI の PMC の efetch。同じ JATS）を使う。"
+                         "取得元の URL は fulltext_index.jsonl に残る。本番は登録どおり Europe PMC")
+    ap.add_argument("--fetch-only", action="store_true", help="search は済んでいる。本文の取得の続きだけを行う")
     a = ap.parse_args(argv)
     out_dir, seal_dir = Path(a.out_dir).expanduser(), Path(a.seal_dir).expanduser()
     if out_dir.resolve() == Path("/home/fujimoto/claude-science-agent-out/main") or \
@@ -55,9 +59,12 @@ def main(argv=None) -> int:
     B.check_query_constant = lambda: None
     B.OSF_RE = re.compile(re.escape(DECOY_TAG))
 
-    snap = B.cmd_search(out_dir, DECOY_TAG, Path(a.denylist), seal_dir)
-    print(json.dumps({k: snap[k] for k in ("hit_count_reported", "n_admitted", "n_admitted_without_pmcid",
-                                            "n_blocked_at_search", "pmid_list_sha256")}, ensure_ascii=False))
+    if a.fulltext_source == "ncbi":
+        B.FULLTEXT_URL = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id={pmcid}&retmode=xml"
+    if not a.fetch_only:
+        snap = B.cmd_search(out_dir, DECOY_TAG, Path(a.denylist), seal_dir)
+        print(json.dumps({k: snap[k] for k in ("hit_count_reported", "n_admitted", "n_admitted_without_pmcid",
+                                                "n_blocked_at_search", "pmid_list_sha256")}, ensure_ascii=False))
     res = B.cmd_fetch(out_dir, Path(a.denylist), seal_dir)
     print(json.dumps(res["this_run"], ensure_ascii=False), "残り", res["n_remaining"])
     return 0
