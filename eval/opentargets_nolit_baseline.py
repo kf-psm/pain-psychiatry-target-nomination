@@ -15,7 +15,8 @@ opentargets_nolit_baseline.py — 文献由来の証拠を除いた Open Targets
      すべて渡し、europepmc の重みだけを 0 にして同じ表を作る（一覧は既定を「置き換える」ので、europepmc だけを
      渡すと、ほかのデータ源の重みと propagate が既定から外れる）。表の作り方（疼痛側は max・幾何平均・並べ方）は
      凍結 baseline のスクリプトの build_baseline をそのまま使い、問い合わせの文だけを替える。
-     文献の証拠しか無かった遺伝子は 0 点のまま残す。
+     文献の証拠しか無かった遺伝子は 0 点のまま残す（API は 0 点の遺伝子を返さないことがあるので、凍結 baseline の
+     表にあって文献を除いた表に無い遺伝子は、3 列とも 0 の行として戻す）。
   疾患 ID：凍結 baseline の meta の MDD と疼痛側 ID をそのまま使う（解決し直さない）。
 
 本研究の疾患への問い合わせは登録後：--osf-registration（OSF の登録 ID）が無ければ止まる。
@@ -212,6 +213,17 @@ def main(argv=None) -> int:
     print("文献由来の証拠（europepmc）を重み 0 にして作る")
     ds = nolit_datasources()
     df, stats = build_with(ds, pain_ids)
+    # 文献の証拠しか無かった遺伝子は、API が 0 点で返すことも、返さないこともある（2026-10-26 の動作確認：
+    # 無関係の疾患で既定 7,175 件 → 6,101 件）。§7-5 ⑩「0 点のまま母集団に残す」に合わせ、凍結 baseline の表にある
+    # 遺伝子で文献を除いた表に無いものは、3 列とも 0 の行として戻す（評価のスクリプトは表に無い遺伝子を 0 点より下に
+    # 置くため、戻さないと「0 点の遺伝子」と「表に無い遺伝子」の並びが凍結 baseline と食い違う）
+    missing = frozen.loc[~frozen["symbol"].isin(df["symbol"]), ["symbol", "ensembl_id"]].copy()
+    for c in ("score_mdd", "score_pain", "score"):
+        missing[c] = 0.0
+    df = (pd.concat([df, missing[df.columns]], ignore_index=True)
+            .sort_values(["score", "symbol"], ascending=[False, True]).reset_index(drop=True))
+    stats = {**stats, "n_total_before_restoring": stats["n_total"], "n_restored_as_zero": int(len(missing)),
+             "n_total": int(len(df)), "n_nonzero": int((df["score"] > 0).sum())}
     out = a.out_dir / "opentargets_nolit_baseline_26.06.csv"
     df.to_csv(out, index=False)
     meta.update({"datasources_sent": ds, "default_datasources": DEFAULT_DATASOURCES, "stats": stats,

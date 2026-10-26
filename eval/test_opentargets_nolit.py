@@ -66,6 +66,8 @@ def fake_gql(query, variables=None, timeout=180):
     SENT.append((efo, ds))
     rows = [{"target": {"id": f"ENSG_{g}", "approvedSymbol": g}, "score": score(l, o, ds)}
             for g, (l, o) in WORLD[efo].items()]
+    if ds is not None:            # 本物の API と同じく、重みを替えると 0 点の遺伝子を返さないことがある
+        rows = [r for r in rows if r["score"] > 0]
     return {"disease": {"id": efo, "name": efo, "associatedTargets": {"count": len(rows), "rows": rows}}}
 
 
@@ -119,9 +121,10 @@ def main():
         rec("N4 送った datasources は既定の 7 件で、europepmc の重みだけが 0", ok4,
             f"文献を除いた問い合わせ {len(sent_ds)} 回")
         nl = __import__("pandas").read_csv(td / "o2" / "opentargets_nolit_baseline_26.06.csv").set_index("symbol")
-        rec("N5 文献の証拠しか無い遺伝子は 0 点のまま残る（行は消えない）",
-            "LITONLY" in nl.index and nl.loc["LITONLY", "score"] == 0 and len(nl) == len(df),
-            f"{len(nl)} 行（凍結と同じ {len(df)} 行）")
+        rec("N5 文献の証拠しか無い遺伝子は、API が返さなくても 0 点の行として戻る（行は消えない）",
+            "LITONLY" in nl.index and nl.loc["LITONLY", "score"] == 0 and len(nl) == len(df)
+            and meta["stats"]["n_restored_as_zero"] >= 1,
+            f"{len(nl)} 行（凍結と同じ {len(df)} 行）・戻した行 {meta['stats']['n_restored_as_zero']}")
         rec("N8 画面に遺伝子の名前を出さない", not any(g in out for g in ("GENEA", "GENEB", "GENEC", "LITONLY")))
 
         bad = df.copy()
