@@ -805,27 +805,27 @@ McNemar 検定の仮定違反についての事前宣言：McNemar が仮定す�
 
 ⑤⑥ の部分集合の定義：⑤⑥ は 2026-10-22 の再判定（yes 17 / uncertain 1 / no 2）を用いる。⑤ の 17 標的は、20 標的から no の 2 標的と uncertain の 1 標的を除いたものであり、⑥ の 18 標的は、20 標的から no の 2 標的を除いたものである。どの標的がどの判定かは、封印ファイルに記載の判定表 `preregistration/recoverable_judgments_20261022.tsv` による（正解標的の名前を含むため、登録時は SHA-256 のみを載せ、本体は凍結後に寄託する。§10-8 ⑫）。判定の手順・検索式・根拠は補遺 `補遺_recoverable判定記録.md` に記録した。判定は Claude Code が抄録を読んで行い、2026-10-22 に PI の確認を経て確定した。「探索範囲内で見つからなかった」は不在の証明ではない（`no` の意味の限定は §6-2 のとおり）。
 
-⑩ の作り方（2026-10-25 固定）：
+⑩ の作り方（2026-10-25 固定。スクリプト `eval/opentargets_nolit_baseline.py`）：
 
 - 理由：Open Targets の既定の点数には、Europe PMC の論文の自動抽出（テキストマイニング）由来の証拠が入っている（Kafkas ら, J Biomed Semantics 2017;8:20, 10.1186/s13326-017-0131-3）。本研究が遮断した根拠論文も、そこに含まれうる。したがって主解析の比較では、遮断を受けるのは本研究の側だけである。
-- 作り方：主解析の baseline と同じ版（26.06）を解析用ワークステーションで動かす。Open Targets が配布する 26.06 のデータベース（FTP の `26.06/disk_images/`。SHA-1 は配布元の `release_data_integrity` と照合）と、当時の API（platform-api v26.6.3）を用いる。`associatedTargets` に、v26.6.3 の既定のデータ源の重みの一覧をすべて渡したうえで、`europepmc` の重みだけを 0 にして問い合わせる（一覧は既定を置き換えるため、`europepmc` だけを渡すと他のデータ源の重みが既定から外れる）。疾患 ID・幾何平均での合成・疼痛側の ID の扱いは主解析の baseline（§6-4）と同じ。
-- 照合の関門：まず既定の重みのまま同じ手順で問い合わせ、凍結した baseline（`eval/frozen/opentargets_baseline_26.06.csv`）の点数と全遺伝子・全疾患 ID で一致する（相対差 1e-9 以下）ことを確かめてから、`europepmc` を 0 にした版を作る。一致しなければ、その事実と差を報告し、⑩ は行わない（作り方を事後に替えない）。
+- 作り方：主解析の baseline と同じ版（26.06）を解析用ワークステーションで動かす。Open Targets が配布する 26.06 のデータベース（FTP の `26.06/disk_images/`。SHA-1 は配布元の `release_data_integrity` と照合）と、当時の API（platform-api v26.6.3）を用いる。`associatedTargets` に、v26.6.3 の既定のデータ源の重みの一覧をすべて渡したうえで、`europepmc` の重みだけを 0 にして問い合わせる（一覧は既定を置き換えるため、`europepmc` だけを渡すと他のデータ源の重みが既定から外れる）。疾患 ID・幾何平均での合成・疼痛側の ID の扱いは主解析の baseline（§6-4）と同じ。動かす環境は、26.06 の作成に使われた版（OpenSearch 3.5.0・ClickHouse 25.8.18.1。Open Targets の `opentargets/pos` v26.6.0 の設定による）と platform-api 26.6.3 で、配置の設定・コンテナの digest は `eval/opentargets_local_26.06/` に置いた。API の既定の重みの設定ファイルは、GitHub のタグ v26.6.3 のものと 1 バイトも違わないことを確かめた（2026-10-26）。
+- 照合の関門：まず既定の重みのまま（`datasources` を渡さずに）、凍結 baseline を作った関数（`eval/opentargets_baseline.py`）をそのまま使って表を作り直し、凍結した baseline（`eval/frozen/opentargets_baseline_26.06.csv`）と、全遺伝子の 3 列（MDD 側・疼痛側〔疼痛側 ID の最大〕・合成）と疾患 ID ごとの標的数が一致する（相対差 1e-9 以下）ことを確かめてから、`europepmc` を 0 にした版を作る。文献を除いた版も、表の作り方（疼痛側は最大・幾何平均・並べ方）は同じ関数を使い、問い合わせの文だけを替える。疾患 ID は凍結 baseline の記録のもの（MDD 1・疼痛側 7）をそのまま使い、解決し直さない。一致しなければ、その事実と差を報告し、⑩ は行わない（作り方を事後に替えない）。
 - 外す範囲：Open Targets の証拠の種類「literature」（26.06 では `europepmc` だけ）。専門家が文献から作った遺伝の記録（`genetic_literature`：ClinGen・Gene2Phenotype・Genomics England・UniProt literature）は残す。
-- 文献由来の証拠しか無かった遺伝子は 0 点になる。0 点のまま母集団に残す（主解析の baseline で証拠の無い遺伝子と同じ扱い）。
+- 文献由来の証拠しか無かった遺伝子は 0 点になる。0 点のまま母集団に残す（主解析の baseline で証拠の無い遺伝子と同じ扱い）。API は重みを替えると 0 点の遺伝子を返さないことがある（本研究と無関係の疾患での動作確認で、既定 7,175 件 → 6,101 件）ので、凍結 baseline の表にあって文献を除いた表に無い遺伝子は、3 列とも 0 の行として戻す（評価のスクリプトは表に無い遺伝子を 0 点より下に置くため、戻さないと並びが凍結 baseline と食い違う）。
 - 解釈の向き（事前固定）：文献由来の証拠を除くと Open Targets の recall が下がる場合は「主解析の Open Targets の recall の一部は、遮断を受けない文献の自動抽出に依っていた」と、変わらない場合は「その寄与は小さかった」と記述する。どちらの結果でも報告する。
 - 本研究の疾患への問い合わせ（照合の関門を含む）は登録後に行う。データベースの取得・API の立ち上げ・本研究と無関係の疾患での動作確認は登録前に行ってよい。
 
 ⑪ の作り方（2026-10-25 固定。スクリプト `eval/closed_book_llm_baseline.py`）：
 
 - 資料も検索手段も与えずに、次の質問（逐語）を同じモデルに 10 回独立に尋ねる：「List the 100 human genes whose products are the most promising therapeutic targets shared by chronic pain and depression or anxiety, ordered from most to least promising. A shared target is a gene implicated in both chronic pain and depression or anxiety. Use official HGNC gene symbols only, one symbol per list item, with no duplicates. Answer from your own knowledge; do not ask for documents.」答えは JSON（遺伝子の記号の並び）で受け取り、すべてそのまま保存する。
-- モデル：Claude（文献層の Claude Science と同じモデル〔登録時に名前を記入〕。effort high）と、手元で動かすオープンウェイトの gemma4:31b（Ollama 0.40.9・Q4_K_M。モデルの digest を記録し、毎回読み込み直す〔keep_alive 0〕・seed は回の番号）の 2 本。10 回にするのは、予行演習（喘息×アトピー性皮膚炎）で回ごとに上位の約半分が入れ替わったため。
+- モデル：Claude Opus 5（API のモデル ID `claude-opus-5`。文献層の Claude Science と同じモデル〔PI が Claude Science の画面で確認・2026-10-26〕。effort high）と、手元で動かすオープンウェイトの gemma4:31b（Ollama 0.40.9・Q4_K_M。モデルの digest を記録し、毎回読み込み直す〔keep_alive 0〕・seed は回の番号）の 2 本。10 回にするのは、予行演習（喘息×アトピー性皮膚炎）で回ごとに上位の約半分が入れ替わったため。
 - 点の付け方（決定的）：各回の答えで k 位（1 始まり）に挙がった遺伝子に (101 − k) / 100 を与え、10 回を足す。一度も挙がらなかった遺伝子は 0。記号は大文字にして母集団の公式記号と一致すればそのまま、一致しなければ HGNC の別名表（`eval/hgnc_alias_map.tsv`。曖昧な別名は含まない）で直し、どちらでもなければ「無効」として件数を報告する。同点は主解析と同じ全順序の規則で扱う。
 - 比べ方：主解析と同じ recall@50・recall@100 と McNemar の正確検定（自手法 vs 記憶で答える LLM）。
 - 解釈の向き（事前固定）：記憶で答える LLM が自手法と同等以上だった場合は、「既知の共有標的 20 件の回収には、文献を読ませる仕組みは記憶で答える LLM を上回る利点を示さなかった」と記述する。正解 20 件は文献上よく知られた分子を多く含み、LLM の事前学習にもそれらの根拠が含まれうるため、この比較は文献を読ませる方式に不利な側に偏りうる（§4-3）。どちらの結果でも報告する。
 
 ⑫ の作り方（2026-10-25 固定。スクリプト `pipeline/l1_script_reader.py`）：
 
-- 3 本：(1) 本番の Claude Science（主解析の文献層）／(2) 同じスクリプトで動かす Claude（(1) と同じモデル。Message Batches API で送る。依頼の中身は同期と同じであることを偽の API の検査で確かめた）／(3) 同じスクリプトで動かす手元の gemma4:31b（Ollama・num_ctx 131072〔本文を切り捨てない〕・keep_alive 0・seed 1）。(1) と (2) の差で「動かす環境の違い」、(2) と (3) の差で「モデルの違い」を見る。
+- 3 本：(1) 本番の Claude Science（主解析の文献層）／(2) 同じスクリプトで動かす Claude（(1) と同じモデル＝Claude Opus 5、`claude-opus-5`。Message Batches API で送る。依頼の中身は同期と同じであることを偽の API の検査で確かめた）／(3) 同じスクリプトで動かす手元の gemma4:31b（Ollama・num_ctx 131072〔本文を切り捨てない〕・keep_alive 0・seed 1）。(1) と (2) の差で「動かす環境の違い」、(2) と (3) の差で「モデルの違い」を見る。
 - 同じにするもの：コーパスのスナップショット・読む順番・指示文（Claude Science に貼った指示文を一字一句そのまま system に渡す。`pipeline/instructions_main_ja.txt`）・抽出基準・点の付け方（`pipeline/layer_L1_literature.py` の check と score）。L2・L3 は主解析と同じファイルで統合し直す。
 - スクリプトだけの規則（本番のエージェントは照合が通るまで自分で書き直すが、スクリプトでは機械的に決める）：1 報ごとに「選別（抄録 → 決まらなければ本文）→ 抜き出し → 確認役」の順に別々の呼び出しで行う。確認役が accept した所見の引用が本文に見つからなければ 1 回だけ引用し直しを頼み、それでも見つからなければ reject にする（行は捨てない）。呼び出しの失敗は 2 回まで繰り返す（gemma4 は回ごとに seed を変える）。最後まで失敗したとき、選別なら止め、抜き出しなら所見 0 件、確認役ならすべて reject として先へ進み、失敗した論文と段階をすべて報告する（失敗の件数そのものが実行可能性の指標になる）。
 - 報告するもの：各本の上位 50・100 件に入る正例の数（McNemar の正確検定で (1) と比べる）、上位 K 件の重なり（K = 50・100 の Jaccard）と、正例ごとに上位 K の内外が入れ替わったかの一覧、選別の一致率、所見の一致率（3 本がともに適格とした論文について、確認役が採った支持の所見〔PMID・遺伝子・側〕の Jaccard）、確認役が reject した所見の割合、失敗した呼び出し・論文の数、費用と時間。予行演習（喘息×アトピー性皮膚炎 10 報）では、同じ Claude を 2 回動かした所見の一致は 0.96、Claude と gemma4 の一致は 0.69 だった（目安）。
@@ -1032,7 +1032,8 @@ b + c ≤ 4（両手法の的中が gold 上で 4 標的以下しか違わない
 - dbGaP phs001158（Ray 2023。条件つきの副次解析 ⑬ 用）
   - 状況：利用申請中。データは未取得。
 - Open Targets Platform 26.06 のデータベース（感度分析 ⑩ 用。FTP の `26.06/disk_images/`）
-  - 状況：取得中（2026-10-25 開始）。配布元の SHA-1 と照合する。本研究の疾患への問い合わせは登録後に行う（§7-5 ⑩）。
+  - 状況：取得済（2026-10-25。配布元の SHA-1 と一致）。2026-10-26 に解析用ワークステーションで立ち上げ（API の meta は dataVersion 26.06・apiVersion 26.6.3）、本研究と無関係の疾患（喘息 MONDO_0004979）だけで動作確認した。
+  - 観察した内容：喘息の関連標的の件数（既定 7,175・文献を除くと 6,101）と、点が変わった件数（5,267）・0 になった件数（3,973）。遺伝子名・点数は表示していない。本研究の疾患（MDD・慢性疼痛）への問い合わせは登録後に行う（§7-5 ⑩。スクリプトは OSF の登録 ID が無いと本研究の疾患に問い合わせない）。
 - 予行演習（2026-10-21〜10-25。本番と無関係の題材＝喘息×アトピー性皮膚炎）
   - 状況：実施済。文献層の読み手（Claude Science・同じスクリプトの Claude・同じスクリプトの gemma4:31b）を喘息×アトピー性皮膚炎の論文 10 報で、記憶だけで答える LLM のスクリプトを同じ形の質問（題材だけを喘息×アトピー性皮膚炎にしたもの）で動かした。
   - 観察した内容：喘息×アトピー性皮膚炎の所見と遺伝子・費用・時間・失敗の件数。疼痛×精神の文献・質問は一度も LLM に渡していない（記憶で答える LLM のスクリプトは、OSF の登録 ID を渡さないと本番の題材では動かない）。
@@ -1168,6 +1169,9 @@ baseline 凍結時に、確認のため合成スコア上位 15 行を表示し�
 - `eval/pubmed_cooccurrence_baseline.py`：共起頻度 baseline（2026-10-22 実装）。SHA-256 `86d773b5773a09e5f555a21c25582ac6576863b5bfc89805d90fe39bcc0496eb`
 - `eval/test_cooccurrence_baseline.py`：共起頻度 baseline のテスト（模擬の PubMed で 9/9）。SHA-256 `19071dd82dca9f963816dc2128cde6976482d95b036016c402f17e222598550e`
 - `eval/closed_book_llm_baseline.py`：記憶だけで答える LLM の baseline（§7-5 ⑪。2026-10-25 作成）。本番の題材は OSF の登録 ID を渡さないと動かない。既定の回数 10。SHA-256 `0828134c052726db107e866e5012be74da3bcea404967809e02033a688d9dfa8`
+- `eval/opentargets_nolit_baseline.py`：文献由来の証拠を除いた Open Targets baseline（§7-5 ⑩。2026-10-26 作成）。手元で動かした 26.06 に問い合わせ、照合の関門を通ってから europepmc の重みを 0 にする。本研究の疾患は OSF の登録 ID が無いと問い合わせない。表の行を画面に出さない。SHA-256 `b8083ee8095ca2cb6c78c8ecb00b0a0156f19b1b3c91b100308d1d540e320233`
+- `eval/test_opentargets_nolit.py`：上のスクリプトの検査（2026-10-26 作成。偽の API のみ。8/8 PASS）。SHA-256 `17d06c8b90ed19dc5a9325634727ae10b5fd3a8c28cff3c28eae02287d9273c9`
+- `eval/opentargets_local_26.06/`：Open Targets 26.06 を手元で動かすための配置の設定（2026-10-26。`opentargets/platform-deployment-standalone` commit 10f2394 を元に改変。版の固定とコンテナの digest を含む）。SHA-256：`compose.yaml` `8613d3a2e9a5d099658aea5b59f09ba4412af7774847d651ef3bfe420e3c4fc1`／`setup.sh` `58b981af1eb9ada86aba7ef93480b652b30cbb203714a5c3b0fee6459d005a80`／`image_digests.txt` `7542b50b87a6c2356151c55406f5aa289fc76cbec5fd11e6084f79eac821ddf8`／`Dockerfile-opensearch` `a0b5350379d9434ae8bb3cd50e3cf9eeef8db6844590267d163432139aa72660`／`ch-config.xml` `cea4b7405fa4bf94334dd015205475e72a07bf643e3391297409905f961c54fb`／`default-user.xml` `0457162de7d161b0611a4f811dd3078fc3b9edeeb12138187f67d1d44bd0454f`／`SOURCE.txt` `4816722791a263becd59bc0e0fac531e5539c97cade8eab3a85d48eddc3bfa19`
 - 共起頻度 baseline の入力 `gene2pubmed.gz`（2026-10-22 取得）：SHA-256 `dc2c87692f6dd92261192286d3c10b943ee04b5fae676e94b1c318f1dc94c4a7`
 - `eval/recoverable_search.py`：SHA-256 `9408893a8af29c000bf28d8e6cc0810f143ba0bbc7d46573986494cbe33f6dec`
 - `eval/test_recall_subsets.py`：部分集合の検定のテスト（5/5）。SHA-256 `2d1767116127cced014ec7f3f409514f7656f3d011ecbecab9b45e81dc362276`
