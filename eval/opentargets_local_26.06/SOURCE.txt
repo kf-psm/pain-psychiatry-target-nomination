@@ -1,0 +1,1 @@
+copied from platform-deployment-standalone commit 10f2394dbb5dbe2ad561cf38b5cba34478533693 (Apache-2.0)

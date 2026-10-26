@@ -1,0 +1,3 @@
+clickhouse/clickhouse-server:25.8.18.1 clickhouse/clickhouse-server@sha256:05089adb20e4ce85dffa8802c50a95d9738831bd3b7f4103a1d7655b80090e20
+opensearchproject/opensearch:3.5.0 opensearchproject/opensearch@sha256:dbb01641baadae5104e18acd888bf05e8fdd9af3567fd30624a76ba3e5a31dec
+ghcr.io/opentargets/platform-api:26.6.3 ghcr.io/opentargets/platform-api@sha256:912730425a83ac8d4a02531efe3720929434abe790d37002bbbace2fa8536c0e

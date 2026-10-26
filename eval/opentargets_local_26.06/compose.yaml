@@ -1,0 +1,59 @@
+# Open Targets Platform 26.06 をワークステーションで動かす（文献由来の証拠を除いた baseline の感度分析 ⑩ 用。2026-10-26）
+# 元：github.com/opentargets/platform-deployment-standalone の etc/compose.yaml（commit 10f2394, Apache-2.0）
+# 変えた点：webapp・api-ai を外した／rootless Docker では memlock を無制限にできないので外した（bootstrap.memory_lock は使っていない）／API も 127.0.0.1 だけで待ち受ける／版を 26.06 の作成に使われた版に固定
+#   （OpenSearch 3.5.0・ClickHouse 25.8.18.1＝opentargets/pos v26.6.0 の config/config.yaml。API＝platform-api 26.6.3）
+name: ot2606
+services:
+  opensearch:
+    container_name: ot2606-os
+    build:
+      context: .
+      dockerfile: ./Dockerfile-opensearch
+      args:
+        - TAG=3.5.0
+        - UID=1000
+        - GID=1000
+    environment:
+      "network.host": "0.0.0.0"
+      "discovery.type": "single-node"
+      "discovery.seed_hosts": "[]"
+      "DISABLE_SECURITY_PLUGIN": "true"
+      "OPENSEARCH_JAVA_OPTS": "-Xms2g -Xmx4g"
+    ports:
+      - 127.0.0.1:9200:9200
+    volumes:
+      - ./opensearch/data:/usr/share/opensearch/data
+    ulimits:
+      nofile: 65536
+    healthcheck:
+      test: ["CMD", "curl", "http://127.0.0.1:9200/_cluster/health?wait_for_status=green"]
+      start_period: 30s
+
+  clickhouse:
+    container_name: ot2606-ch
+    image: clickhouse/clickhouse-server:25.8.18.1
+    ports:
+      - 127.0.0.1:8123:8123
+    volumes:
+      - ./ch-config.xml:/etc/clickhouse-server/config.d/config.xml
+      - ./clickhouse/users.d:/etc/clickhouse-server/users.d
+      - ./default-user.xml:/etc/clickhouse-server/users.d/default-user.xml
+      - ./clickhouse/data:/var/lib/clickhouse
+    ulimits:
+      nofile: 262144
+
+  api:
+    container_name: ot2606-api
+    image: ghcr.io/opentargets/platform-api:26.6.3
+    environment:
+      SLICK_CLICKHOUSE_URL: "jdbc:clickhouse://clickhouse:8123"
+      ELASTICSEARCH_HOST: "opensearch"
+      PLATFORM_API_IGNORE_CACHE: "false"
+      META_DATA_RELEASE: "26.06"
+      META_PRODUCT_NAME: "platform"
+      META_API_VERSION: "26.6.3"
+    ports:
+      - 127.0.0.1:8081:8080
+    depends_on:
+      - opensearch
+      - clickhouse
