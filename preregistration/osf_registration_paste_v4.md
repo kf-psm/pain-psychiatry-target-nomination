@@ -207,7 +207,7 @@ The comparison against random (H0(1)) is a sanity floor, not a substantive hypot
 
 ### Explanation of foreknowledge and managing unintended influences
 
-§9-1・§9-2・§9-3・§9-4・§9-5・§9-6・§5-1。英語 35,496 字 ／ 日本語 16,087 字。
+§9-1・§9-2・§9-3・§9-4・§9-5・§9-6・§5-1。英語 36,335 字 ／ 日本語 16,474 字。
 
 英語：
 
@@ -388,6 +388,8 @@ The consequences of this treatment are as follows.
 
 1. It has been recorded as a deviation in §10-3 (deviations as of registration: 2). What was seen — that the top 15 rows by composite score were displayed, that they contain 4 gold targets, and that the individual ranks were not recorded — and the route of influence on subsequent decisions are written in §10-3.
 2. The following 1 sentence will be written in the Methods: "On 2026-08-11, after the primary evaluation metric (recall@k, k = 50 / 100) had been fixed in advance, we visually observed that 4 held-out positives were contained in the top 15 entries by composite score of the Open Targets baseline (preregistration §9-5 Declaration 2)."
+
+Addendum (2026-10-26): while writing the script for §7-5 ⑩, Claude Code displayed the first 3 lines of the frozen baseline CSV (`eval/frozen/opentargets_baseline_26.06.csv`) in order to check its column names, and thereby saw the header and the top 2 rows by composite score (gene symbols, per-disease scores, and composite scores). These 2 rows are contained in the top 15 rows that the PI saw on 2026-08-11. `gold_set.csv` was not opened, and no recall or rank computation or matching against the gold list was performed. This is declared here together with this declaration as an act of the same kind. Because it gave the PI no new information, it is not added to the count of deviations in §10-3 (the PI's decision). From now on, for baseline and layer output files, nothing other than column names and counts is displayed on screen.
 
 #### Declaration 3: The input data of the expression layer and the pathway layer were tallied before registration in order to fill in the expected non-zero count (d) (2026-10-09, 10-16)
 
@@ -601,6 +603,8 @@ baseline 凍結時に、確認のため合成スコア上位 15 行を表示し�
 
 1. §10-3 に逸脱として記録した（登録時点の逸脱は 2 件）。何を見たか——合成スコア上位 15 行を表示したこと、そこに gold 標的 4 件が含まれること、個々の順位は記録していないこと——と、以後の判断への影響の経路は §10-3 に書いた。
 2. Methods に次の 1 文を書く：「主要評価指標（recall@k、k = 50 / 100）を事前に固定した後の 2026-08-11 に、Open Targets baseline の合成スコア上位 15 件に held-out 正例 4 件が含まれることを目視した（事前登録 §9-5 申告 2）。」
+
+追記（2026-10-26）：Claude Code が、§7-5 ⑩ のスクリプトを書く際に、凍結 baseline の CSV（`eval/frozen/opentargets_baseline_26.06.csv`）の列の名前を確かめる目的で先頭の 3 行を表示し、見出しと合成スコアの上位 2 行（遺伝子の記号・疾患ごとの点数・合成点）を見た。この 2 行は、PI が 2026-08-11 に見た上位 15 行に含まれる。`gold_set.csv` は開いておらず、recall・順位の計算や正解リストとの突き合わせはしていない。本申告と同じ種類の行為としてここに併せて申告する。PI に新しい情報を与えていないため、§10-3 の逸脱の件数には加えない（PI の判断）。以後、baseline と層の出力のファイルは、列の名前と件数以外を画面に表示しない。
 
 #### 申告 3：発現層・経路層の入力データを、非ゼロ見込み (d) を記入するために登録前に集計した（2026-10-09・10-16）
 
