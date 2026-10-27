@@ -207,7 +207,7 @@ The comparison against random (H0(1)) is a sanity floor, not a substantive hypot
 
 ### Explanation of foreknowledge and managing unintended influences
 
-§9-1・§9-2・§9-3・§9-4・§9-5・§9-6・§5-1。英語 36,335 字 ／ 日本語 16,474 字。
+§9-1・§9-2・§9-3・§9-4・§9-5・§9-6・§5-1。英語 36,625 字 ／ 日本語 16,603 字。
 
 英語：
 
@@ -219,7 +219,7 @@ The data used in this study (public data) already exist as of registration. As o
 - The CELLxGENE human DRG `.h5ad` was obtained before registration, and processing has been carried out as far as scoring with a gene set that includes 4 gold targets (§9-5 Declaration 1). This act is treated as falling under the prohibited acts of §9-3 and has been recorded as a deviation in §10-3. That `.h5ad` is not used as input to the primary analysis.
 - At the freeze of the Open Targets baseline, the top 15 rows by composite score were displayed, and it was visually observed that they contain 4 gold targets (§9-5 Declaration 2). This act is also treated as falling under the prohibited acts of §9-3 and has been recorded as a deviation in §10-3. The deviations as of registration total 2.
 - For the production input data, processing was carried out before registration as far as tallying counts (§9-5 Declaration 3). LFC, direction, and per-gene values have not been computed.
-- In the search (2026-10-25) for human data usable on the pain side of the expression layer, the subagent (an LLM) that carried out the search saw part of the results contained in the GEO summary of GSE250152, which is used in the primary analysis, and in the abstract of Ray 2023, which is used in the conditional secondary analysis (§9-5 Declaration 4). The reports received by the PI and Claude Code did not contain that content (gene names, counts).
+- In the search (2026-10-25) for human data usable on the pain side of the expression layer, the subagent (an LLM) that carried out the search saw part of the results contained in the GEO summary of GSE250152, which is used in the primary analysis, and in the abstract of Ray 2023 (which it was decided not to use) (§9-5 Declaration 4). The reports received by the PI and Claude Code did not contain that content (gene names, counts).
 
 ### 9-1. Current status (declared)
 
@@ -300,8 +300,8 @@ What was observed is, in principle, structural information. Exceptions are decla
 - Search for human pain-side expression data (2026-10-25; GEO, PubMed / Europe PMC, SPARC / Pennsieve, CELLxGENE, ArrayExpress)
   - Status: searched. The search was carried out by a subagent.
   - What was observed: the titles, numbers of samples, availability and terms of use of candidate datasets. The subagent saw part of the results contained in the abstracts of search results and in database summaries (§9-5 Declaration 4). For SPARC 480, the clinical table (the columns for group and pain information) was checked, and the dataset was judged unusable because no with-pain / without-pain grouping is recorded (no expression data were obtained).
-- dbGaP phs001158 (Ray 2023; for the conditional secondary analysis ⑫)
-  - Status: access application in progress. No data obtained.
+- dbGaP phs001158 (Ray 2023)
+  - Status: not used (2026-10-27; the storage requirement [NIST SP 800-171] cannot be met within the period of this study; no access application was made). No data were obtained. Only the publicly available documentation (the list of distributed files and the study configuration report) and the metadata of 1 SRA record were read, confirming that the expression data are distributed as raw reads after approval.
 - Open Targets Platform 26.06 databases (for sensitivity analysis ⑩; FTP `26.06/disk_images/`)
   - Status: obtained (2026-10-25; matches the distributor's SHA-1). Started on the analysis workstation on 2026-10-26 (the API meta reports dataVersion 26.06 and apiVersion 26.6.3) and checked for operation only on a disease unrelated to this study (asthma, MONDO_0004979).
   - What was observed: the numbers of associated targets for asthma (7,175 by default; 6,101 without literature) and the numbers of targets whose scores changed (5,267) or became 0 (3,973). No gene names or scores were displayed. Queries for this study's diseases (MDD, chronic pain) are made after registration (§7-5 ⑩; the script does not query this study's diseases without the OSF registration ID).
@@ -434,7 +434,7 @@ No new data are collected from human subjects or patients. No personally identif
 - CELLxGENE ヒト DRG `.h5ad` は登録前に取得され、gold 標的 4 件を含む遺伝子セットでスコアリングまで実行されている（§9-5 申告 1）。この行為は §9-3 の禁止事項に該当するものとして扱い、§10-3 に逸脱として記録した。当該 `.h5ad` は主解析入力に用いない。
 - Open Targets baseline の凍結時に、合成スコア上位 15 行を表示し、gold 標的 4 件が含まれることを目視した（§9-5 申告 2）。この行為も §9-3 の禁止事項に該当するものとして扱い、§10-3 に逸脱として記録した。登録時点の逸脱は計 2 件である。
 - 本番の入力データは、登録前に件数の集計まで行っている（§9-5 申告 3）。LFC・方向・遺伝子ごとの値は未算出である。
-- 発現層の疼痛側に使えるヒトのデータを探す調査（2026-10-25）で、調査を担当したサブエージェント（LLM）が、主解析に用いる GSE250152 の GEO 要約と、条件つきの副次解析に用いる Ray 2023 の抄録に含まれる結果の一部を目にした（§9-5 申告 4）。PI と Claude Code が受け取った報告には、その内容（遺伝子名・件数）は含まれていない。
+- 発現層の疼痛側に使えるヒトのデータを探す調査（2026-10-25）で、調査を担当したサブエージェント（LLM）が、主解析に用いる GSE250152 の GEO 要約と、Ray 2023（用いないことにした）の抄録に含まれる結果の一部を目にした（§9-5 申告 4）。PI と Claude Code が受け取った報告には、その内容（遺伝子名・件数）は含まれていない。
 
 ### 9-1. 現時点の状態（申告）
 
@@ -515,8 +515,8 @@ No new data are collected from human subjects or patients. No personally identif
 - ヒトの疼痛側の発現データの調査（2026-10-25。GEO・PubMed／Europe PMC・SPARC／Pennsieve・CELLxGENE・ArrayExpress）
   - 状況：検索済。調査はサブエージェントが行った。
   - 観察した内容：候補データセットの題名・試料数・公開の状態・利用条件。サブエージェントは検索結果の抄録・データベースの要約に含まれていた結果の一部を目にした（§9-5 申告 4）。SPARC 480 は臨床票（群・痛みの情報の列）を確かめ、痛みあり／なしの群が記録されていないため使えないと判断した（発現データは取得していない）。
-- dbGaP phs001158（Ray 2023。条件つきの副次解析 ⑫ 用）
-  - 状況：利用申請中。データは未取得。
+- dbGaP phs001158（Ray 2023）
+  - 状況：用いない（2026-10-27。保管の要件〔NIST SP 800-171〕を本研究の期間内に満たせないため。利用申請はしていない）。データは取得していない。公開されている説明書類（配布物の一覧・研究の設定の報告）と、SRA の 1 件のメタデータだけを読み、発現データは生のリードとして承認後に配布されることを確かめた。
 - Open Targets Platform 26.06 のデータベース（感度分析 ⑩ 用。FTP の `26.06/disk_images/`）
   - 状況：取得済（2026-10-25。配布元の SHA-1 と一致）。2026-10-26 に解析用ワークステーションで立ち上げ（API の meta は dataVersion 26.06・apiVersion 26.6.3）、本研究と無関係の疾患（喘息 MONDO_0004979）だけで動作確認した。
   - 観察した内容：喘息の関連標的の件数（既定 7,175・文献を除くと 6,101）と、点が変わった件数（5,267）・0 になった件数（3,973）。遺伝子名・点数は表示していない。本研究の疾患（MDD・慢性疼痛）への問い合わせは登録後に行う（§7-5 ⑩。スクリプトは OSF の登録 ID が無いと本研究の疾患に問い合わせない）。
@@ -800,7 +800,7 @@ The datasets listed in this section (GSE246443, GSE213982) are not included in t
 ### 4-6. Study period and environment
 
 - Study period: 2026-09-01 to 2026-12-01 (fixed 3 months; no extension)
-- Freeze date of the primary-analysis ranking: 2026-11-14 (Fri)
+- Freeze date of the primary-analysis ranking: 2026-11-14 (Sat)
 - Computing environment: local GPU workstation (RTX 5090 / Ubuntu 24.04) + Modal (burst)
 
 ### 4-7. Contamination audit
@@ -962,7 +962,7 @@ Description（§2-1・§2-2）の増分 (i)・(ii) は、本節の増分 1・2 �
 ### 4-6. 実施期間・環境
 
 - 実施期間：2026-09-01 〜 2026-12-01（固定 3 か月・延長不可）
-- 主解析ランキングの凍結日：2026-11-14（金）
+- 主解析ランキングの凍結日：2026-11-14（土）
 - 計算環境：ローカル GPU ワークステーション（RTX 5090 / Ubuntu 24.04）＋ Modal（バースト）
 
 ### 4-7. 汚染監査（contamination audit）
@@ -1097,7 +1097,7 @@ Not applicable. Because this study does not assign interventions, no random assi
 
 ### Data collection procedures
 
-§5-2。英語 6,926 字 ／ 日本語 3,469 字。
+§5-2。英語 7,040 字 ／ 日本語 3,524 字。
 
 英語：
 
@@ -1157,7 +1157,7 @@ For each data source, the data source, species, and version and freeze status ar
   - Species: human
   - Version / freeze status: The version including 23andMe is not used because it requires a DTA (retrieval date-time and SHA-256 in §6-3-1 "L2 inputs").
 
-The following pain-side data, initially considered as candidates, are not used for the expression layer: GSE59739 (Usoskin, mouse DRG) / GSE103892 (Sathyamurthy, mouse spinal cord) / GSE103840 (Häring, mouse spinal dorsal horn) / Tavares-Ferreira human DRG processed version / CELLxGENE human DRG .h5ad. All of these are atlases of healthy individuals with no comparison between injury and control, so an LFC cannot be computed. Human pain-side data were searched again on 2026-10-25 (GEO, PubMed / Europe PMC, SPARC / Pennsieve, CELLxGENE, ArrayExpress; dbGaP and EGA could not be searched exhaustively). No public data comparing dorsal root ganglia with and without pain were found; the only comparable public human data were the peripheral-nerve data GSE250152. Dorsal root ganglion data with and without pain (Ray 2023, dbGaP phs001158) require an access application, so they are used only in a secondary analysis that is conditional on approval (§7-5). The CELLxGENE human DRG .h5ad was retrieved and analyzed before registration and, because it was judged in §9-5 Declaration 1 ⑥ to fall under §9-3, it is also excluded from the primary-analysis inputs on that ground, separately from the reason above (§9-5 Declaration 1 ⑥, §10-3).
+The following pain-side data, initially considered as candidates, are not used for the expression layer: GSE59739 (Usoskin, mouse DRG) / GSE103892 (Sathyamurthy, mouse spinal cord) / GSE103840 (Häring, mouse spinal dorsal horn) / Tavares-Ferreira human DRG processed version / CELLxGENE human DRG .h5ad. All of these are atlases of healthy individuals with no comparison between injury and control, so an LFC cannot be computed. Human pain-side data were searched again on 2026-10-25 (GEO, PubMed / Europe PMC, SPARC / Pennsieve, CELLxGENE, ArrayExpress; dbGaP and EGA could not be searched exhaustively). No public data comparing dorsal root ganglia with and without pain were found; the only comparable public human data were the peripheral-nerve data GSE250152. Dorsal root ganglion data with and without pain (Ray 2023, dbGaP phs001158) require, in addition to an access application, a storage environment compliant with a US information-security standard (NIST SP 800-171), which cannot be prepared within the period of this study, so they are not used (2026-10-27). The CELLxGENE human DRG .h5ad was retrieved and analyzed before registration and, because it was judged in §9-5 Declaration 1 ⑥ to fall under §9-3, it is also excluded from the primary-analysis inputs on that ground, separately from the reason above (§9-5 Declaration 1 ⑥, §10-3).
 
 Limitation (pain-side tissue and sex; species difference in the sensitivity analysis): in the primary analysis, both sides of the expression layer are human (pain side = peripheral nerve GSE250152; psychiatric side = cerebral cortex GSE144136). The following limitations will be stated explicitly in the Methods and the Discussion regardless of the direction of the results.
 
@@ -1226,7 +1226,7 @@ Limitation (pain-side tissue and sex; species difference in the sensitivity anal
   - 種：ヒト
   - 版・凍結状態：23andMe 込版は DTA 必須のため用いない（取得日時と SHA-256 は §6-3-1「L2 の入力」）。
 
-当初候補とした次の疼痛側データは発現層に用いない：GSE59739（Usoskin, マウス DRG）／GSE103892（Sathyamurthy, マウス脊髄）／GSE103840（Häring, マウス脊髄後角）／Tavares-Ferreira ヒト DRG 処理済版／CELLxGENE ヒト DRG .h5ad。いずれも健常個体のアトラスで損傷と対照の比較が無く、LFC を算出できないためである。ヒトの疼痛側データは 2026-10-25 に改めて調べた（GEO・PubMed／Europe PMC・SPARC／Pennsieve・CELLxGENE・ArrayExpress。dbGaP と EGA は網羅的には検索できていない）。後根神経節で痛みあり／なしを比べた公開データは見つからず、比べられるヒトの公開データは末梢神経の GSE250152 だけだった。後根神経節で痛みあり／なしを比べたデータ（Ray 2023, dbGaP phs001158）は利用申請が要るため、承認された場合に限る副次解析とする（§7-5）。CELLxGENE ヒト DRG .h5ad は登録前に取得・解析済であり、§9-5 申告 1 ⑥ で §9-3 に該当すると判断したため、この理由とは別にも主解析入力から除外している（§9-5 申告 1 ⑥・§10-3）。
+当初候補とした次の疼痛側データは発現層に用いない：GSE59739（Usoskin, マウス DRG）／GSE103892（Sathyamurthy, マウス脊髄）／GSE103840（Häring, マウス脊髄後角）／Tavares-Ferreira ヒト DRG 処理済版／CELLxGENE ヒト DRG .h5ad。いずれも健常個体のアトラスで損傷と対照の比較が無く、LFC を算出できないためである。ヒトの疼痛側データは 2026-10-25 に改めて調べた（GEO・PubMed／Europe PMC・SPARC／Pennsieve・CELLxGENE・ArrayExpress。dbGaP と EGA は網羅的には検索できていない）。後根神経節で痛みあり／なしを比べた公開データは見つからず、比べられるヒトの公開データは末梢神経の GSE250152 だけだった。後根神経節で痛みあり／なしを比べたデータ（Ray 2023, dbGaP phs001158）は、利用申請に加えて、米国の情報セキュリティの基準（NIST SP 800-171）に準拠した保管環境が求められ、本研究の期間内に用意できないため用いない（2026-10-27）。CELLxGENE ヒト DRG .h5ad は登録前に取得・解析済であり、§9-5 申告 1 ⑥ で §9-3 に該当すると判断したため、この理由とは別にも主解析入力から除外している（§9-5 申告 1 ⑥・§10-3）。
 
 限界（疼痛側の組織・性別、感度分析での種の違い）：主解析の発現層は両側ともヒトである（疼痛側＝末梢神経 GSE250152、精神側＝大脳皮質 GSE144136）。以下の限界は、結果の向きにかかわらず Methods と Discussion に明記する。
 
@@ -1345,7 +1345,7 @@ Limitation: this design cannot detect the region in which "the hits of the two m
 
 ### Starting and stopping rules
 
-§7-6・§7-7・§10-2。英語 10,385 字 ／ 日本語 3,875 字。
+§7-6・§7-7・§10-2。英語 10,398 字 ／ 日本語 3,874 字。
 
 英語：
 
@@ -1356,7 +1356,7 @@ During the development period, recall against the gold set is not computed (coun
 
 The evaluation stages and their permitted counts are as follows.
 
-- Stage (i): the run of the primary analysis after the freeze. It is carried out after the secondary-analysis deadline (2026-11-28 23:59:59 Japan time; §7-5), and in this 1 run, the primary analysis, all sensitivity analyses, all secondary analyses, all baselines and the permutation test are all output into the same JSON (1 process, 1 run). Permitted count: 1. Secondary analyses not finished by the deadline are output for the range finished.
+- Stage (i): the run of the primary analysis after the freeze. It is carried out after the freeze procedure (§7-7) and items ⑨, ⑩ and ⑪ of §7-5 are finished (if any of them is not finished, it is carried out with those finished once 2026-11-18 has passed). In this 1 run, the primary analysis, all sensitivity analyses, all secondary analyses, all baselines and the permutation test are all output into the same JSON (1 process, 1 run). Permitted count: 1.
 - Stage (ii): only after (i) has been completed, evaluation of 3 independent re-runs with the same configuration (1 evaluation each). Its content is defined in §7-6-1. Permitted count: 3.
 - Stage (iii): evaluation of exploratory alternative configurations (layer subsets, weight changes, model/prompt changes). Only after (i) has been completed. Permitted count: at most 5.
 - Total upper limit: 9.
@@ -1385,7 +1385,7 @@ The following are fixed in advance.
 
 ### 7-7. Freeze of the primary-analysis ranking
 
-- Freeze date: 2026-11-14 (Friday). Fixed in advance as a calendar date.
+- Freeze date: 2026-11-14 (Saturday). Fixed in advance as a calendar date.
 - Means of identifying what is frozen: the version is not chosen. The latest version existing as of the freeze date is frozen, namely, in the ranking version log `out/ranking_versions.jsonl` (§4-2-1), the highest `version` whose `created_at` is on or before 2026-11-14T23:59:59+09:00 (the end of the freeze date, Japan time). This cutoff is not moved even if there is a technical delay as described below.
 - Technical-delay rule: if the procedures carried out on the freeze date ("carried out on the same day" below) cannot be carried out on that day for technical reasons (infrastructure failure, data-retrieval failure), a delay of up to a maximum of 3 business days is permitted after the reason has been recorded. The delay applies only to these procedures; the version that is frozen (the cutoff above) and the determination under the layer-closure rule are not moved (so that no room is left to rebuild the ranking during the delay). No postponement or advancement is made on the grounds of how the results or interim outputs look. In this document, "the point at which the freeze procedure is completed" means the point at which the last of these procedures is completed (the freeze date itself if there is no delay).
 - Carried out on the same day: contamination audit ① (the audit at the freeze using the verbatim command of §4-7; ① of the 3 audits ⓪ immediately before registration, ① at the freeze and ② immediately before the evaluation) / reconciliation check against the retrieval manifest / execution of the PubMed query for the co-occurrence baseline (1 time only; not re-run).
@@ -1412,7 +1412,7 @@ Rationale: this section specifies that the contamination audit and the PubMed qu
 
 評価の段階と許容回数は次のとおりである。
 
-- 段階 (i)：凍結後の主解析実行。副次解析の締め切り（2026-11-28 23:59:59 日本時間。§7-5）の後に行い、この 1 回で、主解析・全感度分析・全副次解析・全 baseline・置換検定を同一 JSON にすべて出力する（1 プロセス 1 実行）。許容回数は 1 回。締め切りまでに終わらなかった副次解析は、終わった範囲で出力する。
+- 段階 (i)：凍結後の主解析実行。凍結の手続き（§7-7）と §7-5 の ⑨⑩⑪ が終わった後に行う（終わらないものがあっても、2026-11-18 を過ぎたら終わったものだけで行う）。この 1 回で、主解析・全感度分析・全副次解析・全 baseline・置換検定を同一 JSON にすべて出力する（1 プロセス 1 実行）。許容回数は 1 回。
 - 段階 (ii)：(i) の完了後に限り、同一構成での独立再実行 3 本に対する評価（各 1 回）。内容は §7-6-1 に定義する。許容回数は 3 回。
 - 段階 (iii)：探索的別構成（層サブセット・weight 変更・モデル／プロンプト変更）に対する評価。(i) 完了後に限る。許容回数は上限 5 回。
 - 合計上限：9 回。
@@ -1441,7 +1441,7 @@ Rationale: this section specifies that the contamination audit and the PubMed qu
 
 ### 7-7. 主解析ランキングの凍結
 
-- 凍結日：2026-11-14（金）。暦日で事前固定する。
+- 凍結日：2026-11-14（土）。暦日で事前固定する。
 - 凍結対象の同定手段：版を選ばない。凍結日時点で存在する最新版、すなわち版ログ `out/ranking_versions.jsonl`（§4-2-1）で `created_at` が 2026-11-14T23:59:59+09:00（凍結日の終わり。日本時間）以前の最大 `version` を凍結する。この締め切りは、下記の技術的遅延があっても動かさない。
 - 技術的遅延の規則：凍結日に実施する手続き（下記「同日に実施するもの」）を技術的理由（インフラ障害・データ取得失敗）で当日に実施できない場合は、理由を記録したうえで最大 3 営業日まで遅延を認める。遅延を認めるのはこれらの手続きだけであり、凍結する版（上記の締め切り）と層クローズ規則の判定は動かさない（遅延の間にランキングを作り直す余地を残さないため）。結果・中間出力の見え方を理由とする延期・前倒しは行わない。本文書でいう「凍結手続きが完了した時点」とは、これらの手続きのうち最後のものが完了した時点をいう（遅延がなければ凍結日当日）。
 - 同日に実施するもの：汚染監査①（§4-7 の逐語コマンドによる凍結時の監査。⓪登録直前・①凍結時・②評価直前の 3 回のうちの①）／取得マニフェスト突合検証／共起頻度 baseline の PubMed クエリ実行（1 回のみ・再実行しない）。
@@ -2393,7 +2393,7 @@ gold 標的の事後除外条件（事前固定）：以下に該当した標的
 
 ### Other planned analysis
 
-§7-5・§7-8。英語 13,350 字 ／ 日本語 6,269 字。
+§7-5・§7-8。英語 12,294 字 ／ 日本語 5,823 字。
 
 英語：
 
@@ -2411,7 +2411,7 @@ gold 標的の事後除外条件（事前固定）：以下に該当した標的
 - ⑨ Sensitivity analysis with the pain side of the expression layer replaced by mouse (GSE154659) (§6-3-1 "L3 sample sets and formula" 9; L1 and L2 are the same files as in the primary analysis)
 - ⑩ Comparison against an Open Targets baseline without literature-derived evidence ("How ⑩ is built" below)
 - ⑪ Comparison against an LLM that answers from memory alone ("How ⑪ is built" below; as stated in §4-4, this kind of comparison has already been done and is not claimed as novel)
-- ⑫ Analysis with the pain side of the expression layer replaced by human data comparing dorsal root ganglia with and without pain (Ray 2023, dbGaP phs001158) (only if access is approved; "Conditions for ⑫" below)
+
 
 They are carried out as follows.
 
@@ -2439,14 +2439,9 @@ How ⑪ is built (fixed 2026-10-25; script `eval/closed_book_llm_baseline.py`):
 - Comparison: the same recall@50 and recall@100 and exact McNemar test as in the primary analysis (our method vs the LLM answering from memory).
 - Direction of interpretation (fixed in advance): if the LLM answering from memory is equal to or better than our method, we will write that "for recovering the 20 known shared targets, having the literature read showed no advantage over an LLM answering from memory". The 20 positives include many molecules that are well known in the literature, and their evidence may be in the LLM's pre-training data, so this comparison may be biased against the literature-reading approach (§4-3). Either result is reported.
 
-Conditions for ⑫ (fixed 2026-10-25):
-
-- Ray et al. 2023 (dbGaP phs001158; human dorsal root ganglion bulk RNA-seq, with and without pain) requires an access application. The application is in progress; only if it is approved and the data reach the analysis workstation by the secondary-analysis deadline is the analysis with the pain side of the expression layer replaced by Ray 2023 carried out. Otherwise it is reported as "not performed".
-- The procedure follows the primary-analysis mode (the same as `--pain-source human_bulk`: sex as a covariate, the detection filter, ID mapping through HGNC, and shrinkage estimation). Because the data format (column names, how sample attributes are written) is unknown until the data arrive, only the reading part is written after arrival, and the differences, together with the definitions of group and sex, are recorded in §10-3. L1 and L2 are re-integrated with the same files as in the primary analysis.
-
 For the literature layer of the primary analysis (production Claude Science), the proportion of findings rejected by the critic is reported.
 
-Deadlines: ⑨ and ⑩ are carried out together with the freeze procedure of the primary analysis (§7-7). ⑪ and ⑫ are carried out after the freeze, with a deadline of 2026-11-28 23:59:59 (Japan time). Any part not finished by the deadline is reported with the range and counts finished, and the unperformed part is recorded in §10-3. Running ⑪ and ⑫ or their results does not change the primary analysis, the frozen version, or the other sensitivity analyses.
+Timing: ⑨ is carried out together with the freeze procedure of the primary analysis (§7-7). ⑩ and ⑪ may be carried out after registration (they deal with this study's diseases and topic, so they are not carried out before registration). ⑨, ⑩ and ⑪ are all to be finished by 2026-11-18 (3 business days after the freeze date), the same limit as the technical-delay limit of the freeze procedure. Any that are not finished are reported as "not performed" and recorded in §10-3. Running ⑨–⑪ or their results does not change the primary analysis or the frozen version.
 
 Reporting obligation in case of non-concordance (fixed in advance): if the primary analysis is significant and any of the sensitivity or secondary analyses is non-significant, this fact must be stated explicitly in the Abstract and the Discussion. It is to be written in a form that reads as "significant only in the primary analysis", and placing the results of the sensitivity analyses only in the Supplement is prohibited.
 
@@ -2478,7 +2473,7 @@ Reporting obligation in case of non-concordance (fixed in advance): if the prima
 - ⑨ 発現層の疼痛側をマウス（GSE154659）に替えた感度分析（§6-3-1「L3 の試料集合と算式」9。L1・L2 は主解析と同じファイル）
 - ⑩ 文献由来の証拠を除いた Open Targets baseline に対する比較（下の「⑩ の作り方」）
 - ⑪ 記憶だけで答える LLM の baseline との比較（下の「⑪ の作り方」。§4-4 のとおり既に行われた種類の比較であり、新規と主張しない）
-- ⑫ 後根神経節で痛みあり／なしを比べたヒトのデータ（Ray 2023, dbGaP phs001158）を発現層の疼痛側にした解析（利用が承認された場合に限る。下の「⑫ の条件」）
+
 
 実施の方法は次のとおりである。
 
@@ -2506,14 +2501,9 @@ Reporting obligation in case of non-concordance (fixed in advance): if the prima
 - 比べ方：主解析と同じ recall@50・recall@100 と McNemar の正確検定（自手法 vs 記憶で答える LLM）。
 - 解釈の向き（事前固定）：記憶で答える LLM が自手法と同等以上だった場合は、「既知の共有標的 20 件の回収には、文献を読ませる仕組みは記憶で答える LLM を上回る利点を示さなかった」と記述する。正解 20 件は文献上よく知られた分子を多く含み、LLM の事前学習にもそれらの根拠が含まれうるため、この比較は文献を読ませる方式に不利な側に偏りうる（§4-3）。どちらの結果でも報告する。
 
-⑫ の条件（2026-10-25 固定）：
-
-- Ray ら 2023（dbGaP phs001158。ヒト後根神経節の bulk RNA-seq、痛みあり／なし）は利用申請が要る。申請中であり、承認されてデータが副次解析の締め切りまでに解析用ワークステーションに届いた場合に限り、発現層の疼痛側を Ray 2023 に替えた解析を行う。届かなければ「未実施」と報告する。
-- 手順は主解析の型（`--pain-source human_bulk` と同じ。性別を共変量に入れる・検出フィルタ・HGNC での ID の対応づけ・縮小推定）に準ずる。データの形式（列の名前・試料の属性の書き方）は届くまで分からないため、読み込み部分だけは届いてから書き、その差分と、群・性別の定義を §10-3 に記録する。L1・L2 は主解析と同じファイルで統合し直す。
-
 主解析の文献層（本番の Claude Science）について、確認役が reject した所見の割合を報告する。
 
-締め切り：⑨⑩ は主解析の凍結（§7-7）の手続きとあわせて行う。⑪⑫ は凍結の後に行い、締め切りを 2026-11-28 23:59:59（日本時間）とする。締め切りまでに終わらなかった部分は、終わった範囲と件数を報告し、未実施分を §10-3 に記録する。⑪⑫ の実行や結果によって、主解析・凍結した版・ほかの感度分析を変えない。
+時期：⑨ は主解析の凍結（§7-7）の手続きとあわせて行う。⑩⑪ は登録の後に行ってよい（本研究の疾患・題材を扱うので登録の前には行わない）。⑨⑩⑪ はいずれも、凍結の手続きの技術的遅延の上限と同じ 2026-11-18（凍結日から 3 営業日）までに終える。終わらなかったものは「未実施」と報告し、§10-3 に記録する。⑨〜⑪ の実行や結果によって、主解析・凍結した版を変えない。
 
 非一致時の報告義務（事前固定）：主解析が有意で、いずれかの感度分析・副次解析が非有意だった場合、その事実を Abstract と Discussion に必ず明記する。「主解析でのみ有意」と読める形で記載し、感度分析の結果を Supplement のみに置くことを禁じる。
 
