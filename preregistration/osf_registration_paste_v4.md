@@ -300,7 +300,7 @@ What was observed is, in principle, structural information. Exceptions are decla
 - Search for human pain-side expression data (2026-10-25; GEO, PubMed / Europe PMC, SPARC / Pennsieve, CELLxGENE, ArrayExpress)
   - Status: searched. The search was carried out by a subagent.
   - What was observed: the titles, numbers of samples, availability and terms of use of candidate datasets. The subagent saw part of the results contained in the abstracts of search results and in database summaries (§9-5 Declaration 4). For SPARC 480, the clinical table (the columns for group and pain information) was checked, and the dataset was judged unusable because no with-pain / without-pain grouping is recorded (no expression data were obtained).
-- dbGaP phs001158 (Ray 2023; for the conditional secondary analysis ⑬)
+- dbGaP phs001158 (Ray 2023; for the conditional secondary analysis ⑫)
   - Status: access application in progress. No data obtained.
 - Open Targets Platform 26.06 databases (for sensitivity analysis ⑩; FTP `26.06/disk_images/`)
   - Status: obtained (2026-10-25; matches the distributor's SHA-1). Started on the analysis workstation on 2026-10-26 (the API meta reports dataVersion 26.06 and apiVersion 26.6.3) and checked for operation only on a disease unrelated to this study (asthma, MONDO_0004979).
@@ -515,7 +515,7 @@ No new data are collected from human subjects or patients. No personally identif
 - ヒトの疼痛側の発現データの調査（2026-10-25。GEO・PubMed／Europe PMC・SPARC／Pennsieve・CELLxGENE・ArrayExpress）
   - 状況：検索済。調査はサブエージェントが行った。
   - 観察した内容：候補データセットの題名・試料数・公開の状態・利用条件。サブエージェントは検索結果の抄録・データベースの要約に含まれていた結果の一部を目にした（§9-5 申告 4）。SPARC 480 は臨床票（群・痛みの情報の列）を確かめ、痛みあり／なしの群が記録されていないため使えないと判断した（発現データは取得していない）。
-- dbGaP phs001158（Ray 2023。条件つきの副次解析 ⑬ 用）
+- dbGaP phs001158（Ray 2023。条件つきの副次解析 ⑫ 用）
   - 状況：利用申請中。データは未取得。
 - Open Targets Platform 26.06 のデータベース（感度分析 ⑩ 用。FTP の `26.06/disk_images/`）
   - 状況：取得済（2026-10-25。配布元の SHA-1 と一致）。2026-10-26 に解析用ワークステーションで立ち上げ（API の meta は dataVersion 26.06・apiVersion 26.6.3）、本研究と無関係の疾患（喘息 MONDO_0004979）だけで動作確認した。
@@ -751,7 +751,7 @@ deny-list の 18 文献と gold の出典 14 件の関係（不整合ではな�
 
 ### Study design
 
-§4-1・§4-4・§4-5・§4-6・§4-7・§4-8。英語 26,837 字 ／ 日本語 12,102 字。
+§4-1・§4-4・§4-5・§4-6・§4-7・§4-8。英語 26,348 字 ／ 日本語 11,806 字。
 
 英語：
 
@@ -771,12 +771,11 @@ Each of the following elements has already been reported, and this study does no
 - Literature agents that perform citation verification: PaperQA2 (10.48550/arXiv.2409.13740). Not claimed as novel.
 - Benchmarks that compare LLM rankings × Open Targets by "recovery of known targets in the top K": TargetBench 1.0 (Sci Rep 2026, 10.1038/s41598-026-47765-3 / preprint 10.1101/2025.08.06.668866). Not claimed as novel. The universe size (HGNC protein-coding ≒ 19,291) is also nearly identical to that of this study.
 - Having an LLM extract gene–disease findings from the literature, ranking genes from them and evaluating the ranking against known positives, including a comparison with directly querying an LLM given no documents: LORE (Li et al., Brief Bioinform 2025, 10.1093/bib/bbaf070; disease–gene pathogenicity; it also reports that replacing the extractor with a small open-weight model left performance almost unchanged). Scoring all genes solely from retrieved literature evidence (drug targets): R2E (Patel et al., ACL 2025, 10.18653/v1/2025.acl-long.167). Not claimed as novel.
-- Comparisons of extraction performance between commercial cloud LLMs and locally run open-weight LLMs: clinical documents (Dorfner et al., Radiology 2024, 10.1148/radiol.241139 / Grothey et al., Commun Med 2025, 10.1038/s43856-025-00808-8 / Yoshihara et al., JMIR Form Res 2026, 10.2196/84974) and information extraction from the biomedical literature (Chen et al., Nat Commun 2025, 10.1038/s41467-025-56989-2). Not claimed as novel.
 - Calibration of ranking methods with held-out known positives: leave-one-out, as used since ENDEAVOUR (Nat Biotechnol 2006, 10.1038/nbt1203). Not claimed as novel.
 - Triangulation of multi-layer evidence: Lawlor, Tilling & Davey Smith (IJE 2016, 10.1093/ije/dyw314). Not claimed as novel.
 - Pathway-level directional concordance between pain models × stress models: Descalzi et al. (Sci Signal 2017, 10.1126/scisignal.aaj1549). The concept and conclusions have already been reported. The only remaining difference is the unit of application. That is, in the primary analysis, it is the combination of taking, on the pain side, human peripheral nerve (surgically resected Morton's neuroma vs control nerve; GSE250152) and, on the psychiatric side, cerebral cortex snRNA-seq from human patients with MDD (GSE144136), and linking human peripheral and central tissue in the same pipeline (in the sensitivity analysis, the pain side is replaced by mouse dorsal root ganglion nerve-injury models, GSE154659 [SpNT / ScNT / Crush vs Naive], crossing species through HCOP 1-to-1 orthologs). In Descalzi et al., both the pain model and the stress model are mouse brain.
 
-Differences from TargetBench 1.0 (a statement of fact, not a claim of novelty): in TargetBench 1.0, LLMs received no documents and directly output ranked targets in response to a standardized prompt. In this study, the LLM has no search capability and is restricted to extracting pre-specified types of primary findings from literature retrieved by a script; ranks and scores are computed by code as the number of supporting papers minus the number of refuting papers (§6-3-1). The source papers for the 20 held-out known shared targets are excluded at both the search and full-text retrieval stages, and the intersection between all retrieved documents and the exclusion list is reported (§4-2-4, §4-7). As in TargetBench 1.0, the comparator is a frozen Open Targets ranking; however, the targets of this study are those implicated in both chronic pain and depression/anxiety, and the number of held-out positives within the top 50 and top 100 is compared using an exact McNemar test (§7). Because the diseases, the choice of K, and the metrics differ, the numbers are not compared with those of TargetBench 1.0. The comparison with an LLM given no documents (§7-5 ⑪) and the comparison with a replaced extractor (§7-5 ⑫) are secondary analyses that perform, on this study's task, the kinds of comparison that LORE has already done, and are not claimed as novel.
+Differences from TargetBench 1.0 (a statement of fact, not a claim of novelty): in TargetBench 1.0, LLMs received no documents and directly output ranked targets in response to a standardized prompt. In this study, the LLM has no search capability and is restricted to extracting pre-specified types of primary findings from literature retrieved by a script; ranks and scores are computed by code as the number of supporting papers minus the number of refuting papers (§6-3-1). The source papers for the 20 held-out known shared targets are excluded at both the search and full-text retrieval stages, and the intersection between all retrieved documents and the exclusion list is reported (§4-2-4, §4-7). As in TargetBench 1.0, the comparator is a frozen Open Targets ranking; however, the targets of this study are those implicated in both chronic pain and depression/anxiety, and the number of held-out positives within the top 50 and top 100 is compared using an exact McNemar test (§7). Because the diseases, the choice of K, and the metrics differ, the numbers are not compared with those of TargetBench 1.0. The comparison with an LLM given no documents (§7-5 ⑪) is a secondary analysis that performs, on this study's task, the kind of comparison that LORE has already done, and is not claimed as novel.
 
 The DOIs, authors, journal names, and years of the publications listed in this section and in §4-5 were checked against the original sources via CrossRef (via arXiv for arXiv publications and via GEO for datasets) before registration.
 
@@ -934,12 +933,11 @@ If the extraction criteria are changed after registration, this is recorded as a
 - 引用検証を行う文献エージェント：PaperQA2（10.48550/arXiv.2409.13740）。新規と主張しない。
 - LLM ランキング × Open Targets を「上位 K 件での既知標的の回収」で比較するベンチマーク：TargetBench 1.0（Sci Rep 2026, 10.1038/s41598-026-47765-3／preprint 10.1101/2025.08.06.668866）。新規と主張しない。母集団規模（HGNC protein-coding ≒ 19,291）も本研究とほぼ同一である。
 - LLM に文献から遺伝子–疾患の所見を抜き出させて遺伝子を順位づけ、既知の正例で評価する方式と、資料を与えない LLM への直接の質問との比較：LORE（Li ら, Brief Bioinform 2025, 10.1093/bib/bbaf070。遺伝子–疾患の病原性。抜き出し係を小さいオープンウェイトのモデルに替えても成績がほぼ同じだったことも報告）。文献から取得した根拠だけで全遺伝子を採点する方式（創薬標的）：R2E（Patel ら, ACL 2025, 10.18653/v1/2025.acl-long.167）。新規と主張しない。
-- 商用のクラウド LLM と手元で動かすオープンウェイト LLM の抽出性能の比較：臨床文書（Dorfner ら, Radiology 2024, 10.1148/radiol.241139／Grothey ら, Commun Med 2025, 10.1038/s43856-025-00808-8／Yoshihara ら, JMIR Form Res 2026, 10.2196/84974）と生物医学文献の情報抽出（Chen ら, Nat Commun 2025, 10.1038/s41467-025-56989-2）。新規と主張しない。
 - held-out 既知正例による順位法の較正：ENDEAVOUR（Nat Biotechnol 2006, 10.1038/nbt1203）以来の leave-one-out。新規と主張しない。
 - 多層証拠の triangulation：Lawlor, Tilling & Davey Smith（IJE 2016, 10.1093/ije/dyw314）。新規と主張しない。
 - 疼痛モデル×ストレスモデル間の経路レベルの方向一致：Descalzi et al.（Sci Signal 2017, 10.1126/scisignal.aaj1549）。概念・結論は既出である。残る差分は適用単位のみである。すなわち、主解析では疼痛側をヒトの末梢神経（モートン神経腫の手術検体 vs 対照神経。GSE250152）、精神側をヒト MDD 患者の大脳皮質 snRNA-seq（GSE144136）とし、ヒトの末梢組織と中枢組織を同一パイプラインで結ぶ組合せである（感度分析では疼痛側をマウス後根神経節の神経損傷モデル GSE154659〔SpNT / ScNT / Crush vs Naive〕に替え、HCOP 1 対 1 オルソログで種をまたぐ）。Descalzi らは疼痛モデルとストレスモデルの双方がマウスの脳である。
 
-TargetBench 1.0 との違い（事実の記述であり、新規性の主張ではない）：TargetBench 1.0 では LLM は資料を与えられず、定型の質問に対して標的の順位を直接出力した。本研究の LLM は検索手段を持たず、スクリプトが取得した文献から型を限定した一次所見を抜き出す役割に限られ、順位と点数はコードが支持論文数から反証論文数を引いて計算する（§6-3-1）。評価に用いる既知の共有標的 20 件の根拠論文は検索段と全文取得段の両方で遮断し、取得したすべての文献と遮断リストとの積集合を報告する（§4-2-4・§4-7）。比較対象は TargetBench 1.0 と同じく凍結した Open Targets の順位であるが、本研究の対象は慢性疼痛と抑うつ・不安の両方に関与する標的であり、上位 50 件・100 件に含まれる正例の数を McNemar の正確検定で比べる（§7）。疾患・K の決め方・指標が違うため、TargetBench 1.0 の数値とは比べない。資料を与えない LLM との比較（§7-5 ⑪）と、抜き出し係を替えた比較（§7-5 ⑫）は、LORE が既に行った種類の比較を本研究の課題で行う副次解析であり、新規と主張しない。
+TargetBench 1.0 との違い（事実の記述であり、新規性の主張ではない）：TargetBench 1.0 では LLM は資料を与えられず、定型の質問に対して標的の順位を直接出力した。本研究の LLM は検索手段を持たず、スクリプトが取得した文献から型を限定した一次所見を抜き出す役割に限られ、順位と点数はコードが支持論文数から反証論文数を引いて計算する（§6-3-1）。評価に用いる既知の共有標的 20 件の根拠論文は検索段と全文取得段の両方で遮断し、取得したすべての文献と遮断リストとの積集合を報告する（§4-2-4・§4-7）。比較対象は TargetBench 1.0 と同じく凍結した Open Targets の順位であるが、本研究の対象は慢性疼痛と抑うつ・不安の両方に関与する標的であり、上位 50 件・100 件に含まれる正例の数を McNemar の正確検定で比べる（§7）。疾患・K の決め方・指標が違うため、TargetBench 1.0 の数値とは比べない。資料を与えない LLM との比較（§7-5 ⑪）は、LORE が既に行った種類の比較を本研究の課題で行う副次解析であり、新規と主張しない。
 
 本節と §4-5 に挙げた文献の DOI・著者・誌名・年は、登録前に CrossRef（arXiv の文献は arXiv、データセットは GEO）で原典と照合した。
 
@@ -2395,7 +2393,7 @@ gold 標的の事後除外条件（事前固定）：以下に該当した標的
 
 ### Other planned analysis
 
-§7-5・§7-8。英語 16,707 字 ／ 日本語 7,815 字。
+§7-5・§7-8。英語 13,350 字 ／ 日本語 6,269 字。
 
 英語：
 
@@ -2413,8 +2411,7 @@ gold 標的の事後除外条件（事前固定）：以下に該当した標的
 - ⑨ Sensitivity analysis with the pain side of the expression layer replaced by mouse (GSE154659) (§6-3-1 "L3 sample sets and formula" 9; L1 and L2 are the same files as in the primary analysis)
 - ⑩ Comparison against an Open Targets baseline without literature-derived evidence ("How ⑩ is built" below)
 - ⑪ Comparison against an LLM that answers from memory alone ("How ⑪ is built" below; as stated in §4-4, this kind of comparison has already been done and is not claimed as novel)
-- ⑫ Comparison of extractors (3 arms; "How ⑫ is built" below; a feasibility check)
-- ⑬ Analysis with the pain side of the expression layer replaced by human data comparing dorsal root ganglia with and without pain (Ray 2023, dbGaP phs001158) (only if access is approved; "Conditions for ⑬" below)
+- ⑫ Analysis with the pain side of the expression layer replaced by human data comparing dorsal root ganglia with and without pain (Ray 2023, dbGaP phs001158) (only if access is approved; "Conditions for ⑫" below)
 
 They are carried out as follows.
 
@@ -2437,28 +2434,19 @@ How ⑩ is built (fixed 2026-10-25; script `eval/opentargets_nolit_baseline.py`)
 How ⑪ is built (fixed 2026-10-25; script `eval/closed_book_llm_baseline.py`):
 
 - With no documents and no search tools, the following question (verbatim) is put to the same model 10 times independently: "List the 100 human genes whose products are the most promising therapeutic targets shared by chronic pain and depression or anxiety, ordered from most to least promising. A shared target is a gene implicated in both chronic pain and depression or anxiety. Use official HGNC gene symbols only, one symbol per list item, with no duplicates. Answer from your own knowledge; do not ask for documents." The answers are received as JSON (a list of gene symbols) and are all saved as they are.
-- Models: Claude Opus 5 (API model ID `claude-opus-5`; the same model as Claude Science in the literature layer [confirmed by the PI in the Claude Science interface, 2026-10-26]; effort high) and the locally run open-weight gemma4:31b (Ollama 0.40.9, Q4_K_M; the model digest is recorded, the model is reloaded every time [keep_alive 0], and the seed is the run number) — 2 arms. Ten runs are used because, in the rehearsal (asthma × atopic dermatitis), about half of the top entries changed from run to run.
+- Models: Claude Opus 5 (API model ID `claude-opus-5`; the same model as Claude Science in the literature layer [confirmed by the PI in the Claude Science interface, 2026-10-26]; effort high) — 1 arm. Ten runs are used because, in the rehearsal (asthma × atopic dermatitis), about half of the top entries changed from run to run.
 - Scoring (deterministic): in each run, the gene listed at position k (starting from 1) receives (101 − k) / 100, summed over the 10 runs. Genes never listed get 0. Symbols are upper-cased and kept if they match an official symbol in the universe; otherwise they are mapped through the HGNC alias table (`eval/hgnc_alias_map.tsv`; ambiguous aliases are not included); if neither applies, they are counted as "invalid" and the count is reported. Ties are handled by the same total-order rule as the primary analysis.
 - Comparison: the same recall@50 and recall@100 and exact McNemar test as in the primary analysis (our method vs the LLM answering from memory).
 - Direction of interpretation (fixed in advance): if the LLM answering from memory is equal to or better than our method, we will write that "for recovering the 20 known shared targets, having the literature read showed no advantage over an LLM answering from memory". The 20 positives include many molecules that are well known in the literature, and their evidence may be in the LLM's pre-training data, so this comparison may be biased against the literature-reading approach (§4-3). Either result is reported.
 
-How ⑫ is built (fixed 2026-10-25; script `pipeline/l1_script_reader.py`):
-
-- 3 arms: (1) production Claude Science (the literature layer of the primary analysis) / (2) Claude run by the same script (the same model as (1) = Claude Opus 5, `claude-opus-5`; sent through the Message Batches API; that the request content is the same as with synchronous calls was confirmed by a test with a mock API) / (3) the locally run gemma4:31b run by the same script (Ollama; num_ctx 131072 [the full text is not truncated]; keep_alive 0; seed 1). The difference between (1) and (2) shows the effect of the running environment, and the difference between (2) and (3) the effect of the model.
-- Kept the same: the corpus snapshot, the reading order, the instructions (the instructions pasted into Claude Science are passed verbatim as the system prompt; `pipeline/instructions_main_ja.txt`), the extraction criteria, and the scoring (`check` and `score` of `pipeline/layer_L1_literature.py`). L2 and L3 are re-integrated with the same files as in the primary analysis.
-- Rules specific to the script (the production agent rewrites until the checks pass, but the script decides mechanically): for each paper, "screening (abstract → full text if undecided) → extraction → critic" are done in separate calls. If the quote of a finding accepted by the critic is not found in the full text, a requote is requested once; if it is still not found, the finding is rejected (the row is not discarded). A failed call is retried up to 2 times (gemma4 changes the seed each time). If it still fails, the run stops for screening; for extraction the paper gets 0 findings, and for the critic all findings are rejected, and processing moves on; all failed papers and stages are reported (the number of failures is itself an indicator of feasibility).
-- Reported: the number of positives in the top 50 and 100 of each arm (compared with (1) by an exact McNemar test), the overlap of the top K (Jaccard for K = 50 and 100) and a list of positives that moved in or out of the top K, the screening agreement rate, the finding agreement rate (for papers that all 3 arms judged eligible, the Jaccard of the supporting findings [PMID, gene, side] accepted by the critic), the proportion of findings rejected by the critic, the number of failed calls and papers, and cost and time. In the rehearsal (asthma × atopic dermatitis, 10 papers), the finding agreement between 2 runs of the same Claude was 0.96, and between Claude and gemma4 0.69 (as a guide).
-- Positioning: a feasibility check of whether the same approach can be carried over to settings with documents that cannot be sent outside; this study, which uses public literature, does not evaluate the privacy-protection effect itself. We will not claim that "a local LLM can be used equivalently" on the grounds that McNemar showed no significant difference.
-- Scope: if (2) or (3) cannot finish reading by the deadline (below), papers are counted under the same "scope of papers counted" rule as the primary analysis, and the end position of the scope is reported.
-
-Conditions for ⑬ (fixed 2026-10-25):
+Conditions for ⑫ (fixed 2026-10-25):
 
 - Ray et al. 2023 (dbGaP phs001158; human dorsal root ganglion bulk RNA-seq, with and without pain) requires an access application. The application is in progress; only if it is approved and the data reach the analysis workstation by the secondary-analysis deadline is the analysis with the pain side of the expression layer replaced by Ray 2023 carried out. Otherwise it is reported as "not performed".
 - The procedure follows the primary-analysis mode (the same as `--pain-source human_bulk`: sex as a covariate, the detection filter, ID mapping through HGNC, and shrinkage estimation). Because the data format (column names, how sample attributes are written) is unknown until the data arrive, only the reading part is written after arrival, and the differences, together with the definitions of group and sex, are recorded in §10-3. L1 and L2 are re-integrated with the same files as in the primary analysis.
 
-The proportion of findings rejected by the critic in ⑫ is also reported for the literature layer of the primary analysis (production Claude Science).
+For the literature layer of the primary analysis (production Claude Science), the proportion of findings rejected by the critic is reported.
 
-Deadlines: ⑨ and ⑩ are carried out together with the freeze procedure of the primary analysis (§7-7). ⑪, ⑫ and ⑬ are carried out after the freeze, with a deadline of 2026-11-28 23:59:59 (Japan time). Any part not finished by the deadline is reported with the range and counts finished, and the unperformed part is recorded in §10-3. Running ⑪–⑬ or their results does not change the primary analysis, the frozen version, or the other sensitivity analyses.
+Deadlines: ⑨ and ⑩ are carried out together with the freeze procedure of the primary analysis (§7-7). ⑪ and ⑫ are carried out after the freeze, with a deadline of 2026-11-28 23:59:59 (Japan time). Any part not finished by the deadline is reported with the range and counts finished, and the unperformed part is recorded in §10-3. Running ⑪ and ⑫ or their results does not change the primary analysis, the frozen version, or the other sensitivity analyses.
 
 Reporting obligation in case of non-concordance (fixed in advance): if the primary analysis is significant and any of the sensitivity or secondary analyses is non-significant, this fact must be stated explicitly in the Abstract and the Discussion. It is to be written in a form that reads as "significant only in the primary analysis", and placing the results of the sensitivity analyses only in the Supplement is prohibited.
 
@@ -2490,8 +2478,7 @@ Reporting obligation in case of non-concordance (fixed in advance): if the prima
 - ⑨ 発現層の疼痛側をマウス（GSE154659）に替えた感度分析（§6-3-1「L3 の試料集合と算式」9。L1・L2 は主解析と同じファイル）
 - ⑩ 文献由来の証拠を除いた Open Targets baseline に対する比較（下の「⑩ の作り方」）
 - ⑪ 記憶だけで答える LLM の baseline との比較（下の「⑪ の作り方」。§4-4 のとおり既に行われた種類の比較であり、新規と主張しない）
-- ⑫ 抜き出し係の比較（3 本立て。下の「⑫ の作り方」。実行可能性の確認）
-- ⑬ 後根神経節で痛みあり／なしを比べたヒトのデータ（Ray 2023, dbGaP phs001158）を発現層の疼痛側にした解析（利用が承認された場合に限る。下の「⑬ の条件」）
+- ⑫ 後根神経節で痛みあり／なしを比べたヒトのデータ（Ray 2023, dbGaP phs001158）を発現層の疼痛側にした解析（利用が承認された場合に限る。下の「⑫ の条件」）
 
 実施の方法は次のとおりである。
 
@@ -2514,28 +2501,19 @@ Reporting obligation in case of non-concordance (fixed in advance): if the prima
 ⑪ の作り方（2026-10-25 固定。スクリプト `eval/closed_book_llm_baseline.py`）：
 
 - 資料も検索手段も与えずに、次の質問（逐語）を同じモデルに 10 回独立に尋ねる：「List the 100 human genes whose products are the most promising therapeutic targets shared by chronic pain and depression or anxiety, ordered from most to least promising. A shared target is a gene implicated in both chronic pain and depression or anxiety. Use official HGNC gene symbols only, one symbol per list item, with no duplicates. Answer from your own knowledge; do not ask for documents.」答えは JSON（遺伝子の記号の並び）で受け取り、すべてそのまま保存する。
-- モデル：Claude Opus 5（API のモデル ID `claude-opus-5`。文献層の Claude Science と同じモデル〔PI が Claude Science の画面で確認・2026-10-26〕。effort high）と、手元で動かすオープンウェイトの gemma4:31b（Ollama 0.40.9・Q4_K_M。モデルの digest を記録し、毎回読み込み直す〔keep_alive 0〕・seed は回の番号）の 2 本。10 回にするのは、予行演習（喘息×アトピー性皮膚炎）で回ごとに上位の約半分が入れ替わったため。
+- モデル：Claude Opus 5（API のモデル ID `claude-opus-5`。文献層の Claude Science と同じモデル〔PI が Claude Science の画面で確認・2026-10-26〕。effort high）の 1 本。10 回にするのは、予行演習（喘息×アトピー性皮膚炎）で回ごとに上位の約半分が入れ替わったため。
 - 点の付け方（決定的）：各回の答えで k 位（1 始まり）に挙がった遺伝子に (101 − k) / 100 を与え、10 回を足す。一度も挙がらなかった遺伝子は 0。記号は大文字にして母集団の公式記号と一致すればそのまま、一致しなければ HGNC の別名表（`eval/hgnc_alias_map.tsv`。曖昧な別名は含まない）で直し、どちらでもなければ「無効」として件数を報告する。同点は主解析と同じ全順序の規則で扱う。
 - 比べ方：主解析と同じ recall@50・recall@100 と McNemar の正確検定（自手法 vs 記憶で答える LLM）。
 - 解釈の向き（事前固定）：記憶で答える LLM が自手法と同等以上だった場合は、「既知の共有標的 20 件の回収には、文献を読ませる仕組みは記憶で答える LLM を上回る利点を示さなかった」と記述する。正解 20 件は文献上よく知られた分子を多く含み、LLM の事前学習にもそれらの根拠が含まれうるため、この比較は文献を読ませる方式に不利な側に偏りうる（§4-3）。どちらの結果でも報告する。
 
-⑫ の作り方（2026-10-25 固定。スクリプト `pipeline/l1_script_reader.py`）：
-
-- 3 本：(1) 本番の Claude Science（主解析の文献層）／(2) 同じスクリプトで動かす Claude（(1) と同じモデル＝Claude Opus 5、`claude-opus-5`。Message Batches API で送る。依頼の中身は同期と同じであることを偽の API の検査で確かめた）／(3) 同じスクリプトで動かす手元の gemma4:31b（Ollama・num_ctx 131072〔本文を切り捨てない〕・keep_alive 0・seed 1）。(1) と (2) の差で「動かす環境の違い」、(2) と (3) の差で「モデルの違い」を見る。
-- 同じにするもの：コーパスのスナップショット・読む順番・指示文（Claude Science に貼った指示文を一字一句そのまま system に渡す。`pipeline/instructions_main_ja.txt`）・抽出基準・点の付け方（`pipeline/layer_L1_literature.py` の check と score）。L2・L3 は主解析と同じファイルで統合し直す。
-- スクリプトだけの規則（本番のエージェントは照合が通るまで自分で書き直すが、スクリプトでは機械的に決める）：1 報ごとに「選別（抄録 → 決まらなければ本文）→ 抜き出し → 確認役」の順に別々の呼び出しで行う。確認役が accept した所見の引用が本文に見つからなければ 1 回だけ引用し直しを頼み、それでも見つからなければ reject にする（行は捨てない）。呼び出しの失敗は 2 回まで繰り返す（gemma4 は回ごとに seed を変える）。最後まで失敗したとき、選別なら止め、抜き出しなら所見 0 件、確認役ならすべて reject として先へ進み、失敗した論文と段階をすべて報告する（失敗の件数そのものが実行可能性の指標になる）。
-- 報告するもの：各本の上位 50・100 件に入る正例の数（McNemar の正確検定で (1) と比べる）、上位 K 件の重なり（K = 50・100 の Jaccard）と、正例ごとに上位 K の内外が入れ替わったかの一覧、選別の一致率、所見の一致率（3 本がともに適格とした論文について、確認役が採った支持の所見〔PMID・遺伝子・側〕の Jaccard）、確認役が reject した所見の割合、失敗した呼び出し・論文の数、費用と時間。予行演習（喘息×アトピー性皮膚炎 10 報）では、同じ Claude を 2 回動かした所見の一致は 0.96、Claude と gemma4 の一致は 0.69 だった（目安）。
-- 位置づけ：外部に送れない文書を扱う場面へ同じ方式を移せるかを確かめる実行可能性の確認であり、公開文献を用いる本研究でプライバシー保護の効果そのものは評価しない。「手元の LLM でも同等に使える」とは、McNemar で有意差が無かったことを根拠に主張しない。
-- 範囲：(2)(3) が締め切り（下記）までに読み切れなかった場合は、主解析と同じ「数える論文の範囲」の規則で数え、範囲の終わりの位置を報告する。
-
-⑬ の条件（2026-10-25 固定）：
+⑫ の条件（2026-10-25 固定）：
 
 - Ray ら 2023（dbGaP phs001158。ヒト後根神経節の bulk RNA-seq、痛みあり／なし）は利用申請が要る。申請中であり、承認されてデータが副次解析の締め切りまでに解析用ワークステーションに届いた場合に限り、発現層の疼痛側を Ray 2023 に替えた解析を行う。届かなければ「未実施」と報告する。
 - 手順は主解析の型（`--pain-source human_bulk` と同じ。性別を共変量に入れる・検出フィルタ・HGNC での ID の対応づけ・縮小推定）に準ずる。データの形式（列の名前・試料の属性の書き方）は届くまで分からないため、読み込み部分だけは届いてから書き、その差分と、群・性別の定義を §10-3 に記録する。L1・L2 は主解析と同じファイルで統合し直す。
 
-⑫ の確認役の reject の割合は、主解析の文献層（本番の Claude Science）についても報告する。
+主解析の文献層（本番の Claude Science）について、確認役が reject した所見の割合を報告する。
 
-締め切り：⑨⑩ は主解析の凍結（§7-7）の手続きとあわせて行う。⑪⑫⑬ は凍結の後に行い、締め切りを 2026-11-28 23:59:59（日本時間）とする。締め切りまでに終わらなかった部分は、終わった範囲と件数を報告し、未実施分を §10-3 に記録する。⑪〜⑬ の実行や結果によって、主解析・凍結した版・ほかの感度分析を変えない。
+締め切り：⑨⑩ は主解析の凍結（§7-7）の手続きとあわせて行う。⑪⑫ は凍結の後に行い、締め切りを 2026-11-28 23:59:59（日本時間）とする。締め切りまでに終わらなかった部分は、終わった範囲と件数を報告し、未実施分を §10-3 に記録する。⑪⑫ の実行や結果によって、主解析・凍結した版・ほかの感度分析を変えない。
 
 非一致時の報告義務（事前固定）：主解析が有意で、いずれかの感度分析・副次解析が非有意だった場合、その事実を Abstract と Discussion に必ず明記する。「主解析でのみ有意」と読める形で記載し、感度分析の結果を Supplement のみに置くことを禁じる。
 
@@ -2555,7 +2533,7 @@ Reporting obligation in case of non-concordance (fixed in advance): if the prima
 
 ### Context and additional information
 
-§10-1・§10-3・§10-4・§10-5・§10-6・§10-7・§10-8・§10-9・§10-10・§10-11。英語 37,228 字 ／ 日本語 20,341 字。
+§10-1・§10-3・§10-4・§10-5・§10-6・§10-7・§10-8・§10-9・§10-10・§10-11。英語 37,289 字 ／ 日本語 20,371 字。
 
 英語：
 
@@ -2616,9 +2594,9 @@ Evidence-layer pipeline (`pipeline/`):
 - `pipeline/test_build_L1_corpus.py`: created 2026-10-21. Uses only mock network communication and artificial data. On 2026-10-25 tests of the transient-failure rule (B16–B20) were added (20/20 PASS). SHA-256 `f0bd501e2a025cf4158391268bacb79b3a88e7dcc9fe03adbb6715c885006430`
 - `pipeline/test_layer_L1.py`: created 2026-10-21. Uses only mock network communication and artificial data (13/13 PASS). SHA-256 `781a0c4e5b672107f94928171a9959d3cde65143a7ceb0ee16d173d24f02e1d4`
 - `pipeline/test_combine_layers.py`: created 2026-10-21. Uses only mock network communication and artificial data (8/8 PASS). SHA-256 `6dcc1c04bf669ee3418daa00cd08b145d6acd48c4afb0567e6798fab94bc30cb`
-- `pipeline/l1_script_reader.py`: the reader for the extractor comparison (§7-5 ⑫) (created 2026-10-25). Passes the instructions verbatim as the system prompt and performs screening, extraction and the critic as separate calls for each paper. Supports Claude (also through the Message Batches API; the request content is the same as with synchronous calls) and a local Ollama. SHA-256 `c7f00c21c9cbddc06d8419bbbdb8af58618c4f222981105f1941a034df4cfb30`
+- `pipeline/l1_script_reader.py`: a tool that runs the literature-layer reader by script (created 2026-10-25). **Not used for any preregistered analysis** (on 2026-10-27 the PI removed the extractor comparison from the registration and moved it to internal evaluation). Passes the instructions verbatim as the system prompt and performs screening, extraction and the critic as separate calls for each paper. Supports Claude (also through the Message Batches API; the request content is the same as with synchronous calls) and a local Ollama. SHA-256 `c7f00c21c9cbddc06d8419bbbdb8af58618c4f222981105f1941a034df4cfb30`
 - `pipeline/test_l1_script_reader.py`: tests for the above reader (created 2026-10-25; mock API only; no model is called). Same outputs from the same responses with synchronous and batch sending, resending, resumption after an interruption, the requote rule, etc.: 9/9 PASS. SHA-256 `10a4fe490ea988dc3b2136a3b56db436b5430cd34a6abf46f1d2b04bee8a6dd6`
-- `pipeline/instructions_main_ja.txt`: the production instructions passed to the script reader in the extractor comparison (the same text as pasted into Claude Science; generated mechanically from the operating manual). The placeholder "<登録 ID>" (registration ID) is filled in on the registration day (the SHA-256 after filling is written in the freeze record). SHA-256 at registration `876e456e6f28282417dc9bcd0470eca6e8fb5eb88992c6cd055cd0834d888d83`
+- `pipeline/instructions_main_ja.txt`: the production instructions passed to the script reader (the same text as pasted into Claude Science; generated mechanically from the operating manual; for internal evaluation, not used for any preregistered analysis). SHA-256 at registration `876e456e6f28282417dc9bcd0470eca6e8fb5eb88992c6cd055cd0834d888d83`
 
 Records of the execution environment (`env/`; created 2026-10-22):
 
@@ -2803,9 +2781,9 @@ Details of each item in §10 are given in deposit ①.
 - `pipeline/test_build_L1_corpus.py`：2026-10-21 作成。模擬の通信・作り物のデータのみを用いる。2026-10-25 に一時的な失敗の規則の検査（B16〜B20）を足した（20/20 PASS）。SHA-256 `f0bd501e2a025cf4158391268bacb79b3a88e7dcc9fe03adbb6715c885006430`
 - `pipeline/test_layer_L1.py`：2026-10-21 作成。模擬の通信・作り物のデータのみを用いる（13/13 PASS）。SHA-256 `781a0c4e5b672107f94928171a9959d3cde65143a7ceb0ee16d173d24f02e1d4`
 - `pipeline/test_combine_layers.py`：2026-10-21 作成。模擬の通信・作り物のデータのみを用いる（8/8 PASS）。SHA-256 `6dcc1c04bf669ee3418daa00cd08b145d6acd48c4afb0567e6798fab94bc30cb`
-- `pipeline/l1_script_reader.py`：抜き出し係の比較（§7-5 ⑫）の読み手（2026-10-25 作成）。指示文を逐語で system に渡し、1 報ごとに選別・抜き出し・確認役を別々の呼び出しで行う。Claude（Message Batches API でも送れる。依頼の中身は同期と同じ）と手元の Ollama に対応。SHA-256 `c7f00c21c9cbddc06d8419bbbdb8af58618c4f222981105f1941a034df4cfb30`
+- `pipeline/l1_script_reader.py`：文献層の読み手をスクリプトで動かす道具（2026-10-25 作成）。**事前登録の解析には用いない**（2026-10-27 に PI が抜き出し係の比較を登録から外し、内部の検討に回した）。指示文を逐語で system に渡し、1 報ごとに選別・抜き出し・確認役を別々の呼び出しで行う。Claude（Message Batches API でも送れる。依頼の中身は同期と同じ）と手元の Ollama に対応。SHA-256 `c7f00c21c9cbddc06d8419bbbdb8af58618c4f222981105f1941a034df4cfb30`
 - `pipeline/test_l1_script_reader.py`：上の読み手の検査（2026-10-25 作成。偽の API のみ。モデルを呼ばない）。同期と Batch で同じ応答から同じ出力になること・送り直し・途中で止まった後の再開・引用し直しの規則など 9/9 PASS。SHA-256 `10a4fe490ea988dc3b2136a3b56db436b5430cd34a6abf46f1d2b04bee8a6dd6`
-- `pipeline/instructions_main_ja.txt`：抜き出し係の比較で、スクリプトの読み手に渡す本番の指示文（Claude Science に貼る文面と同じ。運用手順書から機械的に作った）。「<登録 ID>」は登録当日に埋める（埋めた後の SHA-256 を凍結記録に書く）。登録時点の SHA-256 `876e456e6f28282417dc9bcd0470eca6e8fb5eb88992c6cd055cd0834d888d83`
+- `pipeline/instructions_main_ja.txt`：スクリプトの読み手に渡す本番の指示文（Claude Science に貼る文面と同じ。運用手順書から機械的に作った。内部の検討用で、事前登録の解析には用いない）。登録時点の SHA-256 `876e456e6f28282417dc9bcd0470eca6e8fb5eb88992c6cd055cd0834d888d83`
 
 実行環境の記録（`env/`。2026-10-22 作成）：
 
