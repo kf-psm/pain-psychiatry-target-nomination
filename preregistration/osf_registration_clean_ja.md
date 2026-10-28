@@ -1189,13 +1189,13 @@ baseline 凍結時に、確認のため合成スコア上位 15 行を表示し�
 - `pipeline/test_l1_script_reader.py`：上の読み手の検査（2026-10-25 作成。偽の API のみ。モデルを呼ばない）。同期と Batch で同じ応答から同じ出力になること・送り直し・途中で止まった後の再開・引用し直しの規則など 9/9 PASS。SHA-256 `10a4fe490ea988dc3b2136a3b56db436b5430cd34a6abf46f1d2b04bee8a6dd6`
 - `pipeline/instructions_main_ja.txt`：スクリプトの読み手に渡す本番の指示文（Claude Science に貼る文面と同じ。運用手順書から機械的に作った。内部の検討用で、事前登録の解析には用いない）。登録時点の SHA-256 `876e456e6f28282417dc9bcd0470eca6e8fb5eb88992c6cd055cd0834d888d83`
 
-実行環境の記録（`env/`。2026-10-22 作成。2026-10-28、Claude Science を 0.1.71 に更新したのに合わせて `runtime_versions.txt` と `conda_scvi_explicit.txt` を作り直した）：
+実行環境の記録（`env/`。2026-10-22 作成。2026-10-28、Claude Science を 0.1.71 に更新したのに合わせて `runtime_versions.txt` と `conda_scvi_explicit.txt` を作り直した。同じ日に、証明書の発行元（emSign／eMudhra）の鍵の漏洩への対応として `scvi` 環境の pip（26.2.1→26.2.2）・ca-certificates（2026.7.22→2026.10.23）・certifi（2026.7.22→2026.10.23）だけを更新し、`conda_scvi_explicit.txt`・`conda_scvi.yml`・`pip_freeze_scvi.txt` を作り直した。ほかのパッケージは変えていない）：
 
-- `env/conda_scvi_explicit.txt`：SHA-256 `ee3ceca42ecd82eef23aa9e8098334f2e6db9c618904422091b672cfd41e36ee`
-- `env/pip_freeze_scvi.txt`：SHA-256 `f74976a5acc10f34cef5acf54208b72ddd1dc36b6efe653328f1922d70533c5a`
+- `env/conda_scvi_explicit.txt`：SHA-256 `600a038fcdcb616267584f37ef4b23c8680727f25235a923595f18b6e972e46c`
+- `env/pip_freeze_scvi.txt`：SHA-256 `9c6892c74143a58ab01305416cf68248158ae0b46f1508dfdeae0ab2578b812f`
 - `env/R_packages.csv`：SHA-256 `2225bb668289fdfc0d81f091bdd66d820949a17e7f8db007391a5da00a6984de`
 - `env/runtime_versions.txt`：SHA-256 `7ab4230ca64edeb490c40dab7909ce9fc68174e2316af8050fe2c13588cf7dc9`
-- `env/conda_scvi.yml`：SHA-256 `92d66faa3bdf1e53faf4b155c8e78044a3647f25777eac0df9acfe406e2c9a75`
+- `env/conda_scvi.yml`：SHA-256 `e69d8a3cd26e332bfc06e79e94171e666eb751a178061f25ad1e74d23dba8b56`
 - `env/R_sessionInfo.txt`：SHA-256 `fe5296581e045fc24fd54801dc25dfea8cd9c8c07561f04edb8854a96453b989`
 - `env/` にはほかに `README.md` を置く。
 

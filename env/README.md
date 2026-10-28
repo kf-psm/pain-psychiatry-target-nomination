@@ -21,3 +21,10 @@ Claude Science は凍結期間中、自動更新を止めて起動する（`clau
   1. 先頭の `# created-by: conda 26.3.2` → `26.9.4`：base 環境の conda を 10-27 に更新したため（`conda update -n base pip certifi ca-certificates`）。解析は `scvi` 環境で行うので影響しない。
   2. `setuptools-84.0.0` の行が消えた：08-11 の環境作成時に conda が入れた setuptools 84.0.0 は、直後に pip が 78.1.0 で上書きしており、実際に入っているのは 78.1.0（`pip_freeze_scvi.txt` に記録済み）。conda の台帳に残っていた古い記録が、10-22 の記録コマンドの実行中（`conda-meta` の最終変更 2026-10-22 00:55:27 UTC）に整理されたとみられる。新しい一覧のほうが実態に合う。
 - 登録文 §10-1 の SHA-256（この 2 ファイル）を更新した。登録から凍結までは `claude-science serve --no-browser --detached --no-auto-update` で版を固定する。
+
+### 同日（2）：`scvi` 環境の証明書まわりの 3 パッケージを更新（登録前・計画の修正）
+
+- **更新したもの（この 3 つだけ）**：pip 26.2.1→**26.2.2**・ca-certificates 2026.7.22→**2026.10.23**（どちらも conda・`--no-deps`）、certifi 2026.7.22→**2026.10.23**（pip・`--no-deps`）。emSign／eMudhra の鍵の漏洩への対応（vault の脆弱性対策ノート §4-11）。確認：pip の内蔵の束・certifi・ssl が読む束のいずれにも `emSign ECC Root CA - G3` が無い（3 つとも OK）。`pip check` は矛盾なし。
+- **`--no-deps` にした理由**：手順どおりの `conda update pip certifi ca-certificates` は、上の setuptools の古い記録が消えたために **setuptools 84.2.1 を新しく入れる**計画を出した。torch 2.11.0 は `setuptools<82` を要求するので、入れると矛盾する。依存を追わずに名指しのものだけを入れ替え、setuptools（78.1.0）・openssl（3.6.3）・Python（3.11.15）は変えていない。
+- **作り直した記録**：`conda_scvi_explicit.txt`・`conda_scvi.yml`・`pip_freeze_scvi.txt`（差分は上の 3 パッケージの行だけ）。`runtime_versions.txt` は記録時刻のほかに変わりが無いので作り直していない。R の記録 2 つは同一。
+- **更新と無関係と確かめたこと**：`import pip` の後に `import setuptools` すると `_distutils_hack` の AssertionError になるが、更新前の pip 26.2.1 を環境を変えずに読み込んでも同じだった（元からの挙動）。解析のコードは pip を読み込まない。torch・scanpy・scvi-tools・anndata は普通に読み込める。
