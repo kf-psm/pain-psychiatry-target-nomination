@@ -1189,12 +1189,12 @@ baseline 凍結時に、確認のため合成スコア上位 15 行を表示し�
 - `pipeline/test_l1_script_reader.py`：上の読み手の検査（2026-10-25 作成。偽の API のみ。モデルを呼ばない）。同期と Batch で同じ応答から同じ出力になること・送り直し・途中で止まった後の再開・引用し直しの規則など 9/9 PASS。SHA-256 `10a4fe490ea988dc3b2136a3b56db436b5430cd34a6abf46f1d2b04bee8a6dd6`
 - `pipeline/instructions_main_ja.txt`：スクリプトの読み手に渡す本番の指示文（Claude Science に貼る文面と同じ。運用手順書から機械的に作った。内部の検討用で、事前登録の解析には用いない）。登録時点の SHA-256 `876e456e6f28282417dc9bcd0470eca6e8fb5eb88992c6cd055cd0834d888d83`
 
-実行環境の記録（`env/`。2026-10-22 作成）：
+実行環境の記録（`env/`。2026-10-22 作成。2026-10-28、Claude Science を 0.1.71 に更新したのに合わせて `runtime_versions.txt` と `conda_scvi_explicit.txt` を作り直した）：
 
-- `env/conda_scvi_explicit.txt`：SHA-256 `661e1e4cfb6f29af39a8f8c838e2f65f405fb41676e50d3083003ceecaf4f755`
+- `env/conda_scvi_explicit.txt`：SHA-256 `ee3ceca42ecd82eef23aa9e8098334f2e6db9c618904422091b672cfd41e36ee`
 - `env/pip_freeze_scvi.txt`：SHA-256 `f74976a5acc10f34cef5acf54208b72ddd1dc36b6efe653328f1922d70533c5a`
 - `env/R_packages.csv`：SHA-256 `2225bb668289fdfc0d81f091bdd66d820949a17e7f8db007391a5da00a6984de`
-- `env/runtime_versions.txt`：SHA-256 `f4427ed1bd10f187f5587e0861cea70a14429e8f691aa6720fd3b60c2a88a182`
+- `env/runtime_versions.txt`：SHA-256 `7ab4230ca64edeb490c40dab7909ce9fc68174e2316af8050fe2c13588cf7dc9`
 - `env/conda_scvi.yml`：SHA-256 `92d66faa3bdf1e53faf4b155c8e78044a3647f25777eac0df9acfe406e2c9a75`
 - `env/R_sessionInfo.txt`：SHA-256 `fe5296581e045fc24fd54801dc25dfea8cd9c8c07561f04edb8854a96453b989`
 - `env/` にはほかに `README.md` を置く。

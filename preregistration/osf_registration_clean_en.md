@@ -1177,12 +1177,12 @@ Evidence-layer pipeline (`pipeline/`):
 - `pipeline/test_l1_script_reader.py`: tests for the above reader (created 2026-10-25; mock API only; no model is called). Same outputs from the same responses with synchronous and batch sending, resending, resumption after an interruption, the requote rule, etc.: 9/9 PASS. SHA-256 `10a4fe490ea988dc3b2136a3b56db436b5430cd34a6abf46f1d2b04bee8a6dd6`
 - `pipeline/instructions_main_ja.txt`: the production instructions passed to the script reader (the same text as pasted into Claude Science; generated mechanically from the operating manual; for internal evaluation, not used for any preregistered analysis). SHA-256 at registration `876e456e6f28282417dc9bcd0470eca6e8fb5eb88992c6cd055cd0834d888d83`
 
-Records of the execution environment (`env/`; created 2026-10-22):
+Records of the execution environment (`env/`; created 2026-10-22; on 2026-10-28, `runtime_versions.txt` and `conda_scvi_explicit.txt` were regenerated after Claude Science was updated to 0.1.71):
 
-- `env/conda_scvi_explicit.txt`: SHA-256 `661e1e4cfb6f29af39a8f8c838e2f65f405fb41676e50d3083003ceecaf4f755`
+- `env/conda_scvi_explicit.txt`: SHA-256 `ee3ceca42ecd82eef23aa9e8098334f2e6db9c618904422091b672cfd41e36ee`
 - `env/pip_freeze_scvi.txt`: SHA-256 `f74976a5acc10f34cef5acf54208b72ddd1dc36b6efe653328f1922d70533c5a`
 - `env/R_packages.csv`: SHA-256 `2225bb668289fdfc0d81f091bdd66d820949a17e7f8db007391a5da00a6984de`
-- `env/runtime_versions.txt`: SHA-256 `f4427ed1bd10f187f5587e0861cea70a14429e8f691aa6720fd3b60c2a88a182`
+- `env/runtime_versions.txt`: SHA-256 `7ab4230ca64edeb490c40dab7909ce9fc68174e2316af8050fe2c13588cf7dc9`
 - `env/conda_scvi.yml`: SHA-256 `92d66faa3bdf1e53faf4b155c8e78044a3647f25777eac0df9acfe406e2c9a75`
 - `env/R_sessionInfo.txt`: SHA-256 `fe5296581e045fc24fd54801dc25dfea8cd9c8c07561f04edb8854a96453b989`
 - `env/` also contains `README.md`.
