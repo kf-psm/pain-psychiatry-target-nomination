@@ -751,7 +751,7 @@ deny-list の 18 文献と gold の出典 14 件の関係（不整合ではな�
 
 ### Study design
 
-§4-1・§4-4・§4-5・§4-6・§4-7・§4-8。英語 26,348 字 ／ 日本語 11,806 字。
+§4-1・§4-4・§4-5・§4-6・§4-7・§4-8。英語 27,991 字 ／ 日本語 12,759 字。
 
 英語：
 
@@ -885,7 +885,7 @@ Reading of gold_set.csv at ⓪: because the audit script reads gold_set.csv to c
 
 The audit values from past trials (38 and 116) were both obtained under old conditions without exclusions applied and cannot be compared with the reported values of this registration. They are not treated as final values.
 
-Results of the run immediately before registration (⓪) (number of search terms, post-exclusion hit count [total across the 3 folders and breakdown], breakdown by class (a)/(b)/(c), SHA-256 of the output JSON, run date and time, result of the seal check ④): [to be filled in at the run immediately before registration]
+Results of the run immediately before registration (⓪) (number of search terms, post-exclusion hit count [total across the 3 folders and breakdown], breakdown by class (a)/(b)/(c), SHA-256 of the output JSON, run date and time, result of the seal check ④): number of search terms 131 (20 gold official symbols + 58 aliases + 53 deny-list identifiers); post-exclusion hit count 7 in total (① the pipeline-side repository 7 / ② the folder for the agent 0 / ③ the agent output folder 0); classification (a) 7 / (b) 0 / (c) 0 (the judge is the PI): 6 hits in the preliminary demo script `demo/scvi_demo.py` (declaration 1 in §9-5) and 1 hit in the description at the top of `pipeline/build_agent_view.py`, in which 1 gold symbol is written as an example of the format of the deny-list annotations; neither file is placed in the folder for the agent, and neither becomes an input, intermediate product, or prompt of the pipeline; SHA-256 of the output JSON: ① `f490f3376ad3e6f5956a92879a75a803739d048bf38d68db30ec3e1170e95215` ② `869c83597fac50653f47b5f959082170a0cec8b13e43a9b95936778a218c6b7a` ③ `dd2612ba4a8bc68c9c888a071953079106176c25632923b149513c08c60c5dbe` ④ `e663ea2601db464fd3e602b97ba788a6282dd61a0ed988fb35e0f5951f7ff1ec`; run date and time 2026-10-29T20:55:39+09:00 (④ 2026-10-29T20:55:40+09:00); seal check ④: 0 hits in the 4 files of the registration text (the Japanese and English clean copies and the 2 versions for entry into the registration form, in Japanese and English and in English only). Before the run, the 4 instructions pasted into Claude Science were copied to /home/fujimoto/claude-science-agent-out/_instructions/ and were included in ③. Mechanical checks ① and ② of literature-derived files (the corpus of the main analysis does not yet exist, so only the folder of the pilot run was checked): verify-corpus OK (all 80 entries carry the gate stamp; 0 deny-list publications), and the reconciliation of the retrieval records is clean.
 
 ### 4-8. Extraction criteria from the literature corpus
 
@@ -1047,7 +1047,7 @@ out/contamination_audit* の除外は、前の段階の監査結果（ヒット�
 
 過去に試行した監査の値（38 件・116 件）は、いずれも除外を適用していない旧条件での値であり、本登録の報告値とは比較できない。確定値として扱わない。
 
-登録直前の実行（⓪）の結果（検索語の語数、除外後ヒット件数〔3 つのフォルダの合計と内訳〕、分類 (a)/(b)/(c) の内訳、出力 JSON の SHA-256、実行日時、④の封印確認の結果）：〔登録直前の実行で記入〕
+登録直前の実行（⓪）の結果（検索語の語数、除外後ヒット件数〔3 つのフォルダの合計と内訳〕、分類 (a)/(b)/(c) の内訳、出力 JSON の SHA-256、実行日時、④の封印確認の結果）：検索語 131 語（gold 公式シンボル 20・別名 58・deny-list 識別子 53）。除外後ヒット件数は合計 7 件（① パイプライン側のリポジトリ 7／② エージェント用フォルダ 0／③ エージェントの出力フォルダ 0）。分類は (a) 7／(b) 0／(c) 0（判定は PI）：予備デモのスクリプト `demo/scvi_demo.py`（§9-5 の申告 1）に 6 件、`pipeline/build_agent_view.py` の冒頭の説明文に 1 件（deny-list の注記の書式の例として gold の記号が 1 つ書かれている）。どちらのファイルもエージェント用フォルダに置かれず、パイプラインの入力・中間生成物・指示文にもならない。出力 JSON の SHA-256：① `f490f3376ad3e6f5956a92879a75a803739d048bf38d68db30ec3e1170e95215` ② `869c83597fac50653f47b5f959082170a0cec8b13e43a9b95936778a218c6b7a` ③ `dd2612ba4a8bc68c9c888a071953079106176c25632923b149513c08c60c5dbe` ④ `e663ea2601db464fd3e602b97ba788a6282dd61a0ed988fb35e0f5951f7ff1ec`。実行日時 2026-10-29T20:55:39+09:00（④ は 2026-10-29T20:55:40+09:00）。④の封印確認：登録文の 4 ファイル（日本語版・英語版の清書と、日英併記・英語のみの貼り付け用 2 つ）でヒット 0 件。実行の前に、Claude Science に貼る指示文 4 つを /home/fujimoto/claude-science-agent-out/_instructions/ に写し、③ の対象に含めた。文献由来ファイルの機械的検査 ①② は、本番のコーパスがまだ無いので試走のフォルダで行い、verify-corpus OK（80 件すべてに検問所の証印・deny-list の論文 0 件）、取得記録の照合は clean。
 
 ### 4-8. 文献コーパスからの抽出基準（extraction criteria）
 
