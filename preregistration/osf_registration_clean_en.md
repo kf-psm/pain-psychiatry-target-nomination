@@ -23,19 +23,13 @@ English title:
 
 Cross-Tissue Mining of Shared Molecular Pathways and Cell-State Programs in Chronic Pain and Psychiatric Comorbidity: An Agentic, Benchmarked, Reproducible Target-Nomination Pipeline — Analysis Plan (public preregistration, v2; not peer-reviewed)
 
-Japanese title:
-
-慢性疼痛と精神疾患併存に共有される分子経路・細胞状態プログラムの組織横断マイニング
-— エージェント駆動・ベンチマーク付き・再現可能な創薬標的ノミネーション・パイプライン
-解析計画（公開事前登録 v2。査読は受けていない）
-
 - The main part of the title uses the wording of §1 of the application as accepted, without change.
 - The subtitle states "not peer-reviewed" explicitly, to prevent this registration from being misread as a Registered Report on the basis of OSF's "Registration" label or the word "preregistration".
 - The words "novel" / "first" are not used in the title (novelty is positioned in §4-4 "Relation to prior work").
 
 ## 2. Description / Abstract
 
-### 2-1. English
+### 2-1. Abstract
 
 Chronic pain frequently co-occurs with depression and anxiety, and a shared low-grade inflammatory / neuroimmune substrate has been repeatedly proposed. This project asks which molecular pathways and cell-state programs are shared across the two conditions, and which of those are druggable or repurposable.
 
@@ -51,11 +45,7 @@ Isolation is implemented, not merely declared: the pipeline filters both the sea
 
 This is a public preregistration. It has not undergone peer review and is not a Registered Report.
 
-### 2-2. Japanese abstract
-
-The Japanese abstract is given in the Japanese version of this registration; its content is identical to 2-1.
-
-### 2-3. Status of the blocking mechanism
+### 2-2. Status of the blocking mechanism
 
 The blocking mechanism and the retrieval manifest have been implemented (implementation was completed on 2026-10-09). The implementation consists of eval/denylist_filter.py (the blocking itself) and pipeline/retrieval_gate.py (the sole entry point to the evidence corpus). In testing, the blocking-mechanism tests pass 7/7 and the retrieval-gate tests pass 17/17, so all items pass (none of these tests requires a network connection; the retrieval-gate tests include cumulative counts, matching on all identifiers of a record, and re-matching of the corpus against the deny-list). The SHA-256 hashes of these files are given in §10-1. Claude Science is shown not the repository but only a dedicated folder that contains not a single file naming a gold target (the folder is created by pipeline/build_agent_view.py; the deny-list is placed in it with its identifier lines only, and all annotations, including which gold target each source supports, are removed).
 
@@ -159,7 +149,7 @@ Accordingly, the increments claimed by this study are limited to the following 2
 1. Control conditions: an analysis plan publicly registered before even 1 ranking is generated; isolation of the source publications by deny-list blocking at the search stage and the full-text retrieval stage and by the retrieval manifest; exact tests; stopping rules; and unconditional deposit of all rankings.
 2. Domain of application: evaluating pain × psychiatric comorbidity pairs across peripheral tissue (pain side: human peripheral nerve from Morton's neuroma in the primary analysis; mouse dorsal root ganglion nerve-injury models in the sensitivity analysis) and central tissue (psychiatric side: cerebral cortex of human patients with MDD) (human data comparing dorsal root ganglia with and without pain, and spinal dorsal horn data, are not used in the primary analysis; statement of limitations in §5-2).
 
-Increments (i) and (ii) in the Description (§2-1, §2-2) are summaries of increments 1 and 2 in this section. Because of the length limit, the Description does not explicitly mention "unconditional deposit of all rankings" (§10-7), which is included in increment 1; this is an intentional omission, and it does not mean that the Description broadens the scope of the increments. The authoritative text that defines the scope of the increments is the 2 points above in this section.
+Increments (i) and (ii) in the Description (§2-1) are summaries of increments 1 and 2 in this section. Because of the length limit, the Description does not explicitly mention "unconditional deposit of all rankings" (§10-7), which is included in increment 1; this is an intentional omission, and it does not mean that the Description broadens the scope of the increments. The authoritative text that defines the scope of the increments is the 2 points above in this section.
 
 Expressions such as "novel" / "first" / "the first citation-verified …" are not used.
 
@@ -260,7 +250,7 @@ Reading of gold_set.csv at ⓪: because the audit script reads gold_set.csv to c
 
 The audit values from past trials (38 and 116) were both obtained under old conditions without exclusions applied and cannot be compared with the reported values of this registration. They are not treated as final values.
 
-Results of the run immediately before registration (⓪) (number of search terms, post-exclusion hit count [total across the 3 folders and breakdown], breakdown by class (a)/(b)/(c), SHA-256 of the output JSON, run date and time, result of the seal check ④): number of search terms 131 (20 gold official symbols + 58 aliases + 53 deny-list identifiers); post-exclusion hit count 7 in total (① the pipeline-side repository 7 / ② the folder for the agent 0 / ③ the agent output folder 0); classification (a) 7 / (b) 0 / (c) 0 (the judge is the PI): 6 hits in the preliminary demo script `demo/scvi_demo.py` (declaration 1 in §9-5) and 1 hit in the description at the top of `pipeline/build_agent_view.py`, in which 1 gold symbol is written as an example of the format of the deny-list annotations; neither file is placed in the folder for the agent, and neither becomes an input, intermediate product, or prompt of the pipeline; SHA-256 of the output JSON: ① `f490f3376ad3e6f5956a92879a75a803739d048bf38d68db30ec3e1170e95215` ② `869c83597fac50653f47b5f959082170a0cec8b13e43a9b95936778a218c6b7a` ③ `dd2612ba4a8bc68c9c888a071953079106176c25632923b149513c08c60c5dbe` ④ `e663ea2601db464fd3e602b97ba788a6282dd61a0ed988fb35e0f5951f7ff1ec`; run date and time 2026-10-29T20:55:39+09:00 (④ 2026-10-29T20:55:40+09:00); seal check ④: 0 hits in the 4 files of the registration text (the Japanese and English clean copies and the 2 versions for entry into the registration form, in Japanese and English and in English only). Before the run, the 4 instructions pasted into Claude Science were copied to /home/fujimoto/claude-science-agent-out/_instructions/ and were included in ③. Mechanical checks ① and ② of literature-derived files (the corpus of the main analysis does not yet exist, so only the folder of the pilot run was checked): verify-corpus OK (all 80 entries carry the gate stamp; 0 deny-list publications), and the reconciliation of the retrieval records is clean.
+Results of the run immediately before registration (⓪) (number of search terms, post-exclusion hit count [total across the 3 folders and breakdown], breakdown by class (a)/(b)/(c), SHA-256 of the output JSON, run date and time, result of the seal check ④): number of search terms 131 (20 gold official symbols + 58 aliases + 53 deny-list identifiers); post-exclusion hit count 7 in total (① the pipeline-side repository 7 / ② the folder for the agent 0 / ③ the agent output folder 0); classification (a) 7 / (b) 0 / (c) 0 (the judge is the PI): 6 hits in the preliminary demo script `demo/scvi_demo.py` (declaration 1 in §9-5) and 1 hit in the description at the top of `pipeline/build_agent_view.py`, in which 1 gold symbol is written as an example of the format of the deny-list annotations; neither file is placed in the folder for the agent, and neither becomes an input, intermediate product, or prompt of the pipeline; SHA-256 of the output JSON: ① `f490f3376ad3e6f5956a92879a75a803739d048bf38d68db30ec3e1170e95215` ② `869c83597fac50653f47b5f959082170a0cec8b13e43a9b95936778a218c6b7a` ③ `dd2612ba4a8bc68c9c888a071953079106176c25632923b149513c08c60c5dbe` ④ `e663ea2601db464fd3e602b97ba788a6282dd61a0ed988fb35e0f5951f7ff1ec`; run date and time 2026-10-29T20:55:39+09:00 (④ 2026-10-29T20:55:40+09:00); seal check ④: 0 hits in the 4 files of the registration text (the clean copies and the versions for entry into the registration form). Before the run, the 4 instructions pasted into Claude Science were copied to /home/fujimoto/claude-science-agent-out/_instructions/ and were included in ③. Mechanical checks ① and ② of literature-derived files (the corpus of the main analysis does not yet exist, so only the folder of the pilot run was checked): verify-corpus OK (all 80 entries carry the gate stamp; 0 deny-list publications), and the reconciliation of the retrieval records is clean.
 
 ### 4-8. Extraction criteria from the literature corpus
 
@@ -1123,7 +1113,7 @@ What compromises a preregistration is not "structural knowledge" but "knowledge 
 
 The SHA-256 values below were computed on versions with line endings fixed to LF (`.gitattributes` contains `* text=auto eol=lf`). Because the Git for Windows default (`core.autocrlf=true`) converts LF to CRLF on checkout, the SHA-256 of the same commit changes depending on the platform, and verification fails for reasons unrelated to modification. Verification is performed on the LF versions. The line endings of all files were normalized to LF; this is a normalization of line endings only, and no data were added, deleted, or modified.
 
-Commit number at the time of registration (the git commit hash; §10-8 ⑰ and §10-9): [to be filled in at registration]
+Commit number at the time of registration (the git commit hash; §10-8 ⑰ and §10-9): `732de60526c02c231550c7150143ead96f76e27c`
 
 Code for evaluation, baselines, the contamination audit, and the registration-time check, and frozen data (`eval/`):
 
@@ -1262,7 +1252,7 @@ Commitment to unconditional publication:
 
 ### 10-8. List of OSF deposits (attached files)
 
-① Full text of registered version v2 (detailed version of the analysis plan). Japanese and English versions. Separately from the text entered in the OSF registration form (= the registration text), the full text of the analysis plan with identical content is deposited as an attached file, as its detailed version. When §10-3 says "This registered version (v2) is the sole registered version", v2 refers to the registration text, and "full text of registered version v2" in this item refers to the attached file of its detailed version. In substance it is a revision of the internal drafts, but the internal drafts v1–v1.7 themselves are not deposited (§10-3). What is deposited is a file that incorporates corrections for all the inconsistencies that had been identified in the internal drafts and in which the version label is unified to v2.
+① Full text of registered version v2 (detailed version of the analysis plan). Separately from the text entered in the OSF registration form (= the registration text), the full text of the analysis plan with identical content is deposited as an attached file, as its detailed version. When §10-3 says "This registered version (v2) is the sole registered version", v2 refers to the registration text, and "full text of registered version v2" in this item refers to the attached file of its detailed version. In substance it is a revision of the internal drafts, but the internal drafts v1–v1.7 themselves are not deposited (§10-3). What is deposited is a file that incorporates corrections for all the inconsistencies that had been identified in the internal drafts and in which the version label is unified to v2.
 ② `eval/gold_set.csv` (at registration, only the SHA-256 is listed (§10-1); the file itself is released after the freeze)
 ③ `eval/denylist_gold_sources.txt` (at registration, only the SHA-256 is listed (§10-1); the annotated file itself is released after the freeze)
 ④ `eval/universe_protein_coding.txt`
@@ -1285,7 +1275,7 @@ Deposits that do not exist are not promised. In accordance with this principle, 
 
 ### 10-9. Data and code availability and licenses
 
-- Code: GitHub repository `pain-psychiatry-target-nomination` (Apache License 2.0). At registration, only the commit number at the time of registration is stated, in §10-1 and in this field, and the repository is made public after the freeze (2026-11-14) (because the history contains the gold list; disclosure timing A). The public URL will be added on the OSF project side at the time of release. If it cannot be made public within 14 days after the freeze, this is recorded as a deviation as described in §10-8 ⑰. Commit number at the time of registration: [to be filled in at registration]
+- Code: GitHub repository `pain-psychiatry-target-nomination` (Apache License 2.0). At registration, only the commit number at the time of registration is stated, in §10-1 and in this field, and the repository is made public after the freeze (2026-11-14) (because the history contains the gold list; disclosure timing A). The public URL will be added on the OSF project side at the time of release. If it cannot be made public within 14 days after the freeze, this is recorded as a deviation as described in §10-8 ⑰. Commit number at the time of registration: `732de60526c02c231550c7150143ead96f76e27c`
 - Data: derived data (ranking CSVs, the gold set, etc.) are under CC BY 4.0. Where the terms of use of the upstream data are stricter, the upstream terms are followed.
 - Share-alike conditions: ChEMBL is under CC BY-SA 3.0, and its share-alike condition extends to derived datasets. The licenses for the code (Apache-2.0) and for the data outputs are shown separately.
 - Access restrictions: none (unconditional publication regardless of the direction of the results). However, materials that name the gold targets and their source publications are released after the freeze under disclosure timing A in §10-11.
