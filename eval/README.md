@@ -24,6 +24,8 @@ Direction B の成功指標（recall@k）を算出・検定する。**事前登�
 | `denylist_filter.py` | **deny-list 遮断モジュール本体**（取得層に組み込む。§4-2-1） | ✅ |
 | `test_denylist_blocking.py` | 遮断機構の単体テスト（**7/7 PASS**） | ✅ |
 | `test_smoke_full_universe.py` | **universe 全件スモークテスト**（**10/10 PASS**）。凍結コードで登録した解析が母集団全件で完走することの実証 | ✅ |
+| `l1_claim_filter_sensitivity.py` | **登録外の追加解析（探索的）**の入力を作る：文献層の主張の表に、読みの途中で定めた 2 つの規則（同じ文の観察だけで両側＝#19／同じ論文・同じ側の支持がある反証＝#20。規則は 2026-11-04、L1 の点を一度も計算していない時点で確定）を機械的に当てはめ、書き換えた表だけを別のフォルダに置く。主解析の `out/` と版ログには書かない。評価の段階 (i) の後に §7-6 の段階 (iii) として使う | 登録後に追加（2026-11-05） |
+| `test_l1_claim_filter_sensitivity.py` | 上記のテスト（作り物の表だけ・**8/8 PASS**） | 登録後に追加（2026-11-05） |
 
 > [!important] `test_smoke_full_universe.py` は `gold_set.csv` を**読まない**
 > 事前登録は「`gold_set.csv` を読み込むプロセスの起動回数」に上限を課し、
