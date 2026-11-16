@@ -6,7 +6,9 @@ test_cooccurrence_baseline.py — 共起頻度 baseline のテスト（**模擬�
   Q2 凍結日（日本時間 2026-11-14）より前はクエリを実行しない
   Q3 1 万件の上限：年ごとに区切り、1 万件を超える年は月ごとに区切って、全件が漏れなく集まる
      （1900 年より前・未来の日付の論文も含む）。API には登録した検索式がそのまま入る
-  Q4 区切りの合計が全体の件数と合わなければ止め、失敗を記録し、PMID のファイルを書かない
+  Q4 区切りから集めた PMID（重複を除く）が全体の件数と合わなければ止め、失敗を記録し、PMID のファイルを書かない
+  Q6 同じ論文が 2 つの区切りに入っても（電子版と印刷版で年・月をまたぐ。2026-11-14 の本番で判明・逸脱の記録 #28）、
+     重複を除いた PMID が全体と一致すれば止めずに全件を集め、重なりの件数を返す
   Q5 再実行しない：出力があれば止まる。失敗の後は理由を書かないと再実行できず、何回目かが記録される
   S1 点数：ヒト以外の行・母集団外・曖昧な Gene ID を数えず、遮断リストの PMID を除く。手計算と一致
   S2 出力は母集団の全遺伝子を 1 行ずつ持ち、validate_ranking.py の契約を満たす
@@ -64,6 +66,7 @@ for y, n in ((1890, 3), (1999, 40), (2005, 10500), (2020, 700), (2026, 55), (203
         DOCS[str(pid)] = date(y, (i % 12) + 1, (i % 27) + 1)
         pid += 1
 EXTRA_UNDATED = {"n": 0}          # Q4 用：日付の範囲に入らない論文を全体の件数にだけ足す
+ALT_DATES: dict[str, date] = {}   # Q6 用：2 つめの出版日（電子版）。PubMed の [PDAT] はどちらの日付でも一致する
 seen_terms: list[str] = []
 RNG = re.compile(r'\("(\d{4})/(\d{2})/(\d{2})"\[PDAT\] : "(\d{4})/(\d{2})/(\d{2})"\[PDAT\]\)$')
 
@@ -76,7 +79,7 @@ def fake_get(url: str) -> bytes:
     if m:
         a = date(int(m[1]), int(m[2]), int(m[3]))
         b = date(int(m[4]), int(m[5]), int(m[6]))
-        ids = sorted((p for p, d in DOCS.items() if a <= d <= b), key=int)
+        ids = sorted((p for p, d in DOCS.items() if a <= d <= b or (p in ALT_DATES and a <= ALT_DATES[p] <= b)), key=int)
         cnt = len(ids)
     else:
         ids = sorted(DOCS, key=int)
@@ -124,7 +127,7 @@ def main():
                 ok4 = "一致しない" in str(e)
             log = out / "cooccurrence_query_attempts.jsonl"
             att = [json.loads(x) for x in log.read_text(encoding="utf-8").splitlines()]
-            rec("Q4 区切りの合計が全体と合わなければ止め、失敗を記録し、PMID のファイルを書かない",
+            rec("Q4 区切りから集めた PMID が全体と合わなければ止め、失敗を記録し、PMID のファイルを書かない",
                 ok4 and att[-1]["status"] == "failed" and not (out / "cooccurrence_query_pmids.txt").exists(),
                 f"記録 {len(att)} 件・状態 {att[-1]['status']}")
             EXTRA_UNDATED["n"] = 0
@@ -153,6 +156,25 @@ def main():
             rec("Q5 再実行しない（出力があれば止まる）。失敗の後は理由が要り、何回目かが記録される",
                 ok5a and ok5b and [a["attempt"] for a in att] == [1, 2] and att[1]["retry_reason"].startswith("テスト"),
                 f"記録 {[ (a['attempt'], a['status']) for a in att]}")
+
+            # ---- Q6（同じ論文が 2 つの区切りに入る） ----
+            by_year = {}
+            for p_, d_ in DOCS.items():
+                by_year.setdefault(d_.year, []).append(p_)
+            for p_ in by_year[2020][:40]:                 # 印刷 2020 年・電子版 2019 年 12 月 → 年の区切り 2 つに入る
+                ALT_DATES[p_] = date(2019, 12, 15)
+            for p_ in by_year[2005][:30]:                 # 1 万件超で月に分ける年の中で、月をまたぐ
+                d_ = DOCS[p_]
+                ALT_DATES[p_] = date(2005, d_.month % 12 + 1, d_.day)
+            try:
+                r6 = P.fetch_all_pmids(); ok6 = True
+            except P.BaselineError as e:
+                r6, ok6 = {"error": str(e)}, False
+            ALT_DATES.clear()
+            rec("Q6 同じ論文が 2 つの区切りに入っても、重複を除いて全体と一致すれば止めず全件を集め、重なりの件数を返す",
+                ok6 and sorted(r6["pmids"], key=int) == sorted(DOCS, key=int) and r6["count_total"] == len(DOCS)
+                and r6["slice_count_sum"] == len(DOCS) + 70 and r6["n_extra_memberships"] == 70,
+                f"重なり {r6.get('n_extra_memberships')}・合計 {r6.get('slice_count_sum')}・全体 {r6.get('count_total')}" if ok6 else r6["error"])
 
             # ---- S1・S2・S3 ----
             deny_pmid = next(n for n, k in df.load_denylist(HERE / "denylist_gold_sources.txt").items() if k == "pmid")

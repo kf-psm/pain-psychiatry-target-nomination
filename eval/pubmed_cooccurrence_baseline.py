@@ -25,8 +25,13 @@ pubmed_cooccurrence_baseline.py — 共起頻度 baseline（知名度交絡の�
 PubMed の 1 万件の上限への対処:
   E-utilities の ESearch は 1 つの検索で最初の 1 万件までしか PMID を返さない。そこで同じ検索式に
   出版日の範囲（[PDAT]）を AND で付けて年ごとに分け、1 年が 1 万件以上なら月ごとに分ける。
-  **各区切りの件数の合計が、区切らない検索式の件数（Count）と一致しなければ止める**（黙って欠けさせない）。
-  区切りは互いに重ならない日付範囲なので、集まる PMID の集合は区切らない検索と同じになる。
+  **区切りから集めた PMID の（重複を除いた）数が、区切らない検索式の件数（Count）と一致しなければ止める**（黙って欠けさせない）。
+  各区切りは区切らない検索式に日付の条件を AND で足したものなので、その PMID はすべて区切らない検索の結果に含まれる。
+  したがって重複を除いた数が一致すれば、集めた集合は区切らない検索の結果と同じになる。
+  ⚠️ 2026-11-16 修正（PI 決定・逸脱の記録 #28）：PubMed の出版日（[PDAT]）は電子版の日付と印刷版の日付の**どちらでも**一致する
+  ので、年（月）をまたぐ論文は 2 つの区切りに入る。旧版は「区切りは互いに重ならない」と仮定して「区切りの件数の合計 ＝ 全体の件数」
+  も求めていたため、2026-11-14 の本番で 4 回とも止まった（合計 12,439・重複を除いた PMID 10,922・全体 10,922）。
+  重なりの件数（合計 − 重複を除いた数）は取得の記録に残す。
 
 ⚠️ gold_set.csv は開かない（遮断リストは開く）。
 """
@@ -118,7 +123,7 @@ def _slice(y0: str, y1: str) -> str:
 
 
 def fetch_all_pmids(first_year: int = 1900, last_year: int | None = None) -> dict:
-    """年（必要なら月）ごとに区切って全 PMID を集める。区切りの合計が全体の件数と一致しなければ止める。"""
+    """年（必要なら月）ごとに区切って全 PMID を集める。重複を除いた数が全体の件数と一致しなければ止める（#28）。"""
     check_query()
     last_year = last_year or TODAY_JST().year + 1
     total, _ = esearch(QUERY, 0)
@@ -134,6 +139,7 @@ def fetch_all_pmids(first_year: int = 1900, last_year: int | None = None) -> dic
         if n > MAX_RET:                           # 月ごとに分ける
             y = int(y0[:4])
             sub_total = 0
+            month_ids: set[str] = set()
             for m in range(1, 13):
                 end = (date(y, 12, 31) if m == 12 else date(y, m + 1, 1) - timedelta(days=1))
                 a, b = f"{y}/{m:02d}/01", end.strftime("%Y/%m/%d")
@@ -144,10 +150,11 @@ def fetch_all_pmids(first_year: int = 1900, last_year: int | None = None) -> dic
                 if len(mids) != mn:
                     raise BaselineError(f"{a}〜{b}：件数 {mn} に対し PMID {len(mids)} 件しか返らなかった")
                 pmids.update(mids)
+                month_ids.update(mids)
                 sub_total += mn
                 slices.append({"from": a, "to": b, "count": mn})
-            if sub_total != n:
-                raise BaselineError(f"{y} 年：月ごとの合計 {sub_total} が年の件数 {n} と一致しない")
+            if len(month_ids) != n:              # 月をまたぐ論文は 2 つの月に入りうるので、重複を除いた数で比べる（#28）
+                raise BaselineError(f"{y} 年：月ごとの PMID（重複を除いて {len(month_ids)}・合計 {sub_total}）が年の件数 {n} と一致しない")
             continue
         if len(ids) != n:
             raise BaselineError(f"{y0}〜{y1}：件数 {n} に対し PMID {len(ids)} 件しか返らなかった")
@@ -155,9 +162,10 @@ def fetch_all_pmids(first_year: int = 1900, last_year: int | None = None) -> dic
         if n:
             slices.append({"from": y0, "to": y1, "count": n})
     s = sum(x["count"] for x in slices)
-    if s != total or len(pmids) != total:
-        raise BaselineError(f"区切りの合計 {s}・重複を除いた PMID {len(pmids)} が、区切らない検索の件数 {total} と一致しない")
-    return {"count_total": total, "pmids": sorted(pmids, key=int), "slices": slices}
+    if len(pmids) != total:                       # 区切りの合計 s は重なりの分だけ total より大きくなりうる（#28）
+        raise BaselineError(f"重複を除いた PMID {len(pmids)} が、区切らない検索の件数 {total} と一致しない（区切りの合計 {s}）")
+    return {"count_total": total, "pmids": sorted(pmids, key=int), "slices": slices,
+            "slice_count_sum": s, "n_extra_memberships": s - len(pmids)}
 
 
 # ---------------------------------------------------------------- サブコマンド
@@ -187,6 +195,7 @@ def cmd_query(out_dir: Path, retry_reason: str | None) -> dict:
     out.write_bytes(("\n".join(res["pmids"]) + "\n").encode("utf-8"))
     rec.update({"status": "ok", "finished_at_utc": now_utc(), "count_total": res["count_total"],
                 "n_slices": len(res["slices"]), "slices": res["slices"], "pmids_sha256": sha256(out),
+                "slice_count_sum": res["slice_count_sum"], "n_extra_memberships": res["n_extra_memberships"],
                 "script_sha256": sha256(Path(__file__))})
     with open(log, "ab") as f:
         f.write((json.dumps(rec, ensure_ascii=False) + "\n").encode("utf-8"))
