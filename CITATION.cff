@@ -4,20 +4,30 @@ title: "Shared Molecular Targets in Chronic Pain and Psychiatric Comorbidity: an
 abstract: >-
   An agentic, benchmarked and reproducible pipeline that nominates molecular
   pathways and druggable targets shared between chronic pain and psychiatric
-  comorbidity, evaluated by recall@k against a held-out positive set and
+  comorbidity, together with the code and sealed materials of its
+  pre-registered evaluation: recall@k against a held-out set of 20 targets,
   benchmarked against random and Open Targets baselines.
 type: software
 authors:
   - family-names: Fujimoto
     given-names: Koji
     orcid: "https://orcid.org/0009-0008-7655-8680"
-    affiliation: "Department of Psychosomatic Medicine, Kyushu University Hospital"
+    affiliation: "Department of Psychosomatic Medicine, Kyushu University Hospital; Multidisciplinary Pain Center, Kyushu University Hospital"
 license: Apache-2.0
-repository-code: "https://github.com/REPLACE-WITH-ACTUAL-URL"
+repository-code: "https://github.com/kf-psm/pain-psychiatry-target-nomination"
+version: 1.0.0
+identifiers:
+  - type: doi
+    value: 10.17605/OSF.IO/KDJ37
+    description: "Pre-registration of the evaluation (OSF)"
+  - type: doi
+    value: 10.5281/zenodo.24962872
+    description: "Deposited outputs of the registered evaluation (Zenodo dataset)"
 keywords:
   - chronic pain
-  - psychiatric comorbidity
-  - target nomination
-  - neuroinflammation
-  - single-cell RNA-seq
+  - depression
+  - drug target nomination
+  - large language models
+  - AI agents
+  - pre-registration
   - reproducible research
